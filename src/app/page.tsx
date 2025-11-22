@@ -121,7 +121,7 @@ export default async function HomePage() {
     <div className="space-y-8 sm:space-y-12 px-4 sm:px-6 lg:px-8 py-6 sm:py-12">
       {/* Hero Section */}
       <section className="text-center py-8 sm:py-12 animate-fade-in">
-        <h1 className={`text-3xl sm:text-4xl lg:text-5xl font-bold mb-4 bg-gradient-to-r from-red-600 to-orange-600 bg-clip-text text-transparent ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
+        <h1 className={`text-3xl sm:text-4xl lg:text-5xl font-bold mb-4 bg-gradient-brand bg-clip-text text-transparent ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
           {t.title}
         </h1>
         <p className="text-lg sm:text-xl text-gray-600 mb-6 sm:mb-8 animate-slide-up" style={{ animationDelay: '100ms' }}>
@@ -133,7 +133,7 @@ export default async function HomePage() {
       <section className="grid md:grid-cols-2 gap-4 sm:gap-6">
         {/* Today's E-paper Card */}
         <div className="bg-white rounded-xl shadow-lg overflow-hidden hover:shadow-xl transition-all duration-300 hover-lift animate-slide-up" style={{ animationDelay: '200ms' }}>
-          <div className="bg-gradient-to-r from-red-600 to-orange-600 p-4 sm:p-6 text-white">
+          <div className="bg-gradient-brand-red-blue p-4 sm:p-6 text-white shadow-lg">
             <div className="flex items-center gap-2 sm:gap-3 mb-2">
               <Calendar className="w-5 h-5 sm:w-6 sm:h-6" />
               <h2 className={`text-xl sm:text-2xl font-bold ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
@@ -167,7 +167,7 @@ export default async function HomePage() {
                 <div className="flex flex-col sm:flex-row gap-2 sm:gap-3">
                   <Link
                     href={`/epaper/${todaysEpaper.id}`}
-                    className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 sm:py-3 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-all duration-300 hover:scale-105 hover:shadow-md touch-manipulation min-h-[44px]"
+                    className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 sm:py-3 bg-brand-red text-white rounded-lg hover:bg-red-700 transition-all duration-300 hover:scale-105 hover:shadow-md touch-manipulation min-h-[44px]"
                   >
                     <Eye className="w-4 h-4 sm:w-5 sm:h-5 transition-transform duration-300 group-hover:scale-110" />
                     <span className="text-sm sm:text-base">{t.view}</span>
@@ -189,14 +189,14 @@ export default async function HomePage() {
 
         {/* Monthly Magazine Card */}
         <div className="bg-white rounded-xl shadow-lg overflow-hidden hover:shadow-xl transition-all duration-300 hover-lift animate-slide-up" style={{ animationDelay: '300ms' }}>
-          <div className="bg-gradient-to-r from-blue-600 to-purple-600 p-4 sm:p-6 text-white">
+          <div className="bg-gradient-to-r from-brand-blue via-brand-gold to-brand-yellow p-4 sm:p-6 text-white shadow-lg">
             <div className="flex items-center gap-2 sm:gap-3 mb-2">
               <BookOpen className="w-5 h-5 sm:w-6 sm:h-6" />
               <h2 className={`text-xl sm:text-2xl font-bold ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
                 {t.monthlyMagazine}
               </h2>
             </div>
-            <p className="text-sm sm:text-base text-blue-100">{t.monthlyMagazineSub}</p>
+            <p className="text-sm sm:text-base text-white/90">{t.monthlyMagazineSub}</p>
           </div>
           <div className="p-4 sm:p-6">
             {monthlyMagazine ? (
@@ -247,7 +247,7 @@ export default async function HomePage() {
       {/* Search Section */}
       <section className="bg-white rounded-xl shadow-lg p-4 sm:p-6 hover-lift transition-all duration-300 animate-slide-up" style={{ animationDelay: '400ms' }}>
         <div className="flex items-center gap-2 sm:gap-3 mb-3 sm:mb-4">
-          <Search className="w-5 h-5 sm:w-6 sm:h-6 text-red-600 transition-transform duration-300" />
+          <Search className="w-5 h-5 sm:w-6 sm:h-6 text-brand-red transition-transform duration-300" />
           <h2 className={`text-xl sm:text-2xl font-bold ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
             {t.search}
           </h2>
@@ -255,7 +255,7 @@ export default async function HomePage() {
         <p className="text-sm sm:text-base text-gray-600 mb-3 sm:mb-4">{t.searchDesc}</p>
         <Link
           href="/search"
-          className="inline-flex items-center gap-2 px-4 sm:px-6 py-2.5 sm:py-3 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-all duration-300 hover:scale-105 hover:shadow-md touch-manipulation min-h-[44px]"
+          className="inline-flex items-center gap-2 px-4 sm:px-6 py-2.5 sm:py-3 bg-brand-red text-white rounded-lg hover:bg-red-700 transition-all duration-300 hover:scale-105 hover:shadow-md touch-manipulation min-h-[44px]"
         >
           <Search className="w-4 h-4 sm:w-5 sm:h-5 transition-transform duration-300 group-hover:scale-110" />
           <span className="text-sm sm:text-base">{t.searchIssues}</span>
@@ -266,7 +266,7 @@ export default async function HomePage() {
       {recentIssues && recentIssues.length > 0 && (
         <section className="animate-slide-up" style={{ animationDelay: '500ms' }}>
           <div className="flex items-center gap-2 sm:gap-3 mb-4 sm:mb-6">
-            <TrendingUp className="w-5 h-5 sm:w-6 sm:h-6 text-red-600 transition-transform duration-300" />
+            <TrendingUp className="w-5 h-5 sm:w-6 sm:h-6 text-brand-red transition-transform duration-300" />
             <h2 className={`text-xl sm:text-2xl font-bold ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
               {t.recentIssues}
             </h2>

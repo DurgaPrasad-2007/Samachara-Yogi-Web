@@ -98,7 +98,7 @@ export default async function AboutPage() {
     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-8 sm:space-y-12">
       {/* Hero Section */}
       <div className="text-center animate-fade-in">
-        <h1 className={`text-4xl sm:text-5xl lg:text-6xl font-bold mb-4 bg-gradient-to-r from-red-600 to-orange-600 bg-clip-text text-transparent ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
+        <h1 className={`text-4xl sm:text-5xl lg:text-6xl font-bold mb-4 bg-gradient-brand bg-clip-text text-transparent ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
           {t.title}
         </h1>
         <p className="text-xl sm:text-2xl text-gray-600 mb-8">
@@ -152,7 +152,7 @@ export default async function AboutPage() {
               className="bg-gradient-to-br from-red-50 to-orange-50 rounded-xl p-6 border border-red-100 hover:shadow-lg transition-all duration-300 hover:scale-105 animate-slide-up"
               style={{ animationDelay: `${(index + 3) * 150}ms` }}
             >
-              <div className="w-16 h-16 bg-gradient-to-br from-red-600 to-orange-600 rounded-xl flex items-center justify-center mb-4">
+              <div className="w-16 h-16 bg-gradient-brand rounded-xl flex items-center justify-center mb-4">
                 <Icon className="w-8 h-8 text-white" />
               </div>
               <h3 className={`text-xl font-semibold mb-3 ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
@@ -178,7 +178,7 @@ export default async function AboutPage() {
         </p>
         <a
           href="mailto:contact@samacharayogi.com"
-          className="inline-block px-6 py-3 bg-gradient-to-r from-red-600 to-orange-600 text-white rounded-lg hover:shadow-lg transition-all duration-300 hover:scale-105 font-semibold"
+          className="inline-block px-6 py-3 bg-gradient-brand text-white rounded-lg hover:shadow-lg transition-all duration-300 hover:scale-105 font-semibold"
         >
           contact@samacharayogi.com
         </a>

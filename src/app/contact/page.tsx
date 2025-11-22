@@ -51,7 +51,7 @@ export default async function ContactPage() {
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
       <div className="text-center mb-8 sm:mb-12 animate-fade-in">
-        <h1 className={`text-3xl sm:text-4xl lg:text-5xl font-bold mb-4 bg-gradient-to-r from-red-600 to-orange-600 bg-clip-text text-transparent ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
+        <h1 className={`text-3xl sm:text-4xl lg:text-5xl font-bold mb-4 bg-gradient-brand bg-clip-text text-transparent ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
           {t.title}
         </h1>
         <p className="text-lg sm:text-xl text-gray-600">
@@ -100,7 +100,7 @@ export default async function ContactPage() {
             </div>
             <button
               type="submit"
-              className="w-full flex items-center justify-center gap-2 px-6 py-3 bg-gradient-to-r from-red-600 to-orange-600 text-white rounded-lg hover:shadow-lg transition-all duration-300 hover:scale-105 font-semibold"
+              className="w-full flex items-center justify-center gap-2 px-6 py-3 bg-gradient-brand text-white rounded-lg hover:shadow-lg transition-all duration-300 hover:scale-105 font-semibold"
             >
               <Send className="w-5 h-5" />
               <span>{t.form.send}</span>

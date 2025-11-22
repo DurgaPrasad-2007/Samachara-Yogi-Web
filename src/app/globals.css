@@ -5,6 +5,11 @@
 :root {
   --background: #ffffff;
   --foreground: #171717;
+  /* Logo color scheme */
+  --brand-red: #DC2626;
+  --brand-blue: #2563EB;
+  --brand-gold: #F59E0B;
+  --brand-yellow: #FCD34D;
 }
 
 /* Dark mode disabled - using light theme only */

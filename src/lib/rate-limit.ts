@@ -1,7 +1,9 @@
 /**
  * Enhanced Rate Limiting (2025 Best Practices)
- * In-memory implementation with Redis-ready structure for production scaling
+ * In-memory implementation with Redis support for production scaling
  */
+
+import { RedisRateLimitStore } from './redis-config'
 
 interface RateLimitRecord {
   count: number
@@ -9,8 +11,10 @@ interface RateLimitRecord {
   firstRequest: number
 }
 
-// In-memory store (use Redis in production)
-const rateLimitStore = new Map<string, RateLimitRecord>()
+// Use Redis store in production, in-memory store in development
+const rateLimitStore = process.env.REDIS_URL
+  ? new RedisRateLimitStore()
+  : new Map<string, RateLimitRecord>()
 
 // Cleanup interval (5 minutes)
 const CLEANUP_INTERVAL = 5 * 60 * 1000

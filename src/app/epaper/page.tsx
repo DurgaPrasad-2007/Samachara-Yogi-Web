@@ -158,7 +158,7 @@ export default async function EpapersPage() {
   return (
     <div className="space-y-6">
       <div className="animate-fade-in">
-        <h1 className={`text-3xl sm:text-4xl font-bold mb-2 bg-gradient-to-r from-red-600 to-orange-600 bg-clip-text text-transparent ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
+        <h1 className={`text-3xl sm:text-4xl font-bold mb-2 bg-gradient-brand bg-clip-text text-transparent ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
           {t.title}
         </h1>
         <p className="text-gray-600 animate-slide-up" style={{ animationDelay: '100ms' }}>{t.subtitle}</p>
@@ -193,7 +193,7 @@ export default async function EpapersPage() {
                 </div>
               )}
               <div className="p-3">
-                <h3 className="font-semibold text-sm mb-1 line-clamp-2 group-hover:text-red-600 transition-colors duration-300">{epaper.title}</h3>
+                <h3 className="font-semibold text-sm mb-1 line-clamp-2 group-hover:text-brand-red transition-colors duration-300">{epaper.title}</h3>
                 <div className="flex items-center gap-2 text-xs text-gray-600">
                   <Calendar className="w-3 h-3 transition-transform duration-300 group-hover:scale-110" />
                   <span>{format(new Date(epaper.date), 'MMM dd, yyyy')}</span>

@@ -40,7 +40,7 @@ export function Footer() {
           {/* Brand Section */}
           <div className="col-span-1 lg:col-span-1 animate-slide-up" style={{ animationDelay: '0ms' }}>
             <div className="mb-4">
-              <Logo size="md" className="hover-lift transition-smooth" />
+              <Logo size="lg" className="hover-lift transition-smooth" />
             </div>
             <p className="text-sm text-gray-600 mb-4 leading-relaxed">
               {language === LanguageType.TELUGU 
@@ -56,7 +56,7 @@ export function Footer() {
                     key={social.label}
                     href={social.href}
                     aria-label={social.ariaLabel}
-                    className="p-2 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-600 hover:text-red-600 transition-all duration-300 hover:scale-110 hover:shadow-md touch-manipulation min-h-[44px] min-w-[44px] flex items-center justify-center"
+                    className="p-2 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-600 hover:text-brand-red transition-all duration-300 hover:scale-110 hover:shadow-md touch-manipulation min-h-[44px] min-w-[44px] flex items-center justify-center"
                     style={{ animationDelay: `${index * 50}ms` }}
                   >
                     <Icon className="w-5 h-5 transition-transform duration-300 hover:rotate-12" />
@@ -78,7 +78,7 @@ export function Footer() {
                   <li key={link.href} style={{ animationDelay: `${(index + 1) * 50}ms` }}>
                     <Link
                       href={link.href}
-                      className="flex items-center gap-2 text-sm text-gray-600 hover:text-red-600 transition-all duration-300 hover:translate-x-1 touch-manipulation min-h-[44px] sm:min-h-[36px] group"
+                      className="flex items-center gap-2 text-sm text-gray-600 hover:text-brand-red transition-all duration-300 hover:translate-x-1 touch-manipulation min-h-[44px] sm:min-h-[36px] group"
                     >
                       <Icon className="w-4 h-4 flex-shrink-0 transition-transform duration-300 group-hover:scale-110" />
                       <span>{link.label}</span>
@@ -99,7 +99,7 @@ export function Footer() {
                 <li key={link.href} style={{ animationDelay: `${(index + 1) * 50}ms` }}>
                   <Link
                     href={link.href}
-                    className="text-sm text-gray-600 hover:text-red-600 transition-all duration-300 hover:translate-x-1 touch-manipulation min-h-[44px] sm:min-h-[36px] flex items-center group"
+                    className="text-sm text-gray-600 hover:text-brand-red transition-all duration-300 hover:translate-x-1 touch-manipulation min-h-[44px] sm:min-h-[36px] flex items-center group"
                   >
                     <span className="group-hover:underline">{link.label}</span>
                   </Link>
@@ -117,7 +117,7 @@ export function Footer() {
               <li>
                 <a
                   href="mailto:contact@samacharayogi.com"
-                  className="flex items-center gap-2 text-sm text-gray-600 hover:text-red-600 transition-all duration-300 hover:translate-x-1 touch-manipulation min-h-[44px] sm:min-h-[36px] group"
+                  className="flex items-center gap-2 text-sm text-gray-600 hover:text-brand-red transition-all duration-300 hover:translate-x-1 touch-manipulation min-h-[44px] sm:min-h-[36px] group"
                 >
                   <Mail className="w-4 h-4 flex-shrink-0 transition-transform duration-300 group-hover:scale-110" />
                   <span className="break-all group-hover:underline">contact@samacharayogi.com</span>
@@ -143,13 +143,13 @@ export function Footer() {
             <div className="flex items-center gap-4 sm:gap-6 text-xs sm:text-sm text-gray-500">
               <Link
                 href="/privacy"
-                className="hover:text-red-600 transition-colors touch-manipulation min-h-[44px] sm:min-h-[36px] flex items-center"
+                className="hover:text-brand-red transition-colors touch-manipulation min-h-[44px] sm:min-h-[36px] flex items-center"
               >
                 {language === LanguageType.TELUGU ? 'గోప్యత' : 'Privacy'}
               </Link>
               <Link
                 href="/terms"
-                className="hover:text-red-600 transition-colors touch-manipulation min-h-[44px] sm:min-h-[36px] flex items-center"
+                className="hover:text-brand-red transition-colors touch-manipulation min-h-[44px] sm:min-h-[36px] flex items-center"
               >
                 {language === LanguageType.TELUGU ? 'నిబంధనలు' : 'Terms'}
               </Link>

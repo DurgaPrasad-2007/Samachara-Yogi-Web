@@ -184,7 +184,7 @@ export default async function MagazinesPage() {
   return (
     <div className="space-y-6">
       <div className="animate-fade-in">
-        <h1 className={`text-3xl sm:text-4xl font-bold mb-2 bg-gradient-to-r from-red-600 to-orange-600 bg-clip-text text-transparent ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
+        <h1 className={`text-3xl sm:text-4xl font-bold mb-2 bg-gradient-brand bg-clip-text text-transparent ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
           {t.title}
         </h1>
         <p className="text-gray-600 animate-slide-up" style={{ animationDelay: '100ms' }}>{t.subtitle}</p>
@@ -209,7 +209,8 @@ export default async function MagazinesPage() {
                   <img
                     src={magazine.featuredImage}
                     alt={magazine.title}
-                    className="w-full h-full object-cover"
+                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
+                    loading="lazy"
                   />
                 </div>
               ) : magazine.pages[0]?.thumbnailUrl ? (
@@ -217,18 +218,19 @@ export default async function MagazinesPage() {
                   <img
                     src={magazine.pages[0].thumbnailUrl}
                     alt={magazine.title}
-                    className="w-full h-full object-cover"
+                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
+                    loading="lazy"
                   />
                 </div>
               ) : (
                 <div className="aspect-[3/4] bg-gray-200 flex items-center justify-center">
-                  <BookOpen className="w-16 h-16 text-gray-400" />
+                  <BookOpen className="w-16 h-16 text-gray-400 transition-transform duration-300 group-hover:scale-110" />
                 </div>
               )}
               <div className="p-4">
-                <h3 className="font-semibold mb-2 line-clamp-2">{magazine.title}</h3>
+                <h3 className="font-semibold mb-2 line-clamp-2 group-hover:text-brand-red transition-colors duration-300">{magazine.title}</h3>
                 <div className="flex items-center gap-2 text-sm text-gray-600">
-                  <Calendar className="w-4 h-4" />
+                  <Calendar className="w-4 h-4 transition-transform duration-300 group-hover:scale-110" />
                   <span>
                     {format(new Date(magazine.year, magazine.month - 1), 'MMMM yyyy')}
                   </span>

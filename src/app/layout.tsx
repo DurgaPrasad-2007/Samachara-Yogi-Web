@@ -11,6 +11,15 @@ import { CookieConsent } from "@/components/CookieConsent";
 export const metadata: Metadata = {
   title: "Samachara Yogi - Telugu E-paper & Magazine",
   description: "Read today's Telugu e-paper and monthly magazines online",
+  keywords: "Telugu news, e-paper, magazine, Samachara Yogi, Telugu newspaper",
+  authors: [{ name: "Samachara Yogi" }],
+  viewport: "width=device-width, initial-scale=1, maximum-scale=5",
+  robots: "index, follow",
+  openGraph: {
+    title: "Samachara Yogi - Telugu E-paper & Magazine",
+    description: "Read today's Telugu e-paper and monthly magazines online",
+    type: "website",
+  },
 };
 
 export default function RootLayout({

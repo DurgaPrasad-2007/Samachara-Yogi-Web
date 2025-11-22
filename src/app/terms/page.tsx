@@ -66,7 +66,7 @@ export default async function TermsPage() {
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
       <div className="bg-white rounded-2xl shadow-xl overflow-hidden animate-fade-in">
         {/* Header */}
-        <div className="bg-gradient-to-r from-red-600 to-orange-600 p-6 sm:p-8 text-white">
+        <div className="bg-gradient-brand-red-blue p-6 sm:p-8 text-white shadow-lg">
           <h1 className={`text-3xl sm:text-4xl font-bold mb-2 ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
             {t.title}
           </h1>

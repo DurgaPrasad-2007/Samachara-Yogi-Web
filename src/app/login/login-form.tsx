@@ -89,7 +89,7 @@ export function LoginForm() {
           <div className="inline-flex items-center justify-center w-16 h-16 bg-red-100 rounded-full mb-4">
             <LogIn className="w-8 h-8 text-red-600" />
           </div>
-          <h1 className="text-3xl font-bold mb-2 telugu">లాగిన్</h1>
+          <h1 className="text-3xl font-bold mb-2 text-gray-900 telugu">లాగిన్</h1>
           <p className="text-gray-600">Login to your account</p>
         </div>
 

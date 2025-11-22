@@ -28,6 +28,24 @@ yarn-error.log*
 # local env files
 .env*.local
 .env
+.env.*
+!.env.example
+*.env
+!*.env.example
+
+# Secrets and credentials
+secrets/
+*.pem
+*.key
+*.cert
+*.crt
+*.p12
+*.pfx
+id_rsa
+id_rsa.pub
+*.secret
+credentials.json
+service-account.json
 
 # vercel
 .vercel

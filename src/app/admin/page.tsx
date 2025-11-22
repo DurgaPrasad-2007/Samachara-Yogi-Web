@@ -88,7 +88,7 @@ export default async function AdminDashboard() {
   return (
     <div className="space-y-8">
       <div>
-        <h1 className={`text-3xl font-bold mb-2 ${lang === 'TELUGU' ? 'telugu' : ''}`}>
+        <h1 className={`text-3xl font-bold mb-2 text-gray-900 ${lang === 'TELUGU' ? 'telugu' : ''}`}>
           {t('admin.dashboard', lang as any)}
         </h1>
         <p className="text-gray-600">{t('admin.welcome', lang as any)}, {user?.email}</p>
@@ -148,7 +148,7 @@ export default async function AdminDashboard() {
       {/* Recent Uploads */}
       <div className="bg-white rounded-xl shadow-lg p-6">
         <div className="flex items-center justify-between mb-6">
-          <h2 className={`text-2xl font-bold ${lang === 'TELUGU' ? 'telugu' : ''}`}>
+          <h2 className={`text-2xl font-bold text-gray-900 ${lang === 'TELUGU' ? 'telugu' : ''}`}>
             {t('admin.recentUploads', lang as any)}
           </h2>
           <Link

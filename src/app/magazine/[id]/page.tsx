@@ -44,7 +44,7 @@ export default async function MagazinePage({ params }: { params: { id: string } 
   return (
     <div className="max-w-7xl mx-auto">
       <div className="mb-6">
-        <h1 className={`text-3xl font-bold mb-2 ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
+        <h1 className={`text-3xl font-bold mb-2 text-gray-900 ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
           {magazine.title}
         </h1>
         <p className="text-gray-600">

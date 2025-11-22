@@ -60,7 +60,7 @@ export default function RegisterPage() {
           <div className="inline-flex items-center justify-center w-16 h-16 bg-red-100 rounded-full mb-4">
             <UserPlus className="w-8 h-8 text-red-600" />
           </div>
-          <h1 className="text-3xl font-bold mb-2 telugu">నమోదు</h1>
+          <h1 className="text-3xl font-bold mb-2 text-gray-900 telugu">నమోదు</h1>
           <p className="text-gray-600">Create a new account</p>
         </div>
 

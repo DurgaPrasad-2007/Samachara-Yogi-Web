@@ -182,26 +182,26 @@ export default async function MagazinesPage() {
   const t = translations[lang]
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8 sm:space-y-12">
       <div className="animate-fade-in">
-        <h1 className={`text-3xl sm:text-4xl font-bold mb-2 bg-gradient-brand bg-clip-text text-transparent ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
+        <h1 className={`text-4xl sm:text-5xl lg:text-6xl font-extrabold mb-4 text-red-600 ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
           {t.title}
         </h1>
-        <p className="text-gray-600 animate-slide-up" style={{ animationDelay: '100ms' }}>{t.subtitle}</p>
+        <p className="text-xl sm:text-2xl text-gray-600 animate-slide-up leading-relaxed" style={{ animationDelay: '100ms' }}>{t.subtitle}</p>
       </div>
 
       {magazines.length === 0 ? (
-        <div className="text-center py-12 bg-white rounded-xl shadow-lg animate-fade-in">
-          <BookOpen className="w-16 h-16 mx-auto mb-4 text-gray-400 animate-float" />
-          <p className="text-gray-600">{t.noMagazine}</p>
+        <div className="text-center py-16 sm:py-20 bg-white rounded-2xl shadow-xl animate-fade-in border border-gray-100">
+          <BookOpen className="w-20 h-20 sm:w-24 sm:h-24 mx-auto mb-6 text-gray-400 animate-float" />
+          <p className="text-lg sm:text-xl text-gray-600">{t.noMagazine}</p>
         </div>
       ) : (
-        <div className="grid md:grid-cols-3 lg:grid-cols-4 gap-6">
+        <div className="grid md:grid-cols-3 lg:grid-cols-4 gap-6 sm:gap-8">
           {magazines.map((magazine, index) => (
             <Link
               key={magazine.id}
               href={`/magazine/${magazine.id}`}
-              className="bg-white rounded-xl shadow-lg overflow-hidden hover:shadow-xl transition-all duration-300 hover-lift animate-scale-in group"
+              className="bg-white rounded-2xl shadow-xl overflow-hidden hover:shadow-2xl transition-all duration-500 hover-lift animate-scale-in group border border-gray-100"
               style={{ animationDelay: `${index * 50}ms` }}
             >
               {magazine.featuredImage ? (
@@ -228,7 +228,7 @@ export default async function MagazinesPage() {
                 </div>
               )}
               <div className="p-4">
-                <h3 className="font-semibold mb-2 line-clamp-2 group-hover:text-brand-red transition-colors duration-300">{magazine.title}</h3>
+                <h3 className="font-semibold mb-2 line-clamp-2 group-hover:text-red-600 transition-colors duration-300">{magazine.title}</h3>
                 <div className="flex items-center gap-2 text-sm text-gray-600">
                   <Calendar className="w-4 h-4 transition-transform duration-300 group-hover:scale-110" />
                   <span>

@@ -98,7 +98,7 @@ export default async function AboutPage() {
     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-8 sm:space-y-12">
       {/* Hero Section */}
       <div className="text-center animate-fade-in">
-        <h1 className={`text-4xl sm:text-5xl lg:text-6xl font-bold mb-4 bg-gradient-brand bg-clip-text text-transparent ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
+        <h1 className={`text-4xl sm:text-5xl lg:text-6xl font-bold mb-4 text-red-600 ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
           {t.title}
         </h1>
         <p className="text-xl sm:text-2xl text-gray-600 mb-8">
@@ -109,7 +109,7 @@ export default async function AboutPage() {
       {/* Mission Section */}
       <div className="bg-white rounded-2xl shadow-xl p-6 sm:p-8 lg:p-12 animate-slide-up">
         <div className="text-center mb-8">
-          <h2 className={`text-2xl sm:text-3xl font-bold mb-4 ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
+          <h2 className={`text-2xl sm:text-3xl font-bold mb-4 text-gray-900 ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
             {t.mission.title}
           </h2>
           <p className={`text-lg text-gray-600 max-w-3xl mx-auto leading-relaxed ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
@@ -128,10 +128,10 @@ export default async function AboutPage() {
               className="bg-white rounded-xl shadow-lg p-6 hover:shadow-xl transition-all duration-300 hover:-translate-y-1 animate-slide-up"
               style={{ animationDelay: `${index * 150}ms` }}
             >
-              <div className="w-16 h-16 bg-gradient-to-br from-red-100 to-orange-100 rounded-xl flex items-center justify-center mb-4 mx-auto">
+              <div className="w-16 h-16 bg-red-100 rounded-xl flex items-center justify-center mb-4 mx-auto">
                 <Icon className="w-8 h-8 text-red-600" />
               </div>
-              <h3 className={`text-xl font-semibold mb-3 text-center ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
+              <h3 className={`text-xl font-semibold mb-3 text-center text-gray-900 ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
                 {value.title}
               </h3>
               <p className={`text-gray-600 text-center leading-relaxed ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
@@ -149,13 +149,13 @@ export default async function AboutPage() {
           return (
             <div
               key={index}
-              className="bg-gradient-to-br from-red-50 to-orange-50 rounded-xl p-6 border border-red-100 hover:shadow-lg transition-all duration-300 hover:scale-105 animate-slide-up"
+              className="bg-orange-50 rounded-xl p-6 border border-orange-100 hover:shadow-lg transition-all duration-300 hover:scale-105 animate-slide-up"
               style={{ animationDelay: `${(index + 3) * 150}ms` }}
             >
-              <div className="w-16 h-16 bg-gradient-brand rounded-xl flex items-center justify-center mb-4">
+              <div className="w-16 h-16 bg-red-600 rounded-xl flex items-center justify-center mb-4">
                 <Icon className="w-8 h-8 text-white" />
               </div>
-              <h3 className={`text-xl font-semibold mb-3 ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
+              <h3 className={`text-xl font-semibold mb-3 text-gray-900 ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
                 {feature.title}
               </h3>
               <p className={`text-gray-600 leading-relaxed ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
@@ -168,7 +168,7 @@ export default async function AboutPage() {
 
       {/* Contact Section */}
       <div className="bg-white rounded-2xl shadow-xl p-6 sm:p-8 text-center animate-fade-in">
-        <h2 className={`text-2xl sm:text-3xl font-bold mb-4 ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
+        <h2 className={`text-2xl sm:text-3xl font-bold mb-4 text-gray-900 ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
           {lang === LanguageType.TELUGU ? 'మమ్మల్ని సంప్రదించండి' : 'Get in Touch'}
         </h2>
         <p className={`text-gray-600 mb-4 ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
@@ -178,7 +178,7 @@ export default async function AboutPage() {
         </p>
         <a
           href="mailto:contact@samacharayogi.com"
-          className="inline-block px-6 py-3 bg-gradient-brand text-white rounded-lg hover:shadow-lg transition-all duration-300 hover:scale-105 font-semibold"
+          className="inline-block px-6 py-3 bg-red-600 text-white rounded-lg hover:bg-red-700 hover:shadow-lg transition-all duration-300 hover:scale-105 font-semibold"
         >
           contact@samacharayogi.com
         </a>

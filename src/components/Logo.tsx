@@ -16,15 +16,15 @@ export function Logo({ showText = true, size = 'md', href = '/', className = '' 
   const { language } = useLanguage()
 
   const sizeClasses = {
-    sm: 'w-12 h-12 sm:w-16 sm:h-16',
-    md: 'w-16 h-16 sm:w-20 sm:h-20 lg:w-24 lg:h-24',
-    lg: 'w-24 h-24 sm:w-32 sm:h-32 lg:w-40 lg:h-40',
+    sm: 'w-16 h-16 sm:w-20 sm:h-20',
+    md: 'w-20 h-20 sm:w-28 sm:h-28 lg:w-32 lg:h-32',
+    lg: 'w-32 h-32 sm:w-40 sm:h-40 lg:w-48 lg:h-48',
   }
 
   const textSizeClasses = {
-    sm: 'text-lg sm:text-xl',
-    md: 'text-xl sm:text-2xl lg:text-3xl',
-    lg: 'text-2xl sm:text-3xl lg:text-5xl',
+    sm: 'text-xl sm:text-2xl',
+    md: 'text-2xl sm:text-3xl lg:text-4xl',
+    lg: 'text-4xl sm:text-5xl lg:text-6xl xl:text-7xl',
   }
 
   return (
@@ -39,11 +39,11 @@ export function Logo({ showText = true, size = 'md', href = '/', className = '' 
           fill
           className="object-contain transition-all duration-500 group-hover:brightness-110"
           priority
-          sizes="(max-width: 768px) 64px, (max-width: 1024px) 80px, 96px"
+          sizes="(max-width: 768px) 128px, (max-width: 1024px) 160px, 192px"
         />
       </div>
       {showText && (
-        <div className={`font-bold bg-gradient-to-r from-red-600 via-blue-600 to-yellow-500 bg-clip-text text-transparent transition-all duration-300 group-hover:scale-105 ${textSizeClasses[size]} ${language === LanguageType.TELUGU ? 'telugu' : ''}`}>
+        <div className={`font-bold text-red-600 transition-all duration-300 group-hover:scale-105 ${textSizeClasses[size]} ${language === LanguageType.TELUGU ? 'telugu' : ''}`}>
           {language === LanguageType.TELUGU ? 'సమాచార యోగి' : 'Samachara Yogi'}
         </div>
       )}

@@ -118,31 +118,34 @@ export default async function HomePage() {
   const t = translations[lang]
 
   return (
-    <div className="space-y-8 sm:space-y-12 px-4 sm:px-6 lg:px-8 py-6 sm:py-12">
+    <div className="space-y-10 sm:space-y-16 px-4 sm:px-6 lg:px-8 py-8 sm:py-16">
       {/* Hero Section */}
-      <section className="text-center py-8 sm:py-12 animate-fade-in">
-        <h1 className={`text-3xl sm:text-4xl lg:text-5xl font-bold mb-4 bg-gradient-brand bg-clip-text text-transparent ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
+      <section className="text-center py-12 sm:py-16 lg:py-20 animate-fade-in">
+        <h1 className={`text-4xl sm:text-5xl lg:text-6xl xl:text-7xl font-extrabold mb-6 text-red-600 leading-tight ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
           {t.title}
         </h1>
-        <p className="text-lg sm:text-xl text-gray-600 mb-6 sm:mb-8 animate-slide-up" style={{ animationDelay: '100ms' }}>
+        <p className="text-xl sm:text-2xl lg:text-3xl text-gray-600 mb-8 sm:mb-12 max-w-3xl mx-auto leading-relaxed animate-slide-up" style={{ animationDelay: '100ms' }}>
           {t.subtitle}
         </p>
       </section>
 
       {/* Today's E-paper & Monthly Magazine Cards */}
-      <section className="grid md:grid-cols-2 gap-4 sm:gap-6">
+      <section className="grid md:grid-cols-2 gap-6 sm:gap-8 lg:gap-10">
         {/* Today's E-paper Card */}
-        <div className="bg-white rounded-xl shadow-lg overflow-hidden hover:shadow-xl transition-all duration-300 hover-lift animate-slide-up" style={{ animationDelay: '200ms' }}>
-          <div className="bg-gradient-brand-red-blue p-4 sm:p-6 text-white shadow-lg">
-            <div className="flex items-center gap-2 sm:gap-3 mb-2">
-              <Calendar className="w-5 h-5 sm:w-6 sm:h-6" />
-              <h2 className={`text-xl sm:text-2xl font-bold ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
-                {t.todaysEpaper}
-              </h2>
+        <div className="bg-white rounded-2xl shadow-xl overflow-hidden hover:shadow-2xl transition-all duration-500 hover-lift animate-slide-up border border-gray-100" style={{ animationDelay: '200ms' }}>
+          <div className="bg-red-600 p-6 sm:p-8 text-white shadow-2xl relative overflow-hidden">
+            <div className="absolute inset-0 bg-black/10"></div>
+            <div className="relative z-10">
+              <div className="flex items-center gap-3 sm:gap-4 mb-3">
+                <Calendar className="w-6 h-6 sm:w-8 sm:h-8" />
+                <h2 className={`text-2xl sm:text-3xl lg:text-4xl font-bold text-white ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
+                  {t.todaysEpaper}
+                </h2>
+              </div>
+              <p className="text-base sm:text-lg text-white/90">{t.todaysEpaperSub}</p>
             </div>
-            <p className="text-sm sm:text-base text-red-100">{t.todaysEpaperSub}</p>
           </div>
-          <div className="p-4 sm:p-6">
+          <div className="p-6 sm:p-8">
             {todaysEpaper ? (
               <>
                 <div className="mb-4">
@@ -167,7 +170,7 @@ export default async function HomePage() {
                 <div className="flex flex-col sm:flex-row gap-2 sm:gap-3">
                   <Link
                     href={`/epaper/${todaysEpaper.id}`}
-                    className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 sm:py-3 bg-brand-red text-white rounded-lg hover:bg-red-700 transition-all duration-300 hover:scale-105 hover:shadow-md touch-manipulation min-h-[44px]"
+                    className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 sm:py-3 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-all duration-300 hover:scale-105 hover:shadow-md touch-manipulation min-h-[44px]"
                   >
                     <Eye className="w-4 h-4 sm:w-5 sm:h-5 transition-transform duration-300 group-hover:scale-110" />
                     <span className="text-sm sm:text-base">{t.view}</span>
@@ -188,17 +191,20 @@ export default async function HomePage() {
         </div>
 
         {/* Monthly Magazine Card */}
-        <div className="bg-white rounded-xl shadow-lg overflow-hidden hover:shadow-xl transition-all duration-300 hover-lift animate-slide-up" style={{ animationDelay: '300ms' }}>
-          <div className="bg-gradient-to-r from-brand-blue via-brand-gold to-brand-yellow p-4 sm:p-6 text-white shadow-lg">
-            <div className="flex items-center gap-2 sm:gap-3 mb-2">
-              <BookOpen className="w-5 h-5 sm:w-6 sm:h-6" />
-              <h2 className={`text-xl sm:text-2xl font-bold ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
-                {t.monthlyMagazine}
-              </h2>
+        <div className="bg-white rounded-2xl shadow-xl overflow-hidden hover:shadow-2xl transition-all duration-500 hover-lift animate-slide-up border border-gray-100" style={{ animationDelay: '300ms' }}>
+          <div className="bg-orange-600 p-6 sm:p-8 text-white shadow-2xl relative overflow-hidden">
+            <div className="absolute inset-0 bg-black/10"></div>
+            <div className="relative z-10">
+              <div className="flex items-center gap-3 sm:gap-4 mb-3">
+                <BookOpen className="w-6 h-6 sm:w-8 sm:h-8" />
+                <h2 className={`text-2xl sm:text-3xl lg:text-4xl font-bold text-white ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
+                  {t.monthlyMagazine}
+                </h2>
+              </div>
+              <p className="text-base sm:text-lg text-white/90">{t.monthlyMagazineSub}</p>
             </div>
-            <p className="text-sm sm:text-base text-white/90">{t.monthlyMagazineSub}</p>
           </div>
-          <div className="p-4 sm:p-6">
+          <div className="p-6 sm:p-8">
             {monthlyMagazine ? (
               <>
                 <div className="mb-4">
@@ -245,17 +251,19 @@ export default async function HomePage() {
       </section>
 
       {/* Search Section */}
-      <section className="bg-white rounded-xl shadow-lg p-4 sm:p-6 hover-lift transition-all duration-300 animate-slide-up" style={{ animationDelay: '400ms' }}>
-        <div className="flex items-center gap-2 sm:gap-3 mb-3 sm:mb-4">
-          <Search className="w-5 h-5 sm:w-6 sm:h-6 text-brand-red transition-transform duration-300" />
-          <h2 className={`text-xl sm:text-2xl font-bold ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
+      <section className="bg-white rounded-2xl shadow-xl p-6 sm:p-8 lg:p-10 hover-lift transition-all duration-500 animate-slide-up border border-gray-100" style={{ animationDelay: '400ms' }}>
+        <div className="flex items-center gap-3 sm:gap-4 mb-4 sm:mb-6">
+          <div className="p-3 bg-red-600 rounded-xl">
+            <Search className="w-6 h-6 sm:w-8 sm:h-8 text-white transition-transform duration-300" />
+          </div>
+          <h2 className={`text-2xl sm:text-3xl lg:text-4xl font-bold text-red-600 ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
             {t.search}
           </h2>
         </div>
-        <p className="text-sm sm:text-base text-gray-600 mb-3 sm:mb-4">{t.searchDesc}</p>
+        <p className="text-lg sm:text-xl text-gray-600 mb-6 sm:mb-8 leading-relaxed">{t.searchDesc}</p>
         <Link
           href="/search"
-          className="inline-flex items-center gap-2 px-4 sm:px-6 py-2.5 sm:py-3 bg-brand-red text-white rounded-lg hover:bg-red-700 transition-all duration-300 hover:scale-105 hover:shadow-md touch-manipulation min-h-[44px]"
+          className="inline-flex items-center gap-3 px-6 sm:px-8 py-3 sm:py-4 bg-red-600 text-white rounded-xl hover:bg-red-700 transition-all duration-300 hover:scale-105 hover:shadow-xl touch-manipulation min-h-[48px] text-base sm:text-lg font-semibold"
         >
           <Search className="w-4 h-4 sm:w-5 sm:h-5 transition-transform duration-300 group-hover:scale-110" />
           <span className="text-sm sm:text-base">{t.searchIssues}</span>
@@ -265,18 +273,20 @@ export default async function HomePage() {
       {/* Recent Issues */}
       {recentIssues && recentIssues.length > 0 && (
         <section className="animate-slide-up" style={{ animationDelay: '500ms' }}>
-          <div className="flex items-center gap-2 sm:gap-3 mb-4 sm:mb-6">
-            <TrendingUp className="w-5 h-5 sm:w-6 sm:h-6 text-brand-red transition-transform duration-300" />
-            <h2 className={`text-xl sm:text-2xl font-bold ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
+          <div className="flex items-center gap-3 sm:gap-4 mb-6 sm:mb-8">
+            <div className="p-2 bg-red-600 rounded-lg">
+              <TrendingUp className="w-6 h-6 sm:w-8 sm:h-8 text-white transition-transform duration-300" />
+            </div>
+            <h2 className={`text-2xl sm:text-3xl lg:text-4xl font-bold text-red-600 ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
               {t.recentIssues}
             </h2>
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 sm:gap-6">
             {recentIssues.map((issue, index) => (
               <Link
                 key={issue.id}
                 href={`/epaper/${issue.id}`}
-                className="bg-white rounded-lg shadow-md overflow-hidden hover:shadow-lg transition-all duration-300 hover-lift animate-scale-in"
+                className="bg-white rounded-xl shadow-lg overflow-hidden hover:shadow-2xl transition-all duration-500 hover-lift animate-scale-in border border-gray-100"
                 style={{ animationDelay: `${600 + index * 50}ms` }}
               >
                 {issue.pages?.[0] && (
@@ -306,7 +316,7 @@ export default async function HomePage() {
 
       {/* Popular Sections */}
       <section className="bg-white rounded-xl shadow-lg p-4 sm:p-6">
-        <h2 className={`text-xl sm:text-2xl font-bold mb-4 sm:mb-6 ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
+        <h2 className={`text-xl sm:text-2xl font-bold mb-4 sm:mb-6 text-gray-900 ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
           {t.popularSections}
         </h2>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">

@@ -51,7 +51,7 @@ export default async function ContactPage() {
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
       <div className="text-center mb-8 sm:mb-12 animate-fade-in">
-        <h1 className={`text-3xl sm:text-4xl lg:text-5xl font-bold mb-4 bg-gradient-brand bg-clip-text text-transparent ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
+        <h1 className={`text-3xl sm:text-4xl lg:text-5xl font-bold mb-4 text-red-600 ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
           {t.title}
         </h1>
         <p className="text-lg sm:text-xl text-gray-600">
@@ -62,7 +62,7 @@ export default async function ContactPage() {
       <div className="grid md:grid-cols-2 gap-6 sm:gap-8">
         {/* Contact Form */}
         <div className="bg-white rounded-2xl shadow-xl p-6 sm:p-8 animate-slide-up" style={{ animationDelay: '100ms' }}>
-          <h2 className={`text-2xl font-semibold mb-6 ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
+          <h2 className={`text-2xl font-semibold mb-6 text-gray-900 ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
             {t.form.message}
           </h2>
           <form className="space-y-4">
@@ -100,7 +100,7 @@ export default async function ContactPage() {
             </div>
             <button
               type="submit"
-              className="w-full flex items-center justify-center gap-2 px-6 py-3 bg-gradient-brand text-white rounded-lg hover:shadow-lg transition-all duration-300 hover:scale-105 font-semibold"
+              className="w-full flex items-center justify-center gap-2 px-6 py-3 bg-red-600 text-white rounded-lg hover:bg-red-700 hover:shadow-lg transition-all duration-300 hover:scale-105 font-semibold"
             >
               <Send className="w-5 h-5" />
               <span>{t.form.send}</span>
@@ -111,14 +111,14 @@ export default async function ContactPage() {
         {/* Contact Information */}
         <div className="space-y-6 sm:space-y-8">
           <div className="bg-white rounded-2xl shadow-xl p-6 sm:p-8 animate-slide-up" style={{ animationDelay: '200ms' }}>
-            <h2 className={`text-2xl font-semibold mb-6 ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
+            <h2 className={`text-2xl font-semibold mb-6 text-gray-900 ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
               {t.info.email}
             </h2>
             <a
               href="mailto:contact@samacharayogi.com"
               className="flex items-center gap-3 text-gray-700 hover:text-red-600 transition-all duration-300 hover:translate-x-2 group"
             >
-              <div className="w-12 h-12 bg-gradient-to-br from-red-100 to-orange-100 rounded-lg flex items-center justify-center group-hover:scale-110 transition-transform duration-300">
+              <div className="w-12 h-12 bg-red-100 rounded-lg flex items-center justify-center group-hover:scale-110 transition-transform duration-300">
                 <Mail className="w-6 h-6 text-red-600" />
               </div>
               <div>
@@ -128,8 +128,8 @@ export default async function ContactPage() {
             </a>
           </div>
 
-          <div className="bg-gradient-to-br from-red-50 to-orange-50 rounded-2xl shadow-xl p-6 sm:p-8 border border-red-100 animate-slide-up" style={{ animationDelay: '300ms' }}>
-            <h2 className={`text-2xl font-semibold mb-6 ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
+          <div className="bg-red-50 rounded-2xl shadow-xl p-6 sm:p-8 border border-red-100 animate-slide-up" style={{ animationDelay: '300ms' }}>
+            <h2 className={`text-2xl font-semibold mb-6 text-gray-900 ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
               {lang === LanguageType.TELUGU ? 'మాకు సంప్రదించండి' : 'Get in Touch'}
             </h2>
             <p className={`text-gray-600 leading-relaxed mb-4 ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>

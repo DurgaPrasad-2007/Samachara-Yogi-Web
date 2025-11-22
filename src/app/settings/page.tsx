@@ -107,7 +107,7 @@ export default async function SettingsPage() {
             <SettingsIcon className="w-6 h-6 text-red-600" />
           </div>
           <div>
-            <h1 className={`text-3xl font-bold ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
+            <h1 className={`text-3xl font-bold text-gray-900 ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
               {t.title}
             </h1>
             <p className="text-gray-600">{t.subtitle}</p>
@@ -117,7 +117,7 @@ export default async function SettingsPage() {
 
       {/* Profile Information */}
       <div className="bg-white rounded-xl shadow-lg p-6 mb-6">
-        <h2 className={`text-xl font-bold mb-4 flex items-center gap-2 ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
+        <h2 className={`text-xl font-bold mb-4 flex items-center gap-2 text-gray-900 ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
           <User className="w-5 h-5" />
           {t.profile}
         </h2>
@@ -160,7 +160,7 @@ export default async function SettingsPage() {
 
       {/* Account Information */}
       <div className="bg-white rounded-xl shadow-lg p-6 mb-6">
-        <h2 className={`text-xl font-bold mb-4 flex items-center gap-2 ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
+        <h2 className={`text-xl font-bold mb-4 flex items-center gap-2 text-gray-900 ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
           <User className="w-5 h-5" />
           {t.account}
         </h2>
@@ -198,7 +198,7 @@ export default async function SettingsPage() {
 
       {/* Preferences */}
       <div className="bg-white rounded-xl shadow-lg p-6">
-        <h2 className={`text-xl font-bold mb-4 flex items-center gap-2 ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
+        <h2 className={`text-xl font-bold mb-4 flex items-center gap-2 text-gray-900 ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
           <Globe className="w-5 h-5" />
           {t.preferences}
         </h2>
@@ -218,7 +218,7 @@ export default async function SettingsPage() {
 
       {/* Password Section */}
       <div className="bg-white rounded-xl shadow-lg p-6 mt-6">
-        <h2 className={`text-xl font-bold mb-4 flex items-center gap-2 ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
+        <h2 className={`text-xl font-bold mb-4 flex items-center gap-2 text-gray-900 ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
           <Lock className="w-5 h-5" />
           {t.password}
         </h2>

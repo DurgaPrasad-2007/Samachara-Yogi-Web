@@ -1,28 +1,37 @@
 /**
  * Redis configuration for production scaling
  * Rate limiting and session storage scale better with Redis
+ * Note: ioredis is an optional dependency - install it only if using Redis
  */
 
-import { Redis } from 'ioredis'
+type Redis = any
 
 // Redis connection (only create in production or when REDIS_URL is set)
 let redis: Redis | null = null
 
+// Dynamically import ioredis only if REDIS_URL is set and package is available
 if (process.env.REDIS_URL) {
-  redis = new Redis(process.env.REDIS_URL, {
-    maxRetriesPerRequest: 3,
-    retryDelayOnFailover: 100,
-    enableReadyCheck: false,
-    lazyConnect: true,
-  })
+  try {
+    // Dynamic import to avoid build errors if ioredis is not installed
+    const RedisClient = require('ioredis')
+    redis = new RedisClient.Redis(process.env.REDIS_URL, {
+      maxRetriesPerRequest: 3,
+      retryDelayOnFailover: 100,
+      enableReadyCheck: false,
+      lazyConnect: true,
+    })
 
-  redis.on('error', (error) => {
-    console.error('Redis connection error:', error)
-  })
+    redis.on('error', (error: Error) => {
+      console.error('Redis connection error:', error)
+    })
 
-  redis.on('connect', () => {
-    console.log('Connected to Redis')
-  })
+    redis.on('connect', () => {
+      console.log('Connected to Redis')
+    })
+  } catch (error) {
+    console.warn('ioredis package not found. Redis features will be disabled. Install ioredis to enable Redis support.')
+    redis = null
+  }
 }
 
 export { redis }
@@ -158,3 +167,4 @@ export async function closeRedisConnection(): Promise<void> {
     await redis.quit()
   }
 }
+

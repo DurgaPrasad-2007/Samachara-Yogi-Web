@@ -1,9 +1,7 @@
 /**
  * Enhanced Rate Limiting (2025 Best Practices)
- * In-memory implementation with Redis support for production scaling
+ * In-memory implementation with Redis-ready structure for production scaling
  */
-
-import { RedisRateLimitStore } from './redis-config'
 
 interface RateLimitRecord {
   count: number
@@ -11,10 +9,8 @@ interface RateLimitRecord {
   firstRequest: number
 }
 
-// Use Redis store in production, in-memory store in development
-const rateLimitStore = process.env.REDIS_URL
-  ? new RedisRateLimitStore()
-  : new Map<string, RateLimitRecord>()
+// In-memory store (use Redis in production)
+const rateLimitStore = new Map<string, RateLimitRecord>()
 
 // Cleanup interval (5 minutes)
 const CLEANUP_INTERVAL = 5 * 60 * 1000
@@ -87,13 +83,16 @@ export function rateLimit(
  * Clean up expired rate limit entries
  */
 function cleanupExpiredEntries(now: number): void {
-  const keysToDelete: string[] = []
-  rateLimitStore.forEach((record, key) => {
-    if (record.resetTime < now) {
-      keysToDelete.push(key)
-    }
-  })
-  keysToDelete.forEach(key => rateLimitStore.delete(key))
+  // Only cleanup in-memory store (Map), Redis handles TTL automatically
+  if (rateLimitStore instanceof Map) {
+    const keysToDelete: string[] = []
+    rateLimitStore.forEach((record, key) => {
+      if (record.resetTime < now) {
+        keysToDelete.push(key)
+      }
+    })
+    keysToDelete.forEach(key => rateLimitStore.delete(key))
+  }
 }
 
 /**

@@ -66,8 +66,8 @@ export default async function PrivacyPage() {
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
       <div className="bg-white rounded-2xl shadow-xl overflow-hidden animate-fade-in">
         {/* Header */}
-        <div className="bg-gradient-brand-red-blue p-6 sm:p-8 text-white shadow-lg">
-          <h1 className={`text-3xl sm:text-4xl font-bold mb-2 ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
+        <div className="bg-red-600 p-6 sm:p-8 text-white shadow-lg">
+          <h1 className={`text-3xl sm:text-4xl font-bold mb-2 text-white ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
             {t.title}
           </h1>
           <p className="text-red-100 text-sm sm:text-base">
@@ -90,7 +90,7 @@ export default async function PrivacyPage() {
                 style={{ animationDelay: `${index * 100}ms` }}
               >
                 <div className="flex items-start gap-4">
-                  <div className="flex-shrink-0 w-12 h-12 bg-gradient-to-br from-red-100 to-orange-100 rounded-lg flex items-center justify-center">
+                  <div className="flex-shrink-0 w-12 h-12 bg-red-100 rounded-lg flex items-center justify-center">
                     <Icon className="w-6 h-6 text-red-600" />
                   </div>
                   <div className="flex-1">

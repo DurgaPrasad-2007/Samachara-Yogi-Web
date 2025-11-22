@@ -5,11 +5,6 @@
 :root {
   --background: #ffffff;
   --foreground: #171717;
-  /* Logo color scheme */
-  --brand-red: #DC2626;
-  --brand-blue: #2563EB;
-  --brand-gold: #F59E0B;
-  --brand-yellow: #FCD34D;
 }
 
 /* Dark mode disabled - using light theme only */
@@ -25,11 +20,12 @@ html {
 
 body {
   color: var(--foreground);
-  background: var(--background);
+  background: linear-gradient(to bottom, #f9fafb, #ffffff);
   font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   overflow-x: hidden;
+  line-height: 1.6;
 }
 
 @layer utilities {
@@ -43,6 +39,8 @@ body {
 
 .telugu {
   font-family: 'Noto Sans Telugu', sans-serif;
+  /* Ensure proper color inheritance - don't force black */
+  color: inherit;
 }
 
 /* Mobile optimizations */
@@ -362,6 +360,39 @@ html {
   transform: translateZ(0);
   backface-visibility: hidden;
   perspective: 1000px;
+}
+
+/* Enhanced Card Styles */
+.card-enhanced {
+  background: white;
+  border-radius: 1rem;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.card-enhanced:hover {
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+  transform: translateY(-4px);
+}
+
+/* Enhanced Typography */
+.text-gradient-brand {
+  background: linear-gradient(to right, #DC2626, #2563EB, #F59E0B);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* Better Focus States */
+*:focus-visible {
+  outline: 2px solid #2563EB;
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* Smooth Transitions for All Interactive Elements */
+a, button {
+  transition: all 0.2s ease-in-out;
 }
 
 /* Reduce motion for users who prefer it */

@@ -49,9 +49,9 @@ export function Header() {
   ]
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-gray-200 bg-white backdrop-blur-sm bg-opacity-95 shadow-sm animate-slide-down">
+    <header className="sticky top-0 z-50 w-full border-b-2 border-gray-200 bg-white/95 backdrop-blur-md shadow-lg animate-slide-down">
       <div className="container mx-auto px-4">
-        <div className="flex items-center justify-between h-16 sm:h-20 lg:h-24">
+        <div className="flex items-center justify-between h-20 sm:h-24 lg:h-28">
           <div onClick={() => setIsMobileMenuOpen(false)}>
             <Logo size="md" className="hover:scale-105 transition-transform duration-300" />
           </div>
@@ -67,7 +67,7 @@ export function Header() {
                   href={item.href}
                   className={`flex items-center gap-2 px-3 py-2 rounded-lg transition-all duration-300 touch-manipulation min-h-[44px] hover:scale-105 ${
                     isActive
-                      ? 'bg-red-100 text-brand-red shadow-sm'
+                      ? 'bg-red-100 text-red-700 shadow-sm'
                       : 'text-gray-700 hover:bg-gray-100'
                   }`}
                   style={{ animationDelay: `${index * 50}ms` }}
@@ -114,7 +114,7 @@ export function Header() {
             ) : (
               <Link
                 href="/login"
-                className="flex items-center gap-2 px-3 lg:px-4 py-2 rounded-lg bg-brand-red text-white hover:bg-red-700 transition-all duration-300 hover:scale-105 hover:shadow-md touch-manipulation min-h-[44px]"
+                className="flex items-center gap-2 px-3 lg:px-4 py-2 rounded-lg bg-red-600 text-white hover:bg-red-700 transition-all duration-300 hover:scale-105 hover:shadow-md touch-manipulation min-h-[44px]"
               >
                 <LogIn className="w-4 h-4 transition-transform duration-300 hover:scale-110" />
                 <span className="text-sm">{language === LanguageType.TELUGU ? 'లాగిన్' : 'Login'}</span>
@@ -195,7 +195,7 @@ export function Header() {
                   <Link
                     href="/login"
                     onClick={() => setIsMobileMenuOpen(false)}
-                    className="flex items-center gap-3 px-4 py-3 rounded-lg bg-brand-red text-white hover:bg-red-700 transition-colors touch-manipulation min-h-[44px]"
+                    className="flex items-center gap-3 px-4 py-3 rounded-lg bg-red-600 text-white hover:bg-red-700 transition-colors touch-manipulation min-h-[44px]"
                   >
                     <LogIn className="w-5 h-5" />
                     <span>{language === LanguageType.TELUGU ? 'లాగిన్' : 'Login'}</span>

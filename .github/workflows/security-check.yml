@@ -1,0 +1,102 @@
+name: Security Check
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main, develop ]
+  schedule:
+    # Run weekly on Monday at 00:00 UTC
+    - cron: '0 0 * * 1'
+
+jobs:
+  secret-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # Full history for better detection
+
+      - name: Run Gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Check for hardcoded secrets
+        run: |
+          echo "🔍 Scanning for potential secrets..."
+          
+          # Check for common secret patterns
+          if grep -rE "(password|secret|key|token)\s*=\s*['\"][^'\"]+['\"]" --include="*.ts" --include="*.tsx" --include="*.js" --include="*.jsx" --include="*.yml" --include="*.yaml" --exclude-dir=node_modules --exclude-dir=.next | grep -v "process.env" | grep -v "example" | grep -v "test" | grep -v "TODO"; then
+            echo "❌ Potential hardcoded secrets found!"
+            exit 1
+          fi
+          
+          # Check for .env files
+          if find . -name ".env" -not -path "./node_modules/*" -not -path "./.next/*" | grep -q "."; then
+            echo "❌ .env file found in repository!"
+            exit 1
+          fi
+          
+          # Check for exposed environment variables in client code
+          if grep -r "process\.env\." --include="*.tsx" --include="*.jsx" src/app --exclude-dir=api | grep -v "NEXT_PUBLIC_"; then
+            echo "❌ Server-side environment variables exposed in client code!"
+            exit 1
+          fi
+          
+          echo "✅ Security scan passed"
+
+  dependency-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run npm audit
+        run: npm audit --audit-level=moderate
+        continue-on-error: true
+
+      - name: Check for known vulnerabilities
+        run: |
+          npm audit --json > audit.json || true
+          if [ -f audit.json ]; then
+            VULNS=$(cat audit.json | jq '.metadata.vulnerabilities.total // 0')
+            if [ "$VULNS" -gt 0 ]; then
+              echo "⚠️  Found $VULNS vulnerabilities"
+              cat audit.json | jq '.metadata.vulnerabilities'
+            else
+              echo "✅ No vulnerabilities found"
+            fi
+          fi
+
+  env-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Verify .env.example exists
+        run: |
+          if [ ! -f .env.example ]; then
+            echo "❌ .env.example file is missing!"
+            exit 1
+          fi
+          echo "✅ .env.example exists"
+
+      - name: Check .gitignore for .env
+        run: |
+          if ! grep -q "\.env" .gitignore; then
+            echo "❌ .env not found in .gitignore!"
+            exit 1
+          fi
+          echo "✅ .env is properly ignored"
+

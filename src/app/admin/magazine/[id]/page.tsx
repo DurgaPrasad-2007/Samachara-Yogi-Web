@@ -229,7 +229,7 @@ export default function EditMagazinePage({ params }: { params: { id: string } })
           <ArrowLeft className="w-4 h-4" />
           <span>Back to Magazines</span>
         </Link>
-        <h1 className="text-3xl font-bold mb-2 telugu">మాగజైన్ సవరించు</h1>
+        <h1 className="text-3xl font-bold mb-2 text-gray-900 telugu">మాగజైన్ సవరించు</h1>
         <p className="text-gray-600">Edit magazine issue</p>
       </div>
 

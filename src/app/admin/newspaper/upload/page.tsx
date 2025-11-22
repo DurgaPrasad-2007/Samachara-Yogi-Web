@@ -104,7 +104,7 @@ export default function UploadNewspaperPage() {
           <ArrowLeft className="w-4 h-4" />
           <span>Back to Newspapers</span>
         </Link>
-        <h1 className="text-3xl font-bold mb-2 telugu">వార్తాపత్రిక అప్‌లోడ్</h1>
+        <h1 className="text-3xl font-bold mb-2 text-gray-900 telugu">వార్తాపత్రిక అప్‌లోడ్</h1>
         <p className="text-gray-600">Upload a new newspaper issue</p>
       </div>
 

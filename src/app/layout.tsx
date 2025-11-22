@@ -13,13 +13,18 @@ export const metadata: Metadata = {
   description: "Read today's Telugu e-paper and monthly magazines online",
   keywords: "Telugu news, e-paper, magazine, Samachara Yogi, Telugu newspaper",
   authors: [{ name: "Samachara Yogi" }],
-  viewport: "width=device-width, initial-scale=1, maximum-scale=5",
   robots: "index, follow",
   openGraph: {
     title: "Samachara Yogi - Telugu E-paper & Magazine",
     description: "Read today's Telugu e-paper and monthly magazines online",
     type: "website",
   },
+};
+
+export const viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  maximumScale: 5,
 };
 
 export default function RootLayout({
@@ -34,7 +39,7 @@ export default function RootLayout({
           <LanguageProvider>
             <>
               <Header />
-              <main className="container mx-auto px-4 py-8 flex-1">{children}</main>
+              <main className="container mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 lg:py-16 flex-1">{children}</main>
               <Footer />
               <ScrollToTop />
               <Toaster position="top-right" />

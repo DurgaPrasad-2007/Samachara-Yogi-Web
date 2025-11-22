@@ -34,35 +34,42 @@ export function Footer() {
   ]
 
   return (
-    <footer className="bg-white border-t border-gray-200 mt-auto animate-fade-in">
-      <div className="container mx-auto px-4 py-8 sm:py-12">
+    <footer className="bg-white border-t-2 border-gray-200 mt-auto animate-fade-in shadow-lg">
+      <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-16">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 sm:gap-6 lg:gap-8">
           {/* Brand Section */}
-          <div className="col-span-1 lg:col-span-1 animate-slide-up" style={{ animationDelay: '0ms' }}>
-            <div className="mb-4">
-              <Logo size="lg" className="hover-lift transition-smooth" />
-            </div>
-            <p className="text-sm text-gray-600 mb-4 leading-relaxed">
-              {language === LanguageType.TELUGU 
-                ? 'తెలుగు ఈ-పేపర్ మరియు నెలవారీ మాగజైన్లను ఆన్‌లైన్‌లో చదవండి'
-                : 'Read today\'s Telugu e-paper and monthly magazines online'}
-            </p>
-            {/* Social Links */}
-            <div className="flex items-center gap-2 sm:gap-2 flex-wrap">
-              {socialLinks.map((social, index) => {
-                const Icon = social.icon
-                return (
-                  <a
-                    key={social.label}
-                    href={social.href}
-                    aria-label={social.ariaLabel}
-                    className="p-2 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-600 hover:text-brand-red transition-all duration-300 hover:scale-110 hover:shadow-md touch-manipulation min-h-[44px] min-w-[44px] flex items-center justify-center"
-                    style={{ animationDelay: `${index * 50}ms` }}
-                  >
-                    <Icon className="w-5 h-5 transition-transform duration-300 hover:rotate-12" />
-                  </a>
-                )
-              })}
+          <div className="col-span-1 sm:col-span-2 lg:col-span-1 animate-slide-up" style={{ animationDelay: '0ms' }}>
+            <div className="mb-6 sm:mb-8 flex flex-col items-start">
+              <div className="mb-4 sm:mb-6">
+                <Logo size="lg" showText={false} className="hover-lift transition-smooth" />
+              </div>
+              <div className="mb-4">
+                <h3 className="text-xl sm:text-2xl lg:text-3xl font-bold text-red-600 mb-2">
+                  {language === LanguageType.TELUGU ? 'సమాచార యోగి' : 'Samachara Yogi'}
+                </h3>
+              </div>
+              <p className="text-sm sm:text-base text-gray-600 mb-6 leading-relaxed max-w-md">
+                {language === LanguageType.TELUGU 
+                  ? 'తెలుగు ఈ-పేపర్ మరియు నెలవారీ మాగజైన్లను ఆన్‌లైన్‌లో చదవండి'
+                  : 'Read today\'s Telugu e-paper and monthly magazines online'}
+              </p>
+              {/* Social Links */}
+              <div className="flex items-center gap-3 sm:gap-2 flex-wrap">
+                {socialLinks.map((social, index) => {
+                  const Icon = social.icon
+                  return (
+                    <a
+                      key={social.label}
+                      href={social.href}
+                      aria-label={social.ariaLabel}
+                      className="p-2 sm:p-2.5 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-600 hover:text-red-600 transition-all duration-300 hover:scale-110 hover:shadow-md touch-manipulation min-h-[44px] min-w-[44px] flex items-center justify-center"
+                      style={{ animationDelay: `${index * 50}ms` }}
+                    >
+                      <Icon className="w-5 h-5 sm:w-6 sm:h-6 transition-transform duration-300 hover:rotate-12" />
+                    </a>
+                  )
+                })}
+              </div>
             </div>
           </div>
 
@@ -78,7 +85,7 @@ export function Footer() {
                   <li key={link.href} style={{ animationDelay: `${(index + 1) * 50}ms` }}>
                     <Link
                       href={link.href}
-                      className="flex items-center gap-2 text-sm text-gray-600 hover:text-brand-red transition-all duration-300 hover:translate-x-1 touch-manipulation min-h-[44px] sm:min-h-[36px] group"
+                      className="flex items-center gap-2 text-sm text-gray-600 hover:text-red-600 transition-all duration-300 hover:translate-x-1 touch-manipulation min-h-[44px] sm:min-h-[36px] group"
                     >
                       <Icon className="w-4 h-4 flex-shrink-0 transition-transform duration-300 group-hover:scale-110" />
                       <span>{link.label}</span>
@@ -99,7 +106,7 @@ export function Footer() {
                 <li key={link.href} style={{ animationDelay: `${(index + 1) * 50}ms` }}>
                   <Link
                     href={link.href}
-                    className="text-sm text-gray-600 hover:text-brand-red transition-all duration-300 hover:translate-x-1 touch-manipulation min-h-[44px] sm:min-h-[36px] flex items-center group"
+                    className="text-sm text-gray-600 hover:text-red-600 transition-all duration-300 hover:translate-x-1 touch-manipulation min-h-[44px] sm:min-h-[36px] flex items-center group"
                   >
                     <span className="group-hover:underline">{link.label}</span>
                   </Link>
@@ -117,7 +124,7 @@ export function Footer() {
               <li>
                 <a
                   href="mailto:contact@samacharayogi.com"
-                  className="flex items-center gap-2 text-sm text-gray-600 hover:text-brand-red transition-all duration-300 hover:translate-x-1 touch-manipulation min-h-[44px] sm:min-h-[36px] group"
+                  className="flex items-center gap-2 text-sm text-gray-600 hover:text-red-600 transition-all duration-300 hover:translate-x-1 touch-manipulation min-h-[44px] sm:min-h-[36px] group"
                 >
                   <Mail className="w-4 h-4 flex-shrink-0 transition-transform duration-300 group-hover:scale-110" />
                   <span className="break-all group-hover:underline">contact@samacharayogi.com</span>
@@ -133,7 +140,7 @@ export function Footer() {
         </div>
 
         {/* Bottom Bar */}
-        <div className="mt-8 sm:mt-12 pt-6 sm:pt-8 border-t border-gray-200">
+        <div className="mt-10 sm:mt-16 pt-8 sm:pt-10 border-t-2 border-gray-200">
           <div className="flex flex-col sm:flex-row items-center justify-between gap-4 sm:gap-0">
             <p className="text-xs sm:text-sm text-gray-500 text-center sm:text-left">
               {language === LanguageType.TELUGU 
@@ -143,13 +150,13 @@ export function Footer() {
             <div className="flex items-center gap-4 sm:gap-6 text-xs sm:text-sm text-gray-500">
               <Link
                 href="/privacy"
-                className="hover:text-brand-red transition-colors touch-manipulation min-h-[44px] sm:min-h-[36px] flex items-center"
+                className="hover:text-red-600 transition-colors touch-manipulation min-h-[44px] sm:min-h-[36px] flex items-center"
               >
                 {language === LanguageType.TELUGU ? 'గోప్యత' : 'Privacy'}
               </Link>
               <Link
                 href="/terms"
-                className="hover:text-brand-red transition-colors touch-manipulation min-h-[44px] sm:min-h-[36px] flex items-center"
+                className="hover:text-red-600 transition-colors touch-manipulation min-h-[44px] sm:min-h-[36px] flex items-center"
               >
                 {language === LanguageType.TELUGU ? 'నిబంధనలు' : 'Terms'}
               </Link>

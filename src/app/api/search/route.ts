@@ -1,0 +1,202 @@
+import { NextRequest, NextResponse } from 'next/server'
+import { prisma } from '@/lib/prisma'
+import { Language } from '@prisma/client'
+import { rateLimit, getClientIdentifier, RateLimitPresets } from '@/lib/rate-limit'
+import { validateSearch, validatePagination } from '@/lib/validation'
+import { createPaginationResponse, normalizePagination } from '@/lib/pagination'
+import { withPrismaRetry } from '@/lib/prisma-helper'
+
+export async function GET(request: NextRequest) {
+  try {
+    // Rate limiting
+    const clientId = getClientIdentifier(request)
+    const rateLimitResult = rateLimit(clientId, {
+      ...RateLimitPresets.api,
+      identifier: 'search',
+    })
+
+    if (!rateLimitResult.allowed) {
+      return NextResponse.json(
+        { error: 'Too many requests. Please try again later.' },
+        { 
+          status: 429,
+          headers: {
+            'Retry-After': rateLimitResult.retryAfter?.toString() || '3600',
+            'X-RateLimit-Limit': '1000',
+            'X-RateLimit-Remaining': '0',
+            'X-RateLimit-Reset': new Date(rateLimitResult.resetTime).toISOString(),
+          },
+        }
+      )
+    }
+
+    // Validate and parse query parameters
+    const searchParams = request.nextUrl.searchParams
+    const qParam = searchParams.get('q')
+    
+    const searchData = validateSearch({
+      q: qParam || undefined, // Don't pass empty string
+      dateFrom: searchParams.get('dateFrom') || undefined,
+      dateTo: searchParams.get('dateTo') || undefined,
+      language: (searchParams.get('language') as Language) || undefined,
+      type: (searchParams.get('type') as 'newspaper' | 'magazine') || undefined,
+    })
+
+    const paginationParams = validatePagination({
+      page: searchParams.get('page') || '1',
+      limit: searchParams.get('limit') || '20',
+    })
+    
+    // Normalize pagination to ensure skip is always a number
+    const pagination = normalizePagination(paginationParams)
+
+    const where: any = {
+      status: 'PUBLISHED',
+    }
+
+    // Only add search query if provided
+    // Note: NewspaperIssue and MagazineIssue only have 'title' field, not 'description'
+    if (searchData.q && searchData.q.trim().length > 0) {
+      where.title = {
+        contains: searchData.q,
+        mode: 'insensitive',
+      }
+    }
+
+    if (searchData.language) {
+      where.language = searchData.language
+    }
+
+    if (searchData.dateFrom || searchData.dateTo) {
+      where.date = {}
+      if (searchData.dateFrom) {
+        where.date.gte = new Date(searchData.dateFrom)
+      }
+      if (searchData.dateTo) {
+        where.date.lte = new Date(searchData.dateTo)
+      }
+    }
+
+    const results: any[] = []
+
+    // Create separate where clause for magazines (no date field)
+    const magazineWhere: any = {
+      status: 'PUBLISHED',
+    }
+    if (searchData.language) {
+      magazineWhere.language = searchData.language
+    }
+    if (searchData.q && searchData.q.trim().length > 0) {
+      magazineWhere.title = {
+        contains: searchData.q,
+        mode: 'insensitive',
+      }
+    }
+
+    if (!searchData.type || searchData.type === 'newspaper') {
+      const newspapers = await withPrismaRetry(() =>
+        prisma.newspaperIssue.findMany({
+          where,
+          include: {
+            pages: {
+              take: 1,
+              orderBy: { pageNumber: 'asc' },
+            },
+          },
+          orderBy: { date: 'desc' },
+          skip: pagination.skip,
+          take: pagination.limit,
+        })
+      )
+
+      results.push(
+        ...newspapers.map(n => ({
+          id: n.id,
+          title: n.title,
+          date: n.date,
+          type: 'newspaper',
+          language: n.language,
+          thumbnailUrl: n.pages[0]?.thumbnailUrl || null,
+        }))
+      )
+    }
+
+    if (!searchData.type || searchData.type === 'magazine') {
+      const magazines = await withPrismaRetry(() =>
+        prisma.magazineIssue.findMany({
+          where: magazineWhere,
+          include: {
+            pages: {
+              take: 1,
+              orderBy: { pageNumber: 'asc' },
+            },
+          },
+          orderBy: [{ year: 'desc' }, { month: 'desc' }],
+          skip: pagination.skip,
+          take: pagination.limit,
+        })
+      )
+
+      results.push(
+        ...magazines.map(m => ({
+          id: m.id,
+          title: m.title,
+          date: new Date(m.year, m.month - 1),
+          type: 'magazine',
+          language: m.language,
+          thumbnailUrl: m.featuredImage || m.pages[0]?.thumbnailUrl || null,
+        }))
+      )
+    }
+
+    // Sort by date
+    results.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+
+    // Get total count for pagination (handle errors gracefully)
+    let total = 0
+    try {
+      const totalNewspapers = !searchData.type || searchData.type === 'newspaper'
+        ? await withPrismaRetry(() => prisma.newspaperIssue.count({ where }))
+        : 0
+      const totalMagazines = !searchData.type || searchData.type === 'magazine'
+        ? await withPrismaRetry(() => prisma.magazineIssue.count({ where: magazineWhere }))
+        : 0
+      total = totalNewspapers + totalMagazines
+    } catch (error: any) {
+      // If count fails, continue without total
+      // Failed to get total count
+    }
+
+    const paginatedResponse = createPaginationResponse(results, { page: pagination.page, limit: pagination.limit }, total)
+
+    return NextResponse.json(paginatedResponse, {
+      headers: {
+        'X-RateLimit-Limit': '1000',
+        'X-RateLimit-Remaining': rateLimitResult.remaining.toString(),
+        'X-RateLimit-Reset': new Date(rateLimitResult.resetTime).toISOString(),
+      },
+    })
+  } catch (error: any) {
+    // Search error
+    
+    // Return error response with rate limit headers
+    const clientId = getClientIdentifier(request)
+    const rateLimitResult = rateLimit(clientId, {
+      ...RateLimitPresets.api,
+      identifier: 'search',
+    })
+    
+    return NextResponse.json(
+      { error: 'Search failed', data: [], pagination: null },
+      { 
+        status: 500,
+        headers: {
+          'X-RateLimit-Limit': '1000',
+          'X-RateLimit-Remaining': rateLimitResult.remaining.toString(),
+          'X-RateLimit-Reset': new Date(rateLimitResult.resetTime).toISOString(),
+        },
+      }
+    )
+  }
+}
+

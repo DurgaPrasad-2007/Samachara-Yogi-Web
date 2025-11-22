@@ -1,0 +1,207 @@
+import Link from 'next/link'
+import { prisma } from '@/lib/prisma'
+import { getLanguage } from '@/lib/get-language'
+import { Language as LanguageType } from '@/types/language'
+import { Language as PrismaLanguage } from '@prisma/client'
+import { Newspaper, Calendar } from 'lucide-react'
+import { format } from 'date-fns'
+import { withPrismaRetry } from '@/lib/prisma-helper'
+
+// Force dynamic rendering for fresh data
+export const dynamic = 'force-dynamic'
+export const revalidate = 0
+
+function toPrismaLanguage(lang: LanguageType): PrismaLanguage {
+  return lang === LanguageType.TELUGU ? PrismaLanguage.TELUGU : PrismaLanguage.ENGLISH
+}
+
+async function getEpapers(lang: LanguageType) {
+  const prismaLang = toPrismaLanguage(lang)
+  
+  // First try PUBLISHED with current language
+  let published = await withPrismaRetry(() =>
+    prisma.newspaperIssue.findMany({
+      where: {
+        status: 'PUBLISHED',
+        language: prismaLang,
+      },
+      orderBy: { date: 'desc' },
+      select: {
+        id: true,
+        title: true,
+        date: true,
+        language: true,
+        status: true,
+        pages: {
+          take: 1,
+          orderBy: { pageNumber: 'asc' },
+          select: {
+            thumbnailUrl: true,
+            imageUrl: true,
+          },
+        },
+      },
+      take: 100,
+    })
+  )
+
+  // If no PUBLISHED in current language, try any language PUBLISHED
+  if (published.length === 0) {
+    published = await withPrismaRetry(() =>
+      prisma.newspaperIssue.findMany({
+        where: {
+          status: 'PUBLISHED',
+        },
+        orderBy: { date: 'desc' },
+        select: {
+          id: true,
+          title: true,
+          date: true,
+          language: true,
+          status: true,
+          pages: {
+            take: 1,
+            orderBy: { pageNumber: 'asc' },
+            select: {
+              thumbnailUrl: true,
+              imageUrl: true,
+            },
+          },
+        },
+        take: 100,
+      })
+    )
+  }
+
+  // If we have PUBLISHED, return them
+  if (published.length > 0) {
+    return published
+  }
+
+  // Fallback to DRAFT (current language first, then any language)
+  let drafts = await withPrismaRetry(() =>
+    prisma.newspaperIssue.findMany({
+      where: {
+        status: 'DRAFT',
+        language: prismaLang,
+      },
+      orderBy: { date: 'desc' },
+      select: {
+        id: true,
+        title: true,
+        date: true,
+        language: true,
+        status: true,
+        pages: {
+          take: 1,
+          orderBy: { pageNumber: 'asc' },
+          select: {
+            thumbnailUrl: true,
+            imageUrl: true,
+          },
+        },
+      },
+      take: 100,
+    })
+  )
+
+  // If no DRAFT in current language, try any language DRAFT
+  if (drafts.length === 0) {
+    drafts = await withPrismaRetry(() =>
+      prisma.newspaperIssue.findMany({
+        where: {
+          status: 'DRAFT',
+        },
+        orderBy: { date: 'desc' },
+        select: {
+          id: true,
+          title: true,
+          date: true,
+          language: true,
+          status: true,
+          pages: {
+            take: 1,
+            orderBy: { pageNumber: 'asc' },
+            select: {
+              thumbnailUrl: true,
+              imageUrl: true,
+            },
+          },
+        },
+        take: 100,
+      })
+    )
+  }
+
+  return drafts
+}
+
+export default async function EpapersPage() {
+  const lang = await getLanguage()
+  const epapers = await getEpapers(lang)
+
+  const translations = {
+    TELUGU: {
+      title: 'ఈ-పేపర్‌లు',
+      subtitle: 'Browse daily e-papers',
+      noEpaper: 'No e-papers available yet.',
+    },
+    ENGLISH: {
+      title: 'E-papers',
+      subtitle: 'Browse daily e-papers',
+      noEpaper: 'No e-papers available yet.',
+    },
+  }
+
+  const t = translations[lang]
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className={`text-3xl font-bold mb-2 ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
+          {t.title}
+        </h1>
+        <p className="text-gray-600">{t.subtitle}</p>
+      </div>
+
+      {epapers.length === 0 ? (
+        <div className="text-center py-12 bg-white rounded-xl shadow-lg">
+          <Newspaper className="w-16 h-16 mx-auto mb-4 text-gray-400" />
+          <p className="text-gray-600">{t.noEpaper}</p>
+        </div>
+      ) : (
+        <div className="grid md:grid-cols-3 lg:grid-cols-5 gap-4">
+          {epapers.map(epaper => (
+            <Link
+              key={epaper.id}
+              href={`/epaper/${epaper.id}`}
+              className="bg-white rounded-lg shadow-md overflow-hidden hover:shadow-lg transition-shadow"
+            >
+              {epaper.pages[0]?.thumbnailUrl ? (
+                <div className="aspect-[3/4] overflow-hidden">
+                  <img
+                    src={epaper.pages[0].thumbnailUrl}
+                    alt={epaper.title}
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+              ) : (
+                <div className="aspect-[3/4] bg-gray-200 flex items-center justify-center">
+                  <Newspaper className="w-16 h-16 text-gray-400" />
+                </div>
+              )}
+              <div className="p-3">
+                <h3 className="font-semibold text-sm mb-1 line-clamp-2">{epaper.title}</h3>
+                <div className="flex items-center gap-2 text-xs text-gray-600">
+                  <Calendar className="w-3 h-3" />
+                  <span>{format(new Date(epaper.date), 'MMM dd, yyyy')}</span>
+                </div>
+              </div>
+            </Link>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+

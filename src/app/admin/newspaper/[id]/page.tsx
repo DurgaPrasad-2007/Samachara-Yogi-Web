@@ -1,0 +1,452 @@
+'use client'
+
+import { useState, useEffect } from 'react'
+import { useRouter } from 'next/navigation'
+import Link from 'next/link'
+import { toast } from 'react-hot-toast'
+import { Upload, Calendar, FileText, X, ArrowLeft, Trash2, Archive, Save } from 'lucide-react'
+import { useDropzone } from 'react-dropzone'
+
+interface Page {
+  id: string
+  pageNumber: number
+  imageUrl: string
+  thumbnailUrl: string | null
+  fileName: string
+}
+
+interface NewspaperIssue {
+  id: string
+  date: string
+  title: string
+  edition: string | null
+  language: string
+  status: string
+  pages: Page[]
+}
+
+export default function EditNewspaperPage({ params }: { params: { id: string } }) {
+  const router = useRouter()
+  const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
+  const [issue, setIssue] = useState<NewspaperIssue | null>(null)
+  const [formData, setFormData] = useState({
+    date: '',
+    title: '',
+    edition: '',
+    language: 'TELUGU',
+    status: 'DRAFT',
+  })
+  const [newFiles, setNewFiles] = useState<File[]>([])
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
+  const [showArchiveConfirm, setShowArchiveConfirm] = useState(false)
+
+  useEffect(() => {
+    fetchIssue()
+  }, [params.id])
+
+  const fetchIssue = async () => {
+    try {
+      const res = await fetch(`/api/admin/newspaper/${params.id}`)
+      if (!res.ok) throw new Error('Failed to fetch issue')
+      const data = await res.json()
+      setIssue(data.issue)
+      setFormData({
+        date: data.issue.date.split('T')[0],
+        title: data.issue.title,
+        edition: data.issue.edition || '',
+        language: data.issue.language,
+        status: data.issue.status,
+      })
+    } catch (error: any) {
+      toast.error(error.message || 'Failed to load issue')
+      router.push('/admin/newspaper')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const { getRootProps, getInputProps, isDragActive } = useDropzone({
+    accept: {
+      'image/*': ['.png', '.jpg', '.jpeg'],
+      'application/pdf': ['.pdf'],
+    },
+    onDrop: (acceptedFiles) => {
+      setNewFiles(acceptedFiles)
+    },
+    multiple: true,
+  })
+
+  const removeFile = (index: number) => {
+    setNewFiles(prev => prev.filter((_, i) => i !== index))
+  }
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setSaving(true)
+
+    try {
+      const uploadFormData = new FormData()
+      uploadFormData.append('date', formData.date)
+      uploadFormData.append('title', formData.title)
+      uploadFormData.append('edition', formData.edition || '')
+      uploadFormData.append('language', formData.language)
+      uploadFormData.append('status', formData.status)
+
+      if (newFiles.length > 0) {
+        uploadFormData.append('replacePages', 'true')
+        newFiles.forEach((file) => {
+          uploadFormData.append('pages', file)
+        })
+      }
+
+      const res = await fetch(`/api/admin/newspaper/${params.id}`, {
+        method: 'PATCH',
+        body: uploadFormData,
+      })
+
+      const data = await res.json()
+
+      if (!res.ok) {
+        throw new Error(data.error || 'Update failed')
+      }
+
+      toast.success('Newspaper updated successfully!')
+      router.push('/admin/newspaper')
+      router.refresh()
+    } catch (error: any) {
+      toast.error(error.message || 'Update failed')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const handleArchive = async () => {
+    setSaving(true)
+    try {
+      const res = await fetch(`/api/admin/newspaper/${params.id}`, {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mode: 'archive' }),
+      })
+
+      const data = await res.json()
+
+      if (!res.ok) {
+        throw new Error(data.error || 'Archive failed')
+      }
+
+      toast.success('Newspaper archived successfully!')
+      router.push('/admin/newspaper')
+      router.refresh()
+    } catch (error: any) {
+      toast.error(error.message || 'Archive failed')
+    } finally {
+      setSaving(false)
+      setShowArchiveConfirm(false)
+    }
+  }
+
+  const handleDelete = async () => {
+    setSaving(true)
+    try {
+      const res = await fetch(`/api/admin/newspaper/${params.id}`, {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mode: 'hardDelete' }),
+      })
+
+      const data = await res.json()
+
+      if (!res.ok) {
+        throw new Error(data.error || 'Delete failed')
+      }
+
+      toast.success('Newspaper deleted permanently!')
+      router.push('/admin/newspaper')
+      router.refresh()
+    } catch (error: any) {
+      toast.error(error.message || 'Delete failed')
+    } finally {
+      setSaving(false)
+      setShowDeleteConfirm(false)
+    }
+  }
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-red-600 mx-auto mb-4"></div>
+          <p className="text-gray-600">Loading issue...</p>
+        </div>
+      </div>
+    )
+  }
+
+  if (!issue) {
+    return null
+  }
+
+  return (
+    <div className="max-w-4xl mx-auto">
+      <div className="mb-6">
+        <Link
+          href="/admin/newspaper"
+          className="inline-flex items-center gap-2 text-gray-600 hover:text-gray-900 mb-4"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          <span>Back to Newspapers</span>
+        </Link>
+        <h1 className="text-3xl font-bold mb-2 telugu">వార్తాపత్రిక సవరించు</h1>
+        <p className="text-gray-600">Edit newspaper issue</p>
+      </div>
+
+      <form onSubmit={handleSave} className="space-y-6">
+        <div className="bg-white rounded-xl shadow-lg p-6 space-y-4">
+          <div>
+            <label className="block text-sm font-medium mb-2">
+              Date <span className="text-red-500">*</span>
+            </label>
+            <div className="relative">
+              <Calendar className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
+              <input
+                type="date"
+                required
+                value={formData.date}
+                onChange={(e) => setFormData({ ...formData, date: e.target.value })}
+                className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium mb-2">
+              Title <span className="text-red-500">*</span>
+            </label>
+            <div className="relative">
+              <FileText className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
+              <input
+                type="text"
+                required
+                value={formData.title}
+                onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+                className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent"
+                placeholder="e.g., Samachara Yogi - Daily Edition"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-medium mb-2">Edition</label>
+              <input
+                type="text"
+                value={formData.edition}
+                onChange={(e) => setFormData({ ...formData, edition: e.target.value })}
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent"
+                placeholder="e.g., Hyderabad"
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium mb-2">
+                Language <span className="text-red-500">*</span>
+              </label>
+              <select
+                required
+                value={formData.language}
+                onChange={(e) => setFormData({ ...formData, language: e.target.value })}
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent"
+              >
+                <option value="TELUGU">Telugu</option>
+                <option value="ENGLISH">English</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium mb-2">Status</label>
+            <select
+              value={formData.status}
+              onChange={(e) => setFormData({ ...formData, status: e.target.value })}
+              className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent"
+            >
+              <option value="DRAFT">Draft</option>
+              <option value="PUBLISHED">Published</option>
+            </select>
+          </div>
+        </div>
+
+        <div className="bg-white rounded-xl shadow-lg p-6">
+          <h3 className="text-lg font-semibold mb-4">Current Pages ({issue.pages.length})</h3>
+          <div className="grid grid-cols-4 gap-4 mb-6">
+            {issue.pages.slice(0, 8).map((page) => (
+              <div key={page.id} className="relative">
+                <img
+                  src={page.thumbnailUrl || page.imageUrl}
+                  alt={`Page ${page.pageNumber}`}
+                  className="w-full h-32 object-cover rounded border border-gray-200"
+                />
+                <span className="absolute bottom-1 right-1 bg-black bg-opacity-70 text-white text-xs px-2 py-1 rounded">
+                  {page.pageNumber}
+                </span>
+              </div>
+            ))}
+            {issue.pages.length > 8 && (
+              <div className="flex items-center justify-center h-32 bg-gray-100 rounded border border-gray-200">
+                <span className="text-gray-600 text-sm">+{issue.pages.length - 8} more</span>
+              </div>
+            )}
+          </div>
+
+          <label className="block text-sm font-medium mb-4">
+            Replace All Pages (optional)
+          </label>
+          
+          <div
+            {...getRootProps()}
+            className={`border-2 border-dashed rounded-lg p-8 text-center cursor-pointer transition-colors ${
+              isDragActive
+                ? 'border-red-500 bg-red-50'
+                : 'border-gray-300 hover:border-gray-400'
+            }`}
+          >
+            <input {...getInputProps()} />
+            <Upload className="w-12 h-12 mx-auto mb-4 text-gray-400" />
+            {isDragActive ? (
+              <p className="text-gray-600">Drop the files here...</p>
+            ) : (
+              <>
+                <p className="text-gray-600 mb-2">
+                  Drag & drop new page images here, or click to select
+                </p>
+                <p className="text-sm text-gray-500">
+                  This will replace all existing pages. Supports PNG, JPG, JPEG, PDF
+                </p>
+              </>
+            )}
+          </div>
+
+          {newFiles.length > 0 && (
+            <div className="mt-4 space-y-2">
+              <p className="text-sm font-medium text-orange-600">
+                ⚠️ {newFiles.length} new files will replace all {issue.pages.length} existing pages
+              </p>
+              {newFiles.map((file, index) => (
+                <div
+                  key={index}
+                  className="flex items-center justify-between p-3 bg-gray-50 rounded-lg"
+                >
+                  <div className="flex items-center gap-3">
+                    <FileText className="w-5 h-5 text-gray-400" />
+                    <div>
+                      <p className="text-sm font-medium">{file.name}</p>
+                      <p className="text-xs text-gray-500">
+                        {(file.size / 1024 / 1024).toFixed(2)} MB
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => removeFile(index)}
+                    className="p-1 hover:bg-gray-200 rounded"
+                  >
+                    <X className="w-5 h-5 text-gray-500" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="flex gap-4">
+          <button
+            type="submit"
+            disabled={saving}
+            className="flex-1 flex items-center justify-center gap-2 py-3 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed font-medium"
+          >
+            <Save className="w-5 h-5" />
+            {saving ? 'Saving...' : 'Save Changes'}
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowArchiveConfirm(true)}
+            disabled={saving}
+            className="px-6 py-3 border border-orange-500 text-orange-600 rounded-lg hover:bg-orange-50 transition-colors disabled:opacity-50 flex items-center gap-2"
+          >
+            <Archive className="w-5 h-5" />
+            Archive
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowDeleteConfirm(true)}
+            disabled={saving}
+            className="px-6 py-3 border border-red-500 text-red-600 rounded-lg hover:bg-red-50 transition-colors disabled:opacity-50 flex items-center gap-2"
+          >
+            <Trash2 className="w-5 h-5" />
+            Delete
+          </button>
+        </div>
+      </form>
+
+      {/* Archive Confirmation Modal */}
+      {showArchiveConfirm && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-xl p-6 max-w-md w-full">
+            <h3 className="text-xl font-bold mb-4">Archive Issue?</h3>
+            <p className="text-gray-600 mb-6">
+              This will hide the issue from the public site but keep all data and files for recovery. You can restore it later.
+            </p>
+            <div className="flex gap-4">
+              <button
+                onClick={handleArchive}
+                disabled={saving}
+                className="flex-1 py-2 bg-orange-600 text-white rounded-lg hover:bg-orange-700 disabled:opacity-50"
+              >
+                {saving ? 'Archiving...' : 'Archive'}
+              </button>
+              <button
+                onClick={() => setShowArchiveConfirm(false)}
+                disabled={saving}
+                className="flex-1 py-2 border border-gray-300 rounded-lg hover:bg-gray-100 disabled:opacity-50"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Delete Confirmation Modal */}
+      {showDeleteConfirm && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-xl p-6 max-w-md w-full">
+            <h3 className="text-xl font-bold mb-4 text-red-600">Delete Permanently?</h3>
+            <p className="text-gray-600 mb-6">
+              This will permanently delete the issue, all pages, and remove all files from storage. This action cannot be undone!
+            </p>
+            <div className="flex gap-4">
+              <button
+                onClick={handleDelete}
+                disabled={saving}
+                className="flex-1 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 disabled:opacity-50"
+              >
+                {saving ? 'Deleting...' : 'Delete Permanently'}
+              </button>
+              <button
+                onClick={() => setShowDeleteConfirm(false)}
+                disabled={saving}
+                className="flex-1 py-2 border border-gray-300 rounded-lg hover:bg-gray-100 disabled:opacity-50"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+

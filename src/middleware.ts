@@ -1,0 +1,62 @@
+import { NextResponse } from 'next/server'
+import type { NextRequest } from 'next/server'
+
+/**
+ * Enhanced Middleware with Security Headers (2025 Best Practices)
+ */
+export function middleware(request: NextRequest) {
+  // Handle language detection
+  const pathname = request.nextUrl.pathname
+  const lang = request.cookies.get('lang')?.value || 'ENGLISH'
+  
+  // Create response
+  const response = NextResponse.next()
+  
+  // Set language header for server components
+  response.headers.set('x-lang', lang)
+  
+  // Security Headers (2025 Best Practices)
+  response.headers.set('X-DNS-Prefetch-Control', 'on')
+  response.headers.set('X-Frame-Options', 'SAMEORIGIN')
+  response.headers.set('X-Content-Type-Options', 'nosniff')
+  response.headers.set('X-XSS-Protection', '1; mode=block')
+  response.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin')
+  response.headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()')
+  
+  // Content Security Policy (2025 Best Practices with Supabase support)
+  // Note: Some browsers (like Opera) may block Supabase domains via built-in ad blockers
+  // Users may need to whitelist the domain in their browser settings
+  const csp = [
+    "default-src 'self'",
+    "script-src 'self' 'unsafe-eval' 'unsafe-inline' blob:", // Allow blob: for dynamic scripts
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: https: blob: http://localhost:*", // Allow images from any HTTPS source, blob URLs, and localhost for dev
+    "font-src 'self' data:",
+    "connect-src 'self' https://*.supabase.co https://*.supabase.in http://localhost:*", // Allow Supabase API connections
+    "frame-src 'self' https://*.supabase.co https://*.supabase.in blob: data: http://localhost:*", // Allow Supabase iframes and blob PDFs
+    "object-src 'self' https://*.supabase.co https://*.supabase.in blob: data:", // Allow object tags for PDFs from Supabase
+    "base-uri 'self'", // Restrict base tag URLs
+    "form-action 'self'", // Restrict form submissions
+    "frame-ancestors 'self'", // Prevent clickjacking
+    "upgrade-insecure-requests", // Upgrade HTTP to HTTPS (only in production)
+  ].join('; ')
+  response.headers.set('Content-Security-Policy', csp)
+  
+  // HSTS (only in production)
+  if (process.env.NODE_ENV === 'production') {
+    response.headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains; preload')
+  }
+  
+  return response
+}
+
+export const config = {
+  matcher: [
+    /*
+     * Match all request paths including API routes for security headers
+     * Exclude only static files and Next.js internals
+     */
+    '/((?!_next/static|_next/image|favicon.ico).*)',
+  ],
+}
+

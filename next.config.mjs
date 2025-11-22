@@ -1,7 +1,8 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   // Enable standalone output for Docker deployment
-  output: 'standalone',
+  // Note: Vercel doesn't need standalone, but it doesn't hurt
+  // output: 'standalone', // Commented for Vercel compatibility
 
   // Image optimization
   images: {

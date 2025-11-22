@@ -81,7 +81,7 @@ export function CookieConsent() {
                 <h3 className="font-semibold mb-2">Cookie Consent</h3>
                 <p className="text-sm text-gray-600 mb-4">
                   We use cookies to enhance your browsing experience, serve personalized content, and analyze our traffic.
-                  By clicking "Accept All", you consent to our use of cookies.{' '}
+                  By clicking &quot;Accept All&quot;, you consent to our use of cookies.{' '}
                   <a href="/privacy" className="text-red-600 hover:underline">
                     Learn more
                   </a>

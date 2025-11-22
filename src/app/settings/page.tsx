@@ -166,11 +166,11 @@ export default async function SettingsPage() {
         </h2>
         
         <div className="space-y-4">
-          {profile?.accountCreated && (
+          {profile?.createdAt && (
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">{t.accountCreated}</label>
               <p className="text-gray-900">
-                {new Date(profile.accountCreated).toLocaleDateString(lang === LanguageType.TELUGU ? 'te-IN' : 'en-US', {
+                {new Date(profile.createdAt).toLocaleDateString(lang === LanguageType.TELUGU ? 'te-IN' : 'en-US', {
                   year: 'numeric',
                   month: 'long',
                   day: 'numeric',

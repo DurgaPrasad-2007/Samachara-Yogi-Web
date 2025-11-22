@@ -14,6 +14,7 @@ async function getNewspapers() {
         id: true,
         title: true,
         date: true,
+        edition: true,
         language: true,
         status: true,
         createdAt: true,

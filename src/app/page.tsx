@@ -8,6 +8,7 @@ import { format } from 'date-fns'
 import { getImageWithFallback } from '@/lib/image-utils'
 import { prisma } from '@/lib/prisma'
 import { SafeImage } from '@/components/SafeImage'
+import { logger } from '@/lib/logger'
 
 function toPrismaLanguage(lang: LanguageType): PrismaLanguage {
   return lang === LanguageType.TELUGU ? PrismaLanguage.TELUGU : PrismaLanguage.ENGLISH

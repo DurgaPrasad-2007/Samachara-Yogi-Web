@@ -5,8 +5,8 @@ import { prisma } from './prisma'
 import { RoleType } from '@prisma/client'
 import { withPrismaRetry } from './prisma-helper'
 
-const JWT_SECRET = process.env.JWT_SECRET
-const JWT_REFRESH_SECRET = process.env.JWT_REFRESH_SECRET
+const JWT_SECRET = process.env.JWT_SECRET!
+const JWT_REFRESH_SECRET = process.env.JWT_REFRESH_SECRET!
 
 if (!JWT_SECRET || !JWT_REFRESH_SECRET) {
   throw new Error('JWT_SECRET and JWT_REFRESH_SECRET must be set in environment variables')
@@ -34,7 +34,7 @@ export function generateTokens(payload: JWTPayload) {
   return { accessToken, refreshToken }
 }
 
-export function verifyToken(token: string, secret: string = JWT_SECRET): JWTPayload | null {
+export function verifyToken(token: string, secret: string = JWT_SECRET!): JWTPayload | null {
   try {
     return jwt.verify(token, secret) as JWTPayload
   } catch {

@@ -19,7 +19,9 @@
     "test-admin": "tsx scripts/test-admin-functionality.ts",
     "create-yogi-invite": "tsx scripts/create-yogi-invite.ts",
     "create-bucket": "tsx scripts/create-supabase-bucket.ts",
-    "check-uploads": "tsx scripts/check-upload-status.ts"
+    "check-uploads": "tsx scripts/check-upload-status.ts",
+    "pre-deploy": "tsx scripts/pre-deploy-check.ts",
+    "vercel-build": "prisma generate && next build"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
@@ -50,6 +52,7 @@
     "@types/react-dom": "^18.3.0",
     "autoprefixer": "^10.4.22",
     "compression-webpack-plugin": "^11.1.0",
+    "dotenv": "^17.2.3",
     "eslint": "^8.57.0",
     "eslint-config-next": "^14.2.5",
     "postcss": "^8.4.40",

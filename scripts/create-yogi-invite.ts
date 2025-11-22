@@ -61,7 +61,6 @@ async function createYogiInvite() {
         isActive: true,
         expiresAt: null, // No expiration
         maxUses: null, // Unlimited uses
-        description: 'Mandatory invite code for user registration',
       },
     })
 

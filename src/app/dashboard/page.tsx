@@ -24,7 +24,7 @@ async function getUserStats(userId: string) {
       withPrismaRetry(() =>
         prisma.viewHistory.findMany({
           where: { userId },
-          orderBy: { viewedAt: 'desc' },
+          orderBy: { createdAt: 'desc' },
           take: 5,
           include: {
             issue: {
@@ -202,7 +202,7 @@ export default async function DashboardPage() {
                     <div>
                       <p className="font-medium">{issue?.title}</p>
                       <p className="text-sm text-gray-500">
-                        {format(new Date(view.viewedAt), 'MMM dd, yyyy HH:mm')}
+                        {format(new Date(view.createdAt), 'MMM dd, yyyy HH:mm')}
                       </p>
                     </div>
                   </div>

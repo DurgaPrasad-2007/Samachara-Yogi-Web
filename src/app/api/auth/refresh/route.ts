@@ -4,6 +4,7 @@ import { verifyToken, generateTokens, setAuthCookies } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
 import { withPrismaRetry } from '@/lib/prisma-helper'
 import { rateLimit, getClientIdentifier, RateLimitPresets } from '@/lib/rate-limit'
+import { logger } from '@/lib/logger'
 
 /**
  * Refresh access token using refresh token

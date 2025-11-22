@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { LanguageToggle } from './LanguageToggle'
+import { Logo } from './Logo'
 import { usePathname } from 'next/navigation'
 import { useLanguage } from '@/contexts/LanguageContext'
 import { Language as LanguageType } from '@/types/language'
@@ -51,14 +52,9 @@ export function Header() {
     <header className="sticky top-0 z-50 w-full border-b border-gray-200 bg-white backdrop-blur-sm bg-opacity-95 shadow-sm animate-slide-down">
       <div className="container mx-auto px-4">
         <div className="flex items-center justify-between h-14 sm:h-16">
-          <Link href="/" className="flex items-center gap-2 flex-shrink-0 hover:scale-105 transition-transform duration-300" onClick={() => setIsMobileMenuOpen(false)}>
-            <div className={`text-xl sm:text-2xl font-bold bg-gradient-to-r from-red-600 to-orange-600 bg-clip-text text-transparent ${language === LanguageType.TELUGU ? 'telugu' : ''}`}>
-              {language === LanguageType.TELUGU ? 'సమాచార యోగి' : 'Samachara Yogi'}
-            </div>
-            {language === LanguageType.ENGLISH && (
-              <span className="text-xs sm:text-sm text-gray-500 hidden sm:inline">Telugu News</span>
-            )}
-          </Link>
+          <div onClick={() => setIsMobileMenuOpen(false)}>
+            <Logo size="md" className="hover:scale-105 transition-transform duration-300" />
+          </div>
 
           {/* Desktop Navigation */}
           <nav className="hidden md:flex items-center gap-4 lg:gap-6">

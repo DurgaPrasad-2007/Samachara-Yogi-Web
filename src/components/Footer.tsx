@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { Logo } from './Logo'
 import { useLanguage } from '@/contexts/LanguageContext'
 import { Language as LanguageType } from '@/types/language'
 import { Home, BookOpen, Search, Mail, Facebook, Twitter, Instagram, Youtube } from 'lucide-react'
@@ -38,11 +39,9 @@ export function Footer() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 sm:gap-6 lg:gap-8">
           {/* Brand Section */}
           <div className="col-span-1 lg:col-span-1 animate-slide-up" style={{ animationDelay: '0ms' }}>
-            <Link href="/" className="inline-block mb-4 hover-lift transition-smooth">
-              <div className={`text-xl sm:text-2xl font-bold bg-gradient-to-r from-red-600 to-orange-600 bg-clip-text text-transparent ${language === LanguageType.TELUGU ? 'telugu' : ''}`}>
-                {language === LanguageType.TELUGU ? 'సమాచార యోగి' : 'Samachara Yogi'}
-              </div>
-            </Link>
+            <div className="mb-4">
+              <Logo size="md" className="hover-lift transition-smooth" />
+            </div>
             <p className="text-sm text-gray-600 mb-4 leading-relaxed">
               {language === LanguageType.TELUGU 
                 ? 'తెలుగు ఈ-పేపర్ మరియు నెలవారీ మాగజైన్లను ఆన్‌లైన్‌లో చదవండి'

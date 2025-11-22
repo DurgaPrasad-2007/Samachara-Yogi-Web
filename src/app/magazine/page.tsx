@@ -183,25 +183,26 @@ export default async function MagazinesPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className={`text-3xl font-bold mb-2 ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
+      <div className="animate-fade-in">
+        <h1 className={`text-3xl sm:text-4xl font-bold mb-2 bg-gradient-to-r from-red-600 to-orange-600 bg-clip-text text-transparent ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
           {t.title}
         </h1>
-        <p className="text-gray-600">{t.subtitle}</p>
+        <p className="text-gray-600 animate-slide-up" style={{ animationDelay: '100ms' }}>{t.subtitle}</p>
       </div>
 
       {magazines.length === 0 ? (
-        <div className="text-center py-12 bg-white rounded-xl shadow-lg">
-          <BookOpen className="w-16 h-16 mx-auto mb-4 text-gray-400" />
+        <div className="text-center py-12 bg-white rounded-xl shadow-lg animate-fade-in">
+          <BookOpen className="w-16 h-16 mx-auto mb-4 text-gray-400 animate-float" />
           <p className="text-gray-600">{t.noMagazine}</p>
         </div>
       ) : (
         <div className="grid md:grid-cols-3 lg:grid-cols-4 gap-6">
-          {magazines.map(magazine => (
+          {magazines.map((magazine, index) => (
             <Link
               key={magazine.id}
               href={`/magazine/${magazine.id}`}
-              className="bg-white rounded-xl shadow-lg overflow-hidden hover:shadow-xl transition-shadow"
+              className="bg-white rounded-xl shadow-lg overflow-hidden hover:shadow-xl transition-all duration-300 hover-lift animate-scale-in group"
+              style={{ animationDelay: `${index * 50}ms` }}
             >
               {magazine.featuredImage ? (
                 <div className="aspect-[3/4] overflow-hidden">

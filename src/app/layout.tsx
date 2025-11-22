@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
+import { ScrollToTop } from "@/components/ScrollToTop";
 import { Toaster } from "react-hot-toast";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { LanguageProvider } from "@/contexts/LanguageContext";
@@ -26,6 +27,7 @@ export default function RootLayout({
               <Header />
               <main className="container mx-auto px-4 py-8 flex-1">{children}</main>
               <Footer />
+              <ScrollToTop />
               <Toaster position="top-right" />
               <CookieConsent />
             </>

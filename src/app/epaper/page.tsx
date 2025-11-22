@@ -157,43 +157,45 @@ export default async function EpapersPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className={`text-3xl font-bold mb-2 ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
+      <div className="animate-fade-in">
+        <h1 className={`text-3xl sm:text-4xl font-bold mb-2 bg-gradient-to-r from-red-600 to-orange-600 bg-clip-text text-transparent ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
           {t.title}
         </h1>
-        <p className="text-gray-600">{t.subtitle}</p>
+        <p className="text-gray-600 animate-slide-up" style={{ animationDelay: '100ms' }}>{t.subtitle}</p>
       </div>
 
       {epapers.length === 0 ? (
-        <div className="text-center py-12 bg-white rounded-xl shadow-lg">
-          <Newspaper className="w-16 h-16 mx-auto mb-4 text-gray-400" />
+        <div className="text-center py-12 bg-white rounded-xl shadow-lg animate-fade-in">
+          <Newspaper className="w-16 h-16 mx-auto mb-4 text-gray-400 animate-float" />
           <p className="text-gray-600">{t.noEpaper}</p>
         </div>
       ) : (
         <div className="grid md:grid-cols-3 lg:grid-cols-5 gap-4">
-          {epapers.map(epaper => (
+          {epapers.map((epaper, index) => (
             <Link
               key={epaper.id}
               href={`/epaper/${epaper.id}`}
-              className="bg-white rounded-lg shadow-md overflow-hidden hover:shadow-lg transition-shadow"
+              className="bg-white rounded-lg shadow-md overflow-hidden hover:shadow-xl transition-all duration-300 hover-lift animate-scale-in group"
+              style={{ animationDelay: `${index * 50}ms` }}
             >
               {epaper.pages[0]?.thumbnailUrl ? (
                 <div className="aspect-[3/4] overflow-hidden">
                   <img
                     src={epaper.pages[0].thumbnailUrl}
                     alt={epaper.title}
-                    className="w-full h-full object-cover"
+                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
+                    loading="lazy"
                   />
                 </div>
               ) : (
                 <div className="aspect-[3/4] bg-gray-200 flex items-center justify-center">
-                  <Newspaper className="w-16 h-16 text-gray-400" />
+                  <Newspaper className="w-16 h-16 text-gray-400 transition-transform duration-300 group-hover:scale-110" />
                 </div>
               )}
               <div className="p-3">
-                <h3 className="font-semibold text-sm mb-1 line-clamp-2">{epaper.title}</h3>
+                <h3 className="font-semibold text-sm mb-1 line-clamp-2 group-hover:text-red-600 transition-colors duration-300">{epaper.title}</h3>
                 <div className="flex items-center gap-2 text-xs text-gray-600">
-                  <Calendar className="w-3 h-3" />
+                  <Calendar className="w-3 h-3 transition-transform duration-300 group-hover:scale-110" />
                   <span>{format(new Date(epaper.date), 'MMM dd, yyyy')}</span>
                 </div>
               </div>

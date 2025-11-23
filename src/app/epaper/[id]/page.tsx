@@ -10,7 +10,16 @@ export const revalidate = 0
 
 export default async function EpaperPage({ params }: { params: Promise<{ id: string }> | { id: string } }) {
   const resolvedParams = await Promise.resolve(params)
-  const issue = await getNewspaperIssue(resolvedParams.id)
+  let issue = null
+  
+  try {
+    issue = await getNewspaperIssue(resolvedParams.id)
+  } catch (error: any) {
+    // Log error and show not found
+    console.error('Failed to fetch epaper issue:', error)
+    notFound()
+  }
+  
   const lang = await getLanguage()
 
   if (!issue || issue.status !== 'PUBLISHED') {

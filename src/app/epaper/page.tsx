@@ -16,11 +16,12 @@ function toPrismaLanguage(lang: LanguageType): PrismaLanguage {
 }
 
 async function getEpapers(lang: LanguageType) {
-  const prismaLang = toPrismaLanguage(lang)
-  
-  // First try PUBLISHED with current language
-  let published = await withPrismaRetry(() =>
-    prisma.newspaperIssue.findMany({
+  try {
+    const prismaLang = toPrismaLanguage(lang)
+    
+    // First try PUBLISHED with current language
+    let published = await withPrismaRetry(() =>
+      prisma.newspaperIssue.findMany({
       where: {
         status: 'PUBLISHED',
         language: prismaLang,
@@ -133,12 +134,25 @@ async function getEpapers(lang: LanguageType) {
     )
   }
 
-  return drafts
+    return drafts
+  } catch (error: any) {
+    // Return empty array on any error
+    console.error('Error in getEpapers:', error)
+    return []
+  }
 }
 
 export default async function EpapersPage() {
   const lang = await getLanguage()
-  const epapers = await getEpapers(lang)
+  let epapers: any[] = []
+  
+  try {
+    epapers = await getEpapers(lang)
+  } catch (error: any) {
+    // Log error but don't crash the page
+    console.error('Failed to fetch epapers:', error)
+    epapers = []
+  }
 
   const translations = {
     TELUGU: {

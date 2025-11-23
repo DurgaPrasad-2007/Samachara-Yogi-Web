@@ -28,15 +28,16 @@ async function checkConnection() {
   if (!process.env.DATABASE_URL) {
     console.error('❌ DATABASE_URL is not set in your .env file!\n')
     console.log('📝 To fix this:\n')
-    console.log('1. Go to: https://supabase.com/dashboard/project/lsbgeogaytrezekvkxaw')
+    const projectRef = process.env.SUPABASE_PROJECT_REF || 'your-project-ref'
+    console.log('1. Go to: https://supabase.com/dashboard/project/[YOUR_PROJECT_REF]')
     console.log('2. Click: Settings → Database')
     console.log('3. Scroll to: Connection string')
     console.log('4. Click: Connection pooling tab')
     console.log('5. Copy the URI (it looks like:)')
-    console.log('   postgresql://postgres:[PASSWORD]@db.lsbgeogaytrezekvkxaw.supabase.co:5432/postgres?pgbouncer=true')
+    console.log(`   postgresql://postgres:[PASSWORD]@db.${projectRef}.supabase.co:5432/postgres?pgbouncer=true`)
     console.log('6. Replace [PASSWORD] with your actual database password')
     console.log('7. Add to your .env file:\n')
-    console.log('   DATABASE_URL="postgresql://postgres:YOUR_PASSWORD@db.lsbgeogaytrezekvkxaw.supabase.co:5432/postgres?pgbouncer=true"\n')
+    console.log(`   DATABASE_URL="postgresql://postgres:YOUR_PASSWORD@db.${projectRef}.supabase.co:5432/postgres?pgbouncer=true"\n`)
     console.log('💡 If you forgot your password:')
     console.log('   - Go to Settings → Database → Reset database password')
     process.exit(1)
@@ -106,9 +107,10 @@ async function checkConnection() {
     }
     
     if (error.code === 'P1001') {
+      const projectRef = process.env.SUPABASE_PROJECT_REF || '[YOUR_PROJECT_REF]'
       console.error('\n🔧 Troubleshooting Steps:\n')
       console.error('1. ✅ Check Password:')
-      console.error('   - Go to: https://supabase.com/dashboard/project/lsbgeogaytrezekvkxaw')
+      console.error(`   - Go to: https://supabase.com/dashboard/project/${projectRef}`)
       console.error('   - Settings → Database → Reset database password')
       console.error('   - Copy the new password and update DATABASE_URL\n')
       
@@ -122,12 +124,12 @@ async function checkConnection() {
       console.error('   - @ becomes %40, # becomes %23, $ becomes %24, etc.\n')
       
       console.error('4. ✅ Check Connection String Format:')
-      console.error('   Correct: postgresql://postgres:[PASSWORD]@db.lsbgeogaytrezekvkxaw.supabase.co:5432/postgres?pgbouncer=true')
-      console.error('   OR: postgresql://postgres.lsbgeogaytrezekvkxaw:[PASSWORD]@aws-0-ap-south-1.pooler.supabase.com:6543/postgres\n')
+      console.error(`   Correct: postgresql://postgres:[PASSWORD]@db.${projectRef}.supabase.co:5432/postgres?pgbouncer=true`)
+      console.error(`   OR: postgresql://postgres.${projectRef}:[PASSWORD]@aws-0-[REGION].pooler.supabase.com:6543/postgres\n`)
       
       console.error('5. ✅ Verify Project Status:')
       console.error('   - Make sure project is ACTIVE (not paused)')
-      console.error('   - Check: https://supabase.com/dashboard/project/lsbgeogaytrezekvkxaw\n')
+      console.error(`   - Check: https://supabase.com/dashboard/project/${projectRef}\n`)
     }
     
     process.exit(1)

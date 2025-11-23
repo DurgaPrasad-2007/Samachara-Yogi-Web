@@ -24,6 +24,10 @@
     "src/app/api/storage/upload/route.ts": {
       "maxDuration": 60,
       "memory": 2048
+    },
+    "src/app/api/storage/upload-direct/route.ts": {
+      "maxDuration": 60,
+      "memory": 2048
     }
   },
   "headers": [

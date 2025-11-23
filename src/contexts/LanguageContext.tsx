@@ -6,6 +6,7 @@ import { Language as LanguageType } from '@/types/language'
 interface LanguageContextType {
   language: LanguageType
   setLanguage: (lang: LanguageType) => void
+  mounted: boolean
 }
 
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined)
@@ -41,8 +42,12 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   }
 
   // Always provide context, even during SSR
+  // During SSR and initial render, always use ENGLISH to match server
+  // After mount, use the actual language from cookies
+  const safeLanguage = mounted ? language : LanguageType.ENGLISH
+  
   return (
-    <LanguageContext.Provider value={{ language, setLanguage }}>
+    <LanguageContext.Provider value={{ language: safeLanguage, setLanguage, mounted }}>
       {children}
     </LanguageContext.Provider>
   )
@@ -61,7 +66,8 @@ export function useLanguage() {
         if (typeof window !== 'undefined') {
           // LanguageProvider not found - this is expected in some contexts
         }
-      }
+      },
+      mounted: false
     }
   }
   return context

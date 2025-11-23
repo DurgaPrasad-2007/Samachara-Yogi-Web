@@ -67,7 +67,7 @@ export const metadata: Metadata = {
     },
   },
   verification: {
-    google: process.env.GOOGLE_SITE_VERIFICATION || undefined, // Google Search Console verification code
+    google: process.env.GOOGLE_SITE_VERIFICATION || '4PVcMiaWkvAmBxi9hgoKIy02rgB4lDEQSpzCVr2cggg', // Google Search Console verification code
   },
   category: 'news',
 };

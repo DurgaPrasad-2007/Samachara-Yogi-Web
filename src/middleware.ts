@@ -28,11 +28,11 @@ export function middleware(request: NextRequest) {
   // Users may need to whitelist the domain in their browser settings
   const csp = [
     "default-src 'self'",
-    "script-src 'self' 'unsafe-eval' 'unsafe-inline' blob:", // Allow blob: for dynamic scripts
+    "script-src 'self' 'unsafe-eval' 'unsafe-inline' blob: https://www.googletagmanager.com https://*.google-analytics.com", // Allow blob: for dynamic scripts and Google Analytics
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: https: blob: http://localhost:*", // Allow images from any HTTPS source, blob URLs, and localhost for dev
     "font-src 'self' data:",
-    "connect-src 'self' https://*.supabase.co https://*.supabase.in http://localhost:*", // Allow Supabase API connections
+    "connect-src 'self' https://*.supabase.co https://*.supabase.in https://www.google-analytics.com https://*.google-analytics.com https://*.googletagmanager.com http://localhost:*", // Allow Supabase API connections and Google Analytics
     "frame-src 'self' https://*.supabase.co https://*.supabase.in blob: data: http://localhost:*", // Allow Supabase iframes and blob PDFs
     "object-src 'self' https://*.supabase.co https://*.supabase.in blob: data:", // Allow object tags for PDFs from Supabase
     "base-uri 'self'", // Restrict base tag URLs

@@ -59,3 +59,4 @@ next-env.d.ts
 
 # uploads (no longer needed - files stored in database)
 # /public/uploads
+.vercel

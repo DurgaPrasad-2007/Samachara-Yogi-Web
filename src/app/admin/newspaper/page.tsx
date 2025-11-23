@@ -6,6 +6,9 @@ import { Plus, Calendar, FileText } from 'lucide-react'
 import { format } from 'date-fns'
 import { withPrismaRetry } from '@/lib/prisma-helper'
 
+export const dynamic = 'force-dynamic'
+export const revalidate = 0
+
 async function getNewspapers() {
   return await withPrismaRetry(() =>
     prisma.newspaperIssue.findMany({

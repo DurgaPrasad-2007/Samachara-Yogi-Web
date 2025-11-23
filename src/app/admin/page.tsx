@@ -7,6 +7,9 @@ import { Newspaper, BookOpen, Users, FileText, Clock } from 'lucide-react'
 import { format } from 'date-fns'
 import { withPrismaRetry } from '@/lib/prisma-helper'
 
+export const dynamic = 'force-dynamic'
+export const revalidate = 0
+
 async function getStats() {
   const today = new Date()
   today.setHours(0, 0, 0, 0)

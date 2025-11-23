@@ -7,6 +7,9 @@ import Link from 'next/link'
 import { prisma } from '@/lib/prisma'
 import { withPrismaRetry } from '@/lib/prisma-helper'
 
+export const dynamic = 'force-dynamic'
+export const revalidate = 0
+
 async function getUserProfile(userId: string) {
   try {
     const user = await withPrismaRetry(() =>

@@ -8,6 +8,9 @@ import { format } from 'date-fns'
 import { prisma } from '@/lib/prisma'
 import { withPrismaRetry } from '@/lib/prisma-helper'
 
+export const dynamic = 'force-dynamic'
+export const revalidate = 0
+
 async function getUserStats(userId: string) {
   try {
     const [bookmarksCount, viewHistoryCount, recentViews] = await Promise.all([

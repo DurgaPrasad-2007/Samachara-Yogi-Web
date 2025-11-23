@@ -4,6 +4,9 @@ import { t } from '@/lib/i18n'
 import { Cookie, Shield, BarChart, Zap, Tag } from 'lucide-react'
 import { withPrismaRetry } from '@/lib/prisma-helper'
 
+export const dynamic = 'force-dynamic'
+export const revalidate = 0
+
 async function getCookieConfigs() {
   return await withPrismaRetry(() =>
     prisma.cookieConfig.findMany({

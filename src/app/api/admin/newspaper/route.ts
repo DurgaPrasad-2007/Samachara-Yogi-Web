@@ -5,6 +5,10 @@ import { Language, IssueStatus } from '@prisma/client'
 import { uploadToSupabaseStorage } from '@/lib/supabase-storage'
 import { withPrismaRetry } from '@/lib/prisma-helper'
 
+// Increase body size limit for file uploads
+export const runtime = 'nodejs'
+export const maxDuration = 60
+
 export async function POST(request: NextRequest) {
   try {
     const user = await getCurrentUser()

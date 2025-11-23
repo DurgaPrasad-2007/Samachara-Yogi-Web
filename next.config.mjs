@@ -23,7 +23,7 @@ const nextConfig = {
   // Experimental features
   experimental: {
     serverActions: {
-      bodySizeLimit: '10mb',
+      bodySizeLimit: '50mb',
     },
     // Enable webpack build worker
     webpackBuildWorker: true,

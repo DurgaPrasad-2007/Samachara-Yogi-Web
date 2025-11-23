@@ -12,6 +12,18 @@
   "functions": {
     "src/app/api/**/*.ts": {
       "maxDuration": 30
+    },
+    "src/app/api/admin/magazine/route.ts": {
+      "maxDuration": 60,
+      "memory": 3008
+    },
+    "src/app/api/admin/newspaper/route.ts": {
+      "maxDuration": 60,
+      "memory": 3008
+    },
+    "src/app/api/storage/upload/route.ts": {
+      "maxDuration": 60,
+      "memory": 3008
     }
   },
   "headers": [

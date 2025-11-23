@@ -28,7 +28,16 @@ export default function UploadMagazinePage() {
       'application/pdf': ['.pdf'],
     },
     onDrop: (acceptedFiles) => {
-      setFiles(prev => [...prev, ...acceptedFiles])
+      // Check individual file sizes (max 2MB per file)
+      const MAX_FILE_SIZE = 2 * 1024 * 1024 // 2MB per file
+      const validFiles = acceptedFiles.filter(file => {
+        if (file.size > MAX_FILE_SIZE) {
+          toast.error(`${file.name} is too large (${(file.size / 1024 / 1024).toFixed(2)}MB). Maximum 2MB per file.`)
+          return false
+        }
+        return true
+      })
+      setFiles(prev => [...prev, ...validFiles])
     },
     multiple: true,
   })
@@ -39,6 +48,11 @@ export default function UploadMagazinePage() {
     },
     onDrop: (acceptedFiles) => {
       if (acceptedFiles[0]) {
+        const MAX_FILE_SIZE = 2 * 1024 * 1024 // 2MB per file
+        if (acceptedFiles[0].size > MAX_FILE_SIZE) {
+          toast.error(`Featured image is too large (${(acceptedFiles[0].size / 1024 / 1024).toFixed(2)}MB). Maximum 2MB.`)
+          return
+        }
         setFeaturedImage(acceptedFiles[0])
       }
     },
@@ -54,6 +68,15 @@ export default function UploadMagazinePage() {
     
     if (files.length === 0) {
       toast.error('Please upload at least one page')
+      return
+    }
+
+    // Check total file size (Vercel has 4.5MB limit, so we'll use 4MB as safe limit)
+    const MAX_TOTAL_SIZE = 4 * 1024 * 1024 // 4MB
+    const totalSize = files.reduce((sum, file) => sum + file.size, 0) + (featuredImage?.size || 0)
+    
+    if (totalSize > MAX_TOTAL_SIZE) {
+      toast.error(`Total file size (${(totalSize / 1024 / 1024).toFixed(2)}MB) exceeds 4MB limit. Please upload fewer files at once or compress your images.`)
       return
     }
 
@@ -82,9 +105,21 @@ export default function UploadMagazinePage() {
         body: uploadFormData,
       })
 
-      const data = await res.json()
+      let data
+      try {
+        data = await res.json()
+      } catch {
+        // If response is not JSON (413 error), handle it
+        if (res.status === 413) {
+          throw new Error('File size too large. Total upload size must be under 4MB. Please upload fewer files at once or compress your images.')
+        }
+        throw new Error('Upload failed - server error')
+      }
 
       if (!res.ok) {
+        if (res.status === 413) {
+          throw new Error('File size too large. Total upload size must be under 4MB. Please upload fewer files at once or compress your images.')
+        }
         throw new Error(data.error || 'Upload failed')
       }
 
@@ -292,7 +327,7 @@ export default function UploadMagazinePage() {
                   Drag & drop page images here, or click to select
                 </p>
                 <p className="text-sm text-gray-500">
-                  Supports PNG, JPG, JPEG, PDF
+                  Supports PNG, JPG, JPEG, PDF (Max 2MB per file, 4MB total)
                 </p>
               </>
             )}

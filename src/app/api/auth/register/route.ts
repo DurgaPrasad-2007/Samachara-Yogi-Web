@@ -6,6 +6,7 @@ import { rateLimit, getClientIdentifier } from '@/lib/rate-limit'
 import { isValidInviteCode, sanitizeInput } from '@/lib/security'
 import { RoleType } from '@prisma/client'
 import { withPrismaRetry } from '@/lib/prisma-helper'
+import { logger } from '@/lib/logger'
 
 const registerSchema = z.object({
   email: z.string().email().toLowerCase().trim().max(255),
@@ -158,6 +159,15 @@ export async function POST(request: NextRequest) {
       })
     )
 
+    // Check JWT secrets are set
+    if (!process.env.JWT_SECRET || !process.env.JWT_REFRESH_SECRET) {
+      logger.error('JWT secrets are not configured')
+      return NextResponse.json(
+        { error: 'Server configuration error' },
+        { status: 500 }
+      )
+    }
+    
     // Generate tokens
     const payload = {
       userId: user.id,
@@ -231,7 +241,14 @@ export async function POST(request: NextRequest) {
     })
 
     return response
-  } catch (error) {
+  } catch (error: any) {
+    // Log the error for debugging
+    logger.error('Register API error', {
+      error: error?.message || 'Unknown error',
+      stack: error?.stack,
+      name: error?.name,
+    })
+
     if (error instanceof z.ZodError) {
       // Don't expose validation details in production
       const isDevelopment = process.env.NODE_ENV === 'development'

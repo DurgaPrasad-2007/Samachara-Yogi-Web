@@ -16,10 +16,11 @@ function toPrismaLanguage(lang: LanguageType): PrismaLanguage {
 }
 
 async function getMagazines(lang: LanguageType) {
-  const prismaLang = toPrismaLanguage(lang)
-  
-  // First try PUBLISHED with current language
-  let published = await withPrismaRetry(() =>
+  try {
+    const prismaLang = toPrismaLanguage(lang)
+    
+    // First try PUBLISHED with current language
+    let published = await withPrismaRetry(() =>
     prisma.magazineIssue.findMany({
       where: {
         status: 'PUBLISHED',
@@ -157,12 +158,25 @@ async function getMagazines(lang: LanguageType) {
     )
   }
 
-  return drafts
+    return drafts
+  } catch (error: any) {
+    // Return empty array on any error
+    console.error('Error in getMagazines:', error)
+    return []
+  }
 }
 
 export default async function MagazinesPage() {
   const lang = await getLanguage()
-  const magazines = await getMagazines(lang)
+  let magazines: any[] = []
+  
+  try {
+    magazines = await getMagazines(lang)
+  } catch (error: any) {
+    // Log error but don't crash the page
+    console.error('Failed to fetch magazines:', error)
+    magazines = []
+  }
 
   const translations = {
     TELUGU: {

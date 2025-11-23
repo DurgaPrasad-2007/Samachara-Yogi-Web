@@ -22,8 +22,18 @@ async function getMagazine(id: string) {
 export const dynamic = 'force-dynamic'
 export const revalidate = 0
 
-export default async function MagazinePage({ params }: { params: { id: string } }) {
-  const magazine = await getMagazine(params.id)
+export default async function MagazinePage({ params }: { params: Promise<{ id: string }> | { id: string } }) {
+  const resolvedParams = await Promise.resolve(params)
+  let magazine = null
+  
+  try {
+    magazine = await getMagazine(resolvedParams.id)
+  } catch (error: any) {
+    // Log error and show not found
+    console.error('Failed to fetch magazine issue:', error)
+    notFound()
+  }
+  
   const lang = await getLanguage()
 
   if (!magazine || magazine.status !== 'PUBLISHED') {

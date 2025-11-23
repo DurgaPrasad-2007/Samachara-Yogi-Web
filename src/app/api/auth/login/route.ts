@@ -4,6 +4,7 @@ import { prisma } from '@/lib/prisma'
 import { verifyPassword, generateTokens } from '@/lib/auth'
 import { rateLimit, getClientIdentifier } from '@/lib/rate-limit'
 import { withPrismaRetry } from '@/lib/prisma-helper'
+import { logger } from '@/lib/logger'
 
 const loginSchema = z.object({
   email: z.string().email().toLowerCase().trim(),
@@ -135,6 +136,15 @@ export async function POST(request: NextRequest) {
     // Extract roles as array of RoleType enum values
     const roles = user.roles.map(ur => ur.role.name)
     
+    // Check JWT secrets are set
+    if (!process.env.JWT_SECRET || !process.env.JWT_REFRESH_SECRET) {
+      logger.error('JWT secrets are not configured')
+      return NextResponse.json(
+        { error: 'Server configuration error' },
+        { status: 500 }
+      )
+    }
+    
     // Generate JWT tokens
     const payload = {
       userId: user.id,
@@ -208,7 +218,14 @@ export async function POST(request: NextRequest) {
     })
 
     return response
-  } catch (error) {
+  } catch (error: any) {
+    // Log the error for debugging
+    logger.error('Login API error', {
+      error: error?.message || 'Unknown error',
+      stack: error?.stack,
+      name: error?.name,
+    })
+
     if (error instanceof z.ZodError) {
       const isDevelopment = process.env.NODE_ENV === 'development'
       return NextResponse.json(

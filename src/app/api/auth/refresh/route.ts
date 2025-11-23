@@ -48,7 +48,16 @@ export async function POST(request: NextRequest) {
     }
 
     // Verify refresh token
-    const payload = verifyToken(refreshToken, process.env.JWT_REFRESH_SECRET!)
+    const refreshSecret = process.env.JWT_REFRESH_SECRET
+    if (!refreshSecret) {
+      logger.error('JWT_REFRESH_SECRET is not set')
+      return NextResponse.json(
+        { error: 'Server configuration error' },
+        { status: 500 }
+      )
+    }
+    
+    const payload = verifyToken(refreshToken, refreshSecret)
     if (!payload) {
       return NextResponse.json(
         { error: 'Invalid refresh token' },

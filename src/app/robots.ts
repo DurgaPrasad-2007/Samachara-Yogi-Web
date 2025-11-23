@@ -13,20 +13,15 @@ export default function robots(): MetadataRoute.Robots {
         userAgent: '*',
         allow: '/',
         disallow: [
-          '/admin/*',
-          '/api/*',
-          '/dashboard/*',
+          '/admin/',
+          '/api/',
+          '/dashboard/',
           '/login',
           '/register',
           '/settings',
-          '/_next/*',
-          '/static/*',
+          '/_next/',
+          '/static/',
         ],
-      },
-      // Allow specific public API endpoints for search engines
-      {
-        userAgent: '*',
-        allow: ['/api/search', '/api/files/*'],
       },
     ],
     sitemap: [

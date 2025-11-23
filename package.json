@@ -21,6 +21,7 @@
     "create-bucket": "tsx scripts/create-supabase-bucket.ts",
     "check-uploads": "tsx scripts/check-upload-status.ts",
     "pre-deploy": "tsx scripts/pre-deploy-check.ts",
+    "verify-seo": "tsx scripts/verify-seo.ts",
     "vercel-build": "prisma generate && next build"
   },
   "prisma": {

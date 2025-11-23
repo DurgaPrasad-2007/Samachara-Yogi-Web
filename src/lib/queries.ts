@@ -130,6 +130,7 @@ export async function getNewspaperIssue(id: string) {
         language: true,
         status: true,
         publishedAt: true,
+        updatedAt: true,
         pages: {
           orderBy: { pageNumber: 'asc' },
           select: {

@@ -118,10 +118,66 @@ export default async function HomePage() {
   
   const t = translations[lang]
 
+  // Generate Organization structured data for SEO
+  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.samacharayogi.in'
+  
+  const organizationSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'Organization',
+    name: 'Samachara Yogi',
+    alternateName: 'సమాచార యోగి',
+    url: baseUrl,
+    logo: `${baseUrl}/Samachara Yogi Logo copy.png`,
+    description: 'Your trusted source for Telugu news and magazines. Read today\'s Telugu e-paper and monthly magazines online.',
+    foundingDate: '2024',
+    sameAs: [
+      // Add social media profiles here when available
+      // 'https://www.facebook.com/samacharayogi',
+      // 'https://twitter.com/samacharayogi',
+    ],
+    contactPoint: {
+      '@type': 'ContactPoint',
+      contactType: 'Customer Service',
+      availableLanguage: ['Telugu', 'English'],
+    },
+    areaServed: {
+      '@type': 'Country',
+      name: 'India',
+    },
+    publishingPrinciples: `${baseUrl}/about`,
+  }
+
+  const websiteSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    name: 'Samachara Yogi',
+    url: baseUrl,
+    potentialAction: {
+      '@type': 'SearchAction',
+      target: {
+        '@type': 'EntryPoint',
+        urlTemplate: `${baseUrl}/search?q={search_term_string}`,
+      },
+      'query-input': 'required name=search_term_string',
+    },
+    inLanguage: ['te', 'en'],
+  }
+
   return (
-    <div className="space-y-10 sm:space-y-16 px-4 sm:px-6 lg:px-8 py-8 sm:py-16">
-      {/* Hero Section */}
-      <section className="text-center py-12 sm:py-16 lg:py-20 animate-fade-in">
+    <>
+      {/* Structured Data for SEO */}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationSchema) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteSchema) }}
+      />
+      
+      <div className="space-y-10 sm:space-y-16 px-4 sm:px-6 lg:px-8 py-8 sm:py-16">
+        {/* Hero Section */}
+        <section className="text-center py-12 sm:py-16 lg:py-20 animate-fade-in">
         <h1 className={`text-4xl sm:text-5xl lg:text-6xl xl:text-7xl font-extrabold mb-6 text-red-600 leading-tight ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
           {t.title}
         </h1>
@@ -315,8 +371,8 @@ export default async function HomePage() {
         </section>
       )}
 
-      {/* Popular Sections */}
-      <section className="bg-white rounded-xl shadow-lg p-4 sm:p-6">
+        {/* Popular Sections */}
+        <section className="bg-white rounded-xl shadow-lg p-4 sm:p-6">
         <h2 className={`text-xl sm:text-2xl font-bold mb-4 sm:mb-6 text-gray-900 ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
           {t.popularSections}
         </h2>
@@ -331,7 +387,8 @@ export default async function HomePage() {
             </div>
           ))}
         </div>
-      </section>
-    </div>
+        </section>
+      </div>
+    </>
   )
 }

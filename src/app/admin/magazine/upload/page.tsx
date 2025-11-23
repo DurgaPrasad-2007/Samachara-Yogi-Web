@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { toast } from 'react-hot-toast'
 import { Upload, Calendar, FileText, X, ArrowLeft, Image as ImageIcon } from 'lucide-react'
 import { useDropzone } from 'react-dropzone'
+import { uploadFileToSupabase, uploadFilesToSupabase } from '@/lib/supabase-client-upload'
 
 export default function UploadMagazinePage() {
   const router = useRouter()
@@ -28,11 +29,11 @@ export default function UploadMagazinePage() {
       'application/pdf': ['.pdf'],
     },
     onDrop: (acceptedFiles) => {
-      // Check individual file sizes (max 2MB per file)
-      const MAX_FILE_SIZE = 2 * 1024 * 1024 // 2MB per file
+      // Check individual file sizes (max 50MB per file - Supabase limit)
+      const MAX_FILE_SIZE = 50 * 1024 * 1024 // 50MB per file
       const validFiles = acceptedFiles.filter(file => {
         if (file.size > MAX_FILE_SIZE) {
-          toast.error(`${file.name} is too large (${(file.size / 1024 / 1024).toFixed(2)}MB). Maximum 2MB per file.`)
+          toast.error(`${file.name} is too large (${(file.size / 1024 / 1024).toFixed(2)}MB). Maximum 50MB per file.`)
           return false
         }
         return true
@@ -48,9 +49,9 @@ export default function UploadMagazinePage() {
     },
     onDrop: (acceptedFiles) => {
       if (acceptedFiles[0]) {
-        const MAX_FILE_SIZE = 2 * 1024 * 1024 // 2MB per file
+        const MAX_FILE_SIZE = 50 * 1024 * 1024 // 50MB per file
         if (acceptedFiles[0].size > MAX_FILE_SIZE) {
-          toast.error(`Featured image is too large (${(acceptedFiles[0].size / 1024 / 1024).toFixed(2)}MB). Maximum 2MB.`)
+          toast.error(`Featured image is too large (${(acceptedFiles[0].size / 1024 / 1024).toFixed(2)}MB). Maximum 50MB.`)
           return
         }
         setFeaturedImage(acceptedFiles[0])
@@ -71,63 +72,89 @@ export default function UploadMagazinePage() {
       return
     }
 
-    // Check total file size (Vercel has 4.5MB limit, so we'll use 4MB as safe limit)
-    const MAX_TOTAL_SIZE = 4 * 1024 * 1024 // 4MB
-    const totalSize = files.reduce((sum, file) => sum + file.size, 0) + (featuredImage?.size || 0)
-    
-    if (totalSize > MAX_TOTAL_SIZE) {
-      toast.error(`Total file size (${(totalSize / 1024 / 1024).toFixed(2)}MB) exceeds 4MB limit. Please upload fewer files at once or compress your images.`)
-      return
-    }
-
     setLoading(true)
 
     try {
-      const uploadFormData = new FormData()
-      uploadFormData.append('month', formData.month.toString())
-      uploadFormData.append('year', formData.year.toString())
-      uploadFormData.append('title', formData.title)
-      uploadFormData.append('issueNumber', formData.issueNumber || '')
-      uploadFormData.append('volume', formData.volume || '')
-      uploadFormData.append('language', formData.language)
-      uploadFormData.append('status', formData.status)
-
+      // Step 1: Upload files directly to Supabase Storage (bypasses Vercel's 4.5MB limit)
+      toast.loading('Uploading files to storage...', { id: 'upload-files' })
+      
+      // Upload featured image if provided
+      let featuredImageData = null
       if (featuredImage) {
-        uploadFormData.append('featuredImage', featuredImage)
+        try {
+          featuredImageData = await uploadFileToSupabase(featuredImage, 'featured')
+          toast.success('Featured image uploaded', { id: 'upload-files' })
+        } catch (error: any) {
+          toast.error(`Failed to upload featured image: ${error.message}`, { id: 'upload-files' })
+          throw error
+        }
       }
 
-      files.forEach((file) => {
-        uploadFormData.append('pages', file)
+      // Upload page files
+      toast.loading(`Uploading ${files.length} page(s)...`, { id: 'upload-files' })
+      const pageUploads = await uploadFilesToSupabase(
+        files,
+        'pages',
+        'samachara-files',
+        (uploaded, total) => {
+          toast.loading(`Uploading ${uploaded}/${total} files...`, { id: 'upload-files' })
+        }
+      )
+
+      toast.success('All files uploaded successfully!', { id: 'upload-files' })
+
+      // Step 2: Send metadata to API to create database records
+      toast.loading('Creating magazine issue...', { id: 'create-issue' })
+
+      const pages = pageUploads.map((upload, index) => {
+        const file = files[index]
+        const isPdf = file.type === 'application/pdf'
+        return {
+          pageNumber: index + 1,
+          imageUrl: upload.url,
+          thumbnailUrl: null, // Thumbnails can be generated later if needed
+          pdfUrl: isPdf ? upload.url : null,
+          fileMimeType: upload.mimeType,
+          fileName: file.name,
+          bucketKey: upload.key,
+          thumbnailKey: null,
+        }
       })
 
-      const res = await fetch('/api/admin/magazine', {
+      const response = await fetch('/api/admin/magazine', {
         method: 'POST',
-        body: uploadFormData,
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          month: formData.month,
+          year: formData.year,
+          title: formData.title,
+          issueNumber: formData.issueNumber || null,
+          volume: formData.volume || null,
+          language: formData.language,
+          status: formData.status,
+          featuredImage: featuredImageData ? {
+            url: featuredImageData.url,
+            key: featuredImageData.key,
+            mimeType: featuredImageData.mimeType,
+          } : null,
+          pages,
+        }),
       })
 
-      let data
-      try {
-        data = await res.json()
-      } catch {
-        // If response is not JSON (413 error), handle it
-        if (res.status === 413) {
-          throw new Error('File size too large. Total upload size must be under 4MB. Please upload fewer files at once or compress your images.')
-        }
-        throw new Error('Upload failed - server error')
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.error || 'Failed to create magazine issue')
       }
 
-      if (!res.ok) {
-        if (res.status === 413) {
-          throw new Error('File size too large. Total upload size must be under 4MB. Please upload fewer files at once or compress your images.')
-        }
-        throw new Error(data.error || 'Upload failed')
-      }
-
-      toast.success('Magazine uploaded successfully!')
+      toast.success('Magazine uploaded successfully!', { id: 'create-issue' })
       router.push('/admin/magazine')
       router.refresh()
     } catch (error: any) {
-      toast.error(error.message || 'Upload failed')
+      toast.error(error.message || 'Upload failed', { id: 'upload-files' })
+      toast.error(error.message || 'Upload failed', { id: 'create-issue' })
     } finally {
       setLoading(false)
     }
@@ -327,7 +354,7 @@ export default function UploadMagazinePage() {
                   Drag & drop page images here, or click to select
                 </p>
                 <p className="text-sm text-gray-500">
-                  Supports PNG, JPG, JPEG, PDF (Max 2MB per file, 4MB total)
+                  Supports PNG, JPG, JPEG, PDF (Max 50MB per file)
                 </p>
               </>
             )}

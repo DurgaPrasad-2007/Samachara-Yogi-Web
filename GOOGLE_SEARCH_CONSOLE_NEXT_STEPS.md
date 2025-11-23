@@ -18,7 +18,7 @@ Congratulations! Your site is now verified. Here's what to do next:
 3. Wait 24-48 hours for Google to process
 
 **Your sitemaps are available at:**
-- `https://www.samacharayogi.in/sitemap.xml`
+- ` `
 - `https://www.samacharayogi.in/sitemap-news.xml`
 
 ---

@@ -58,7 +58,7 @@ ${recentNewspapers
 
     return new NextResponse(xml, {
       headers: {
-        'Content-Type': 'application/xml',
+        'Content-Type': 'application/xml; charset=utf-8',
         'Cache-Control': 'public, max-age=3600, s-maxage=3600', // Cache for 1 hour
       },
     })
@@ -73,7 +73,7 @@ ${recentNewspapers
 
     return new NextResponse(emptyXml, {
       headers: {
-        'Content-Type': 'application/xml',
+        'Content-Type': 'application/xml; charset=utf-8',
         'Cache-Control': 'public, max-age=600, s-maxage=600', // Shorter cache on error
       },
     })

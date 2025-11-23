@@ -40,7 +40,8 @@ export interface ClientUploadResult {
 }
 
 /**
- * Upload file directly from browser to Supabase Storage
+ * Upload file via server endpoint (bypasses RLS)
+ * Uses service role key on server to upload files
  * Supports files up to 50MB (Supabase limit)
  */
 export async function uploadFileToSupabase(
@@ -48,8 +49,6 @@ export async function uploadFileToSupabase(
   folder: 'pages' | 'thumbnails' | 'featured' = 'pages',
   bucketName: string = 'samachara-files'
 ): Promise<ClientUploadResult> {
-  const client = getClient()
-
   // Validate file size (50MB max - Supabase limit)
   const maxSize = 50 * 1024 * 1024
   if (file.size > maxSize) {
@@ -62,41 +61,29 @@ export async function uploadFileToSupabase(
     throw new Error(`Invalid file type: ${file.type}. Allowed types: ${allowedTypes.join(', ')}`)
   }
 
-  // Sanitize filename
-  const sanitizedFileName = file.name
-    .replace(/\.\./g, '') // Remove path traversal
-    .replace(/[\/\\]/g, '_') // Replace slashes
-    .replace(/[^a-zA-Z0-9.-]/g, '_') // Only allow safe characters
-    .slice(0, 255) // Max length
+  // Upload via server endpoint (uses service role key, bypasses RLS)
+  const formData = new FormData()
+  formData.append('file', file)
+  formData.append('folder', folder)
+  formData.append('bucketName', bucketName)
 
-  // Generate unique file path
-  const timestamp = Date.now()
-  const randomSuffix = Math.random().toString(36).substring(2, 9)
-  const filePath = `${folder}/${timestamp}-${randomSuffix}-${sanitizedFileName}`
+  const response = await fetch('/api/storage/upload-direct', {
+    method: 'POST',
+    body: formData,
+  })
 
-  // Upload file directly to Supabase Storage
-  const { data, error } = await client.storage
-    .from(bucketName)
-    .upload(filePath, file, {
-      contentType: file.type,
-      cacheControl: '3600',
-      upsert: false,
-    })
-
-  if (error) {
-    throw new Error(`Failed to upload file: ${error.message}`)
+  if (!response.ok) {
+    const error = await response.json()
+    throw new Error(error.error || `Failed to upload file: ${response.statusText}`)
   }
 
-  // Get public URL
-  const { data: urlData } = client.storage
-    .from(bucketName)
-    .getPublicUrl(filePath)
+  const result = await response.json()
 
   return {
-    url: urlData.publicUrl,
-    key: filePath,
-    size: file.size,
-    mimeType: file.type,
+    url: result.url,
+    key: result.key,
+    size: result.size,
+    mimeType: result.mimeType,
   }
 }
 

@@ -23,7 +23,7 @@ function getSupabaseClient(): SupabaseClient {
   return supabaseClient
 }
 
-function getSupabaseAdminClient(): SupabaseClient {
+export function getSupabaseAdminClient(): SupabaseClient {
   if (supabaseAdminClient) return supabaseAdminClient
 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL

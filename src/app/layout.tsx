@@ -14,6 +14,10 @@ export const metadata: Metadata = {
   keywords: "Telugu news, e-paper, magazine, Samachara Yogi, Telugu newspaper",
   authors: [{ name: "Samachara Yogi" }],
   robots: "index, follow",
+  icons: {
+    icon: "/favicon.png",
+    apple: "/favicon.png",
+  },
   openGraph: {
     title: "Samachara Yogi - Telugu E-paper & Magazine",
     description: "Read today's Telugu e-paper and monthly magazines online",

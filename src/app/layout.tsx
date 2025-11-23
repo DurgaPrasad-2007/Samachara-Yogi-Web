@@ -67,7 +67,7 @@ export const metadata: Metadata = {
     },
   },
   verification: {
-    google: 'W2H76_doh6jcnOI-R2TuntPpS57_iy0c_g4NSPI', // Google Search Console verification
+    google: process.env.GOOGLE_SITE_VERIFICATION || undefined, // Google Search Console verification code
   },
   category: 'news',
 };

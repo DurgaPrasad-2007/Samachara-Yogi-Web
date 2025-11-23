@@ -13,10 +13,16 @@ You have two options to verify your domain:
 3. Wait 24-48 hours for DNS propagation
 4. Return to Google Search Console and click "Verify"
 
-### Option 2: HTML Meta Tag (Already Added)
-The verification code has been added to your site's metadata in `src/app/layout.tsx`.
+### Option 2: HTML Meta Tag (Environment Variable)
+1. Add environment variable to your hosting platform:
+   ```
+   GOOGLE_SITE_VERIFICATION=W2H76_doh6jcnOI-R2TuntPpS57_iy0c_g4NSPI
+   ```
+2. Redeploy your site
+3. The verification code will be added to your site's HTML automatically
+4. Return to Google Search Console and click "Verify"
 
-After verification, you can verify using either method.
+**Note:** The verification code is configured via `GOOGLE_SITE_VERIFICATION` environment variable in `src/app/layout.tsx`.
 
 ---
 

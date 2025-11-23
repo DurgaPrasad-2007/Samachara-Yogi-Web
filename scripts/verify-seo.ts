@@ -75,9 +75,10 @@ async function main() {
     'Robots.txt',
     `${BASE_URL}/robots.txt`,
     (response, text) => {
-      return text.includes('User-agent:')
+      const lowerText = text.toLowerCase()
+      return (text.includes('User-agent:') || text.includes('User-Agent:'))
         && text.includes('Sitemap:')
-        && text.includes('sitemap.xml')
+        && lowerText.includes('sitemap.xml')
     }
   )
 

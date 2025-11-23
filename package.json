@@ -54,7 +54,7 @@
     "compression-webpack-plugin": "^11.1.0",
     "dotenv": "^17.2.3",
     "eslint": "^8.57.0",
-    "eslint-config-next": "^14.2.5",
+    "eslint-config-next": "^16.0.3",
     "postcss": "^8.4.40",
     "prisma": "^5.19.1",
     "tailwindcss": "^3.4.7",

@@ -127,41 +127,6 @@ export async function getCurrentUser(): Promise<JWTPayload | null> {
   // Refresh token exists but we can't refresh here (server component limitation)
   // Return null to indicate user needs to refresh via API route
   return null
-
-  // Verify user still exists and is active
-  const user = await withPrismaRetry(() =>
-    prisma.user.findUnique({
-      where: { id: payload.userId },
-      include: {
-        roles: {
-          include: { role: true },
-        },
-      },
-    })
-  )
-
-  if (!user || !user.isActive || user.isLocked) return null
-
-  // Update session last activity (non-blocking)
-  withPrismaRetry(() =>
-    prisma.session.updateMany({
-      where: {
-        userId: user.id,
-        expiresAt: { gt: new Date() },
-      },
-      data: {
-        lastActivityAt: new Date(),
-      },
-    })
-  ).catch(() => {
-    // Silently fail - don't block user authentication
-  })
-
-  return {
-    userId: user.id,
-    email: user.email,
-    roles: user.roles.map(ur => ur.role.name),
-  }
 }
 
 export async function getUserRoles(userId: string): Promise<RoleType[]> {

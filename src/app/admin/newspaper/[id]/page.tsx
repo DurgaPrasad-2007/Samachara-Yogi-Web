@@ -189,21 +189,21 @@ export default function EditNewspaperPage({ params }: { params: { id: string } }
   }
 
   return (
-    <div className="max-w-4xl mx-auto">
-      <div className="mb-6">
+    <div className="w-full max-w-4xl mx-auto">
+      <div className="mb-4 sm:mb-6">
         <Link
           href="/admin/newspaper"
-          className="inline-flex items-center gap-2 text-gray-600 hover:text-gray-800 mb-4"
+          className="inline-flex items-center gap-2 text-sm sm:text-base text-gray-600 hover:text-gray-800 mb-3 sm:mb-4 touch-manipulation min-h-[44px]"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>Back to Newspapers</span>
         </Link>
-        <h1 className="text-3xl font-bold mb-2 text-gray-800 telugu">వార్తాపత్రిక సవరించు</h1>
-        <p className="text-gray-600">Edit newspaper issue</p>
+        <h1 className="text-2xl sm:text-3xl font-bold mb-1 sm:mb-2 text-gray-800 telugu">వార్తాపత్రిక సవరించు</h1>
+        <p className="text-sm sm:text-base text-gray-600">Edit newspaper issue</p>
       </div>
 
-      <form onSubmit={handleSave} className="space-y-6">
-        <div className="bg-white rounded-xl shadow-lg p-6 space-y-4">
+      <form onSubmit={handleSave} className="space-y-4 sm:space-y-6">
+        <div className="bg-white rounded-lg sm:rounded-xl shadow-lg p-4 sm:p-6 space-y-4">
           <div>
             <label className="block text-sm font-medium mb-2">
               Date <span className="text-red-500">*</span>
@@ -237,14 +237,14 @@ export default function EditNewspaperPage({ params }: { params: { id: string } }
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-medium mb-2">Edition</label>
               <input
                 type="text"
                 value={formData.edition}
                 onChange={(e) => setFormData({ ...formData, edition: e.target.value })}
-                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent"
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent text-base"
                 placeholder="e.g., Hyderabad"
               />
             </div>
@@ -257,7 +257,7 @@ export default function EditNewspaperPage({ params }: { params: { id: string } }
                 required
                 value={formData.language}
                 onChange={(e) => setFormData({ ...formData, language: e.target.value })}
-                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent"
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent text-base"
               >
                 <option value="TELUGU">Telugu</option>
                 <option value="ENGLISH">English</option>
@@ -278,9 +278,9 @@ export default function EditNewspaperPage({ params }: { params: { id: string } }
           </div>
         </div>
 
-        <div className="bg-white rounded-xl shadow-lg p-6">
-          <h3 className="text-lg font-semibold mb-4">Current Pages ({issue.pages.length})</h3>
-          <div className="grid grid-cols-4 gap-4 mb-6">
+        <div className="bg-white rounded-lg sm:rounded-xl shadow-lg p-4 sm:p-6">
+          <h3 className="text-base sm:text-lg font-semibold mb-3 sm:mb-4">Current Pages ({issue.pages.length})</h3>
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 sm:gap-4 mb-4 sm:mb-6">
             {issue.pages.slice(0, 8).map((page) => (
               <div key={page.id} className="relative">
                 <img
@@ -306,7 +306,7 @@ export default function EditNewspaperPage({ params }: { params: { id: string } }
           
           <div
             {...getRootProps()}
-            className={`border-2 border-dashed rounded-lg p-8 text-center cursor-pointer transition-colors ${
+            className={`border-2 border-dashed rounded-lg p-6 sm:p-8 text-center cursor-pointer transition-colors touch-manipulation min-h-[120px] sm:min-h-[160px] flex flex-col items-center justify-center ${
               isDragActive
                 ? 'border-red-500 bg-red-50'
                 : 'border-gray-300 hover:border-gray-400'
@@ -360,32 +360,32 @@ export default function EditNewspaperPage({ params }: { params: { id: string } }
           )}
         </div>
 
-        <div className="flex gap-4">
+        <div className="flex flex-col sm:flex-row gap-3 sm:gap-4">
           <button
             type="submit"
             disabled={saving}
-            className="flex-1 flex items-center justify-center gap-2 py-3 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed font-medium"
+            className="w-full sm:flex-1 flex items-center justify-center gap-2 py-3 px-4 sm:px-6 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed font-medium text-sm sm:text-base touch-manipulation min-h-[44px]"
           >
-            <Save className="w-5 h-5" />
-            {saving ? 'Saving...' : 'Save Changes'}
+            <Save className="w-4 h-4 sm:w-5 sm:h-5 flex-shrink-0" />
+            <span className="whitespace-nowrap">{saving ? 'Saving...' : 'Save Changes'}</span>
           </button>
           <button
             type="button"
             onClick={() => setShowArchiveConfirm(true)}
             disabled={saving}
-            className="px-6 py-3 border border-orange-500 text-orange-600 rounded-lg hover:bg-orange-50 transition-colors disabled:opacity-50 flex items-center gap-2"
+            className="w-full sm:w-auto flex items-center justify-center gap-2 px-4 sm:px-6 py-3 border-2 border-orange-500 text-orange-600 rounded-lg hover:bg-orange-50 transition-colors disabled:opacity-50 touch-manipulation min-h-[44px] text-sm sm:text-base font-medium"
           >
-            <Archive className="w-5 h-5" />
-            Archive
+            <Archive className="w-4 h-4 sm:w-5 sm:h-5 flex-shrink-0" />
+            <span className="whitespace-nowrap">Archive</span>
           </button>
           <button
             type="button"
             onClick={() => setShowDeleteConfirm(true)}
             disabled={saving}
-            className="px-6 py-3 border border-red-500 text-red-600 rounded-lg hover:bg-red-50 transition-colors disabled:opacity-50 flex items-center gap-2"
+            className="w-full sm:w-auto flex items-center justify-center gap-2 px-4 sm:px-6 py-3 border-2 border-red-500 text-red-600 rounded-lg hover:bg-red-50 transition-colors disabled:opacity-50 touch-manipulation min-h-[44px] text-sm sm:text-base font-medium"
           >
-            <Trash2 className="w-5 h-5" />
-            Delete
+            <Trash2 className="w-4 h-4 sm:w-5 sm:h-5 flex-shrink-0" />
+            <span className="whitespace-nowrap">Delete</span>
           </button>
         </div>
       </form>
@@ -398,18 +398,18 @@ export default function EditNewspaperPage({ params }: { params: { id: string } }
             <p className="text-gray-600 mb-6">
               This will hide the issue from the public site but keep all data and files for recovery. You can restore it later.
             </p>
-            <div className="flex gap-4">
+            <div className="flex flex-col sm:flex-row gap-3 sm:gap-4">
               <button
                 onClick={handleArchive}
                 disabled={saving}
-                className="flex-1 py-2 bg-orange-600 text-white rounded-lg hover:bg-orange-700 disabled:opacity-50"
+                className="flex-1 py-2.5 sm:py-2 bg-orange-600 text-white rounded-lg hover:bg-orange-700 disabled:opacity-50 text-sm sm:text-base touch-manipulation min-h-[44px]"
               >
                 {saving ? 'Archiving...' : 'Archive'}
               </button>
               <button
                 onClick={() => setShowArchiveConfirm(false)}
                 disabled={saving}
-                className="flex-1 py-2 border border-gray-300 rounded-lg hover:bg-gray-100 disabled:opacity-50"
+                className="flex-1 py-2.5 sm:py-2 border border-gray-300 rounded-lg hover:bg-gray-100 disabled:opacity-50 text-sm sm:text-base touch-manipulation min-h-[44px]"
               >
                 Cancel
               </button>
@@ -426,18 +426,18 @@ export default function EditNewspaperPage({ params }: { params: { id: string } }
             <p className="text-gray-600 mb-6">
               This will permanently delete the issue, all pages, and remove all files from storage. This action cannot be undone!
             </p>
-            <div className="flex gap-4">
+            <div className="flex flex-col sm:flex-row gap-3 sm:gap-4">
               <button
                 onClick={handleDelete}
                 disabled={saving}
-                className="flex-1 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 disabled:opacity-50"
+                className="flex-1 py-2.5 sm:py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 disabled:opacity-50 text-sm sm:text-base touch-manipulation min-h-[44px]"
               >
                 {saving ? 'Deleting...' : 'Delete Permanently'}
               </button>
               <button
                 onClick={() => setShowDeleteConfirm(false)}
                 disabled={saving}
-                className="flex-1 py-2 border border-gray-300 rounded-lg hover:bg-gray-100 disabled:opacity-50"
+                className="flex-1 py-2.5 sm:py-2 border border-gray-300 rounded-lg hover:bg-gray-100 disabled:opacity-50 text-sm sm:text-base touch-manipulation min-h-[44px]"
               >
                 Cancel
               </button>

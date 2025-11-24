@@ -7,21 +7,21 @@ export default async function SettingsPage() {
   const lang = langType === 'TELUGU' ? 'TELUGU' : 'ENGLISH'
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className={`text-3xl font-bold mb-2 text-gray-800 ${lang === 'TELUGU' ? 'telugu' : ''}`}>
+    <div className="space-y-4 sm:space-y-6 w-full">
+      <div className="w-full">
+        <h1 className={`text-2xl sm:text-3xl font-bold mb-1 sm:mb-2 text-gray-800 ${lang === 'TELUGU' ? 'telugu' : ''}`}>
           {t('admin.settings', lang as any)}
         </h1>
-        <p className="text-gray-600">System configuration and settings</p>
+        <p className="text-sm sm:text-base text-gray-600">System configuration and settings</p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div className="bg-white rounded-xl shadow-lg p-6">
-          <div className="flex items-center gap-3 mb-4">
-            <div className="p-3 bg-blue-100 rounded-lg">
-              <Database className="w-6 h-6 text-blue-600" />
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
+        <div className="bg-white rounded-lg sm:rounded-xl shadow-lg p-4 sm:p-6">
+          <div className="flex items-center gap-3 mb-3 sm:mb-4">
+            <div className="p-2 sm:p-3 bg-blue-100 rounded-lg">
+              <Database className="w-5 h-5 sm:w-6 sm:h-6 text-blue-600" />
             </div>
-            <h2 className="text-xl font-bold">Database</h2>
+            <h2 className="text-lg sm:text-xl font-bold">Database</h2>
           </div>
           <p className="text-gray-600 mb-4">
             Database connection and configuration settings
@@ -105,12 +105,12 @@ export default async function SettingsPage() {
         </div>
       </div>
 
-      <div className="bg-white rounded-xl shadow-lg p-6">
-        <div className="flex items-center gap-3 mb-4">
-          <Settings className="w-6 h-6 text-gray-400" />
-          <h2 className="text-xl font-bold">System Information</h2>
+      <div className="bg-white rounded-lg sm:rounded-xl shadow-lg p-4 sm:p-6">
+        <div className="flex items-center gap-3 mb-3 sm:mb-4">
+          <Settings className="w-5 h-5 sm:w-6 sm:h-6 text-gray-400" />
+          <h2 className="text-lg sm:text-xl font-bold">System Information</h2>
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4 text-sm">
           <div>
             <span className="text-gray-600">Environment:</span>
             <div className="font-medium">{process.env.NODE_ENV || 'production'}</div>

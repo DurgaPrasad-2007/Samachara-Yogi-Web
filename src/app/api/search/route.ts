@@ -103,7 +103,8 @@ export async function GET(request: NextRequest) {
       const andConditions: any[] = []
       
       if (searchData.dateFrom) {
-        const fromDate = new Date(searchData.dateFrom + 'T00:00:00')
+        const fromDate = new Date(searchData.dateFrom)
+        fromDate.setHours(0, 0, 0, 0)
         const fromYear = fromDate.getFullYear()
         const fromMonth = fromDate.getMonth() + 1
         
@@ -121,7 +122,8 @@ export async function GET(request: NextRequest) {
       }
       
       if (searchData.dateTo) {
-        const toDate = new Date(searchData.dateTo + 'T23:59:59')
+        const toDate = new Date(searchData.dateTo)
+        toDate.setHours(23, 59, 59, 999)
         const toYear = toDate.getFullYear()
         const toMonth = toDate.getMonth() + 1
         
@@ -211,7 +213,9 @@ export async function GET(request: NextRequest) {
         ...magazines.map(m => ({
           id: m.id,
           title: m.title,
-          date: new Date(m.year, m.month - 1),
+          date: new Date(m.year, m.month - 1, 1),
+          month: m.month,
+          year: m.year,
           type: 'magazine',
           language: m.language,
           thumbnailUrl: m.featuredImage || m.pages[0]?.thumbnailUrl || null,
@@ -219,8 +223,12 @@ export async function GET(request: NextRequest) {
       )
     }
 
-    // Sort by date
-    results.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+    // Sort by date (handle both Date objects and strings)
+    results.sort((a, b) => {
+      const dateA = a.date instanceof Date ? a.date : new Date(a.date)
+      const dateB = b.date instanceof Date ? b.date : new Date(b.date)
+      return dateB.getTime() - dateA.getTime()
+    })
 
     // Get total count for pagination (handle errors gracefully)
     let total = 0

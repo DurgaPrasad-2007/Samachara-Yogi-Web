@@ -35,17 +35,17 @@ export default async function CookiePreferencesPage() {
   const lang = langType === 'TELUGU' ? 'TELUGU' : 'ENGLISH'
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className={`text-3xl font-bold mb-2 text-gray-800 ${lang === 'TELUGU' ? 'telugu' : ''}`}>
+    <div className="space-y-4 sm:space-y-6 w-full">
+      <div className="w-full">
+        <h1 className={`text-2xl sm:text-3xl font-bold mb-1 sm:mb-2 text-gray-800 ${lang === 'TELUGU' ? 'telugu' : ''}`}>
           {t('admin.cookiePreferences', lang as any)}
         </h1>
-        <p className="text-gray-600">Manage cookie categories and consent settings</p>
+        <p className="text-sm sm:text-base text-gray-600">Manage cookie categories and consent settings</p>
       </div>
 
-      <div className="grid grid-cols-1 gap-6">
+      <div className="grid grid-cols-1 gap-4 sm:gap-6 w-full">
         {configs.length === 0 ? (
-          <div className="bg-white rounded-xl shadow-lg p-12 text-center">
+          <div className="bg-white rounded-lg sm:rounded-xl shadow-lg p-8 sm:p-12 text-center w-full">
             <Cookie className="w-12 h-12 mx-auto mb-4 text-gray-400" />
             <p className="text-gray-600">No cookie configurations found</p>
           </div>
@@ -55,7 +55,7 @@ export default async function CookiePreferencesPage() {
             const colorClass = categoryColors[config.category as keyof typeof categoryColors] || 'bg-gray-100 text-gray-700'
             
             return (
-              <div key={config.id} className="bg-white rounded-xl shadow-lg p-6">
+              <div key={config.id} className="bg-white rounded-lg sm:rounded-xl shadow-lg p-4 sm:p-6 w-full">
                 <div className="flex items-start justify-between mb-4">
                   <div className="flex items-center gap-3">
                     <div className={`p-3 rounded-lg ${colorClass.split(' ')[0]}`}>
@@ -100,7 +100,7 @@ export default async function CookiePreferencesPage() {
         )}
       </div>
 
-      <div className="bg-blue-50 border border-blue-200 rounded-xl p-6">
+      <div className="bg-blue-50 border border-blue-200 rounded-lg sm:rounded-xl p-4 sm:p-6 w-full">
         <div className="flex items-start gap-3">
           <Shield className="w-6 h-6 text-blue-600 flex-shrink-0 mt-1" />
           <div>

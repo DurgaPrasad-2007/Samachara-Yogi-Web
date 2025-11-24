@@ -166,22 +166,22 @@ export default function UploadMagazinePage() {
   ]
 
   return (
-    <div className="max-w-4xl mx-auto">
-      <div className="mb-6">
+    <div className="w-full max-w-4xl mx-auto">
+      <div className="mb-4 sm:mb-6">
         <Link
           href="/admin/magazine"
-          className="inline-flex items-center gap-2 text-gray-600 hover:text-gray-800 mb-4"
+          className="inline-flex items-center gap-2 text-sm sm:text-base text-gray-600 hover:text-gray-800 mb-3 sm:mb-4 touch-manipulation min-h-[44px]"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>Back to Magazines</span>
         </Link>
-        <h1 className="text-3xl font-bold mb-2 text-gray-800 telugu">మాగజైన్ అప్‌లోడ్</h1>
-        <p className="text-gray-600">Upload a new magazine issue</p>
+        <h1 className="text-2xl sm:text-3xl font-bold mb-1 sm:mb-2 text-gray-800 telugu">మాగజైన్ అప్‌లోడ్</h1>
+        <p className="text-sm sm:text-base text-gray-600">Upload a new magazine issue</p>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-6">
-        <div className="bg-white rounded-xl shadow-lg p-6 space-y-4">
-          <div className="grid grid-cols-2 gap-4">
+      <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-6">
+        <div className="bg-white rounded-lg sm:rounded-xl shadow-lg p-4 sm:p-6 space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-medium mb-2">
                 Month <span className="text-red-500">*</span>
@@ -233,14 +233,14 @@ export default function UploadMagazinePage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-medium mb-2">Issue Number</label>
               <input
                 type="text"
                 value={formData.issueNumber}
                 onChange={(e) => setFormData({ ...formData, issueNumber: e.target.value })}
-                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent"
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent text-base"
                 placeholder="e.g., 123"
               />
             </div>
@@ -251,13 +251,13 @@ export default function UploadMagazinePage() {
                 type="text"
                 value={formData.volume}
                 onChange={(e) => setFormData({ ...formData, volume: e.target.value })}
-                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent"
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent text-base"
                 placeholder="e.g., Vol. 5"
               />
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-medium mb-2">
                 Language <span className="text-red-500">*</span>
@@ -287,58 +287,74 @@ export default function UploadMagazinePage() {
           </div>
         </div>
 
-        <div className="bg-white rounded-xl shadow-lg p-6">
-          <label className="block text-sm font-medium mb-4">
+        <div className="bg-white rounded-lg sm:rounded-xl shadow-lg p-4 sm:p-6">
+          <label className="block text-sm font-medium mb-3 sm:mb-4">
             Featured Image (Cover)
           </label>
           
-          <div
-            {...getFeaturedRootProps()}
-            className={`border-2 border-dashed rounded-lg p-8 text-center cursor-pointer transition-colors ${
-              isFeaturedDragActive
-                ? 'border-red-500 bg-red-50'
-                : 'border-gray-300 hover:border-gray-400'
-            }`}
-          >
-            <input {...getFeaturedInputProps()} />
-            <ImageIcon className="w-12 h-12 mx-auto mb-4 text-gray-400" />
-            {featuredImage ? (
-              <div>
-                <p className="text-gray-600 mb-2">{featuredImage.name}</p>
+          {/* Image preview */}
+          {featuredImage && (
+            <div className="mb-4 sm:mb-6">
+              <p className="text-sm font-medium text-gray-700 mb-2">Cover image preview</p>
+              <div className="relative w-full max-w-xs mx-auto sm:mx-0">
+                <img
+                  src={URL.createObjectURL(featuredImage)}
+                  alt="Cover preview"
+                  className="w-full h-auto max-h-96 object-contain rounded-lg border-2 border-blue-300 shadow-md"
+                />
                 <button
                   type="button"
                   onClick={(e) => {
                     e.stopPropagation()
                     setFeaturedImage(null)
                   }}
-                  className="text-sm text-red-600 hover:text-red-700"
+                  className="absolute top-2 right-2 p-2 bg-red-600 text-white rounded-full hover:bg-red-700 transition-colors shadow-lg touch-manipulation min-h-[44px] min-w-[44px] flex items-center justify-center"
+                  title="Remove image"
                 >
-                  Remove
+                  <X className="w-4 h-4" />
                 </button>
               </div>
-            ) : isFeaturedDragActive ? (
-              <p className="text-gray-600">Drop the image here...</p>
-            ) : (
+              <p className="text-xs text-gray-500 mt-2 text-center sm:text-left">{featuredImage.name}</p>
+            </div>
+          )}
+          
+          <div
+            {...getFeaturedRootProps()}
+            className={`border-2 border-dashed rounded-lg p-6 sm:p-8 text-center cursor-pointer transition-colors touch-manipulation min-h-[120px] sm:min-h-[160px] flex flex-col items-center justify-center ${
+              isFeaturedDragActive
+                ? 'border-red-500 bg-red-50'
+                : 'border-gray-300 hover:border-gray-400'
+            }`}
+          >
+            <input {...getFeaturedInputProps()} />
+            {!featuredImage && (
               <>
-                <p className="text-gray-600 mb-2">
-                  Drag & drop cover image here, or click to select
-                </p>
-                <p className="text-sm text-gray-500">
-                  Supports PNG, JPG, JPEG
-                </p>
+                <ImageIcon className="w-12 h-12 mx-auto mb-4 text-gray-400" />
+                {isFeaturedDragActive ? (
+                  <p className="text-gray-600">Drop the image here...</p>
+                ) : (
+                  <>
+                    <p className="text-gray-600 mb-2">
+                      Drag & drop cover image here, or click to select
+                    </p>
+                    <p className="text-sm text-gray-500">
+                      Supports PNG, JPG, JPEG
+                    </p>
+                  </>
+                )}
               </>
             )}
           </div>
         </div>
 
-        <div className="bg-white rounded-xl shadow-lg p-6">
-          <label className="block text-sm font-medium mb-4">
+        <div className="bg-white rounded-lg sm:rounded-xl shadow-lg p-4 sm:p-6">
+          <label className="block text-sm font-medium mb-3 sm:mb-4">
             Pages <span className="text-red-500">*</span>
           </label>
           
           <div
             {...getPagesRootProps()}
-            className={`border-2 border-dashed rounded-lg p-8 text-center cursor-pointer transition-colors ${
+            className={`border-2 border-dashed rounded-lg p-6 sm:p-8 text-center cursor-pointer transition-colors touch-manipulation min-h-[120px] sm:min-h-[160px] flex flex-col items-center justify-center ${
               isPagesDragActive
                 ? 'border-red-500 bg-red-50'
                 : 'border-gray-300 hover:border-gray-400'
@@ -389,17 +405,17 @@ export default function UploadMagazinePage() {
           )}
         </div>
 
-        <div className="flex gap-4">
+        <div className="flex flex-col sm:flex-row gap-3 sm:gap-4">
           <button
             type="submit"
             disabled={loading}
-            className="flex-1 py-3 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed font-medium"
+            className="flex-1 py-3 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed font-medium text-sm sm:text-base touch-manipulation min-h-[44px]"
           >
             {loading ? 'Uploading...' : 'Upload Magazine'}
           </button>
           <Link
             href="/admin/magazine"
-            className="px-6 py-3 border border-gray-300 rounded-lg hover:bg-gray-100 transition-colors"
+            className="w-full sm:w-auto px-6 py-3 border border-gray-300 rounded-lg hover:bg-gray-100 transition-colors text-center text-sm sm:text-base touch-manipulation min-h-[44px] flex items-center justify-center"
           >
             Cancel
           </Link>

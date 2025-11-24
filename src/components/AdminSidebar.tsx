@@ -63,24 +63,24 @@ export function AdminSidebar() {
           isOpen ? 'translate-x-0' : '-translate-x-full'
         } sm:translate-x-0`}
       >
-        <div className="p-4 sm:p-6 border-b border-gray-200">
+        <div className="p-4 sm:p-5 md:p-6 border-b border-gray-200">
           <div className="flex items-center justify-between">
-            <div>
-              <h2 className={`text-lg sm:text-xl font-bold ${lang === Language.TELUGU ? 'telugu' : ''} text-gray-800`}>
+            <div className="flex-1 min-w-0">
+              <h2 className={`text-base sm:text-lg md:text-xl font-bold ${lang === Language.TELUGU ? 'telugu' : ''} text-gray-800 truncate`}>
                 {t('admin.panel', lang)}
               </h2>
-              <p className="text-xs sm:text-sm text-gray-600 hidden sm:block">{t('admin.panel', Language.ENGLISH)}</p>
+              <p className="text-xs sm:text-sm text-gray-600 hidden sm:block truncate">{t('admin.panel', Language.ENGLISH)}</p>
             </div>
             <button
               onClick={() => setIsOpen(false)}
-              className="sm:hidden p-2 rounded-lg hover:bg-gray-100 touch-manipulation min-h-[44px] min-w-[44px] flex items-center justify-center"
+              className="sm:hidden p-2 rounded-lg hover:bg-gray-100 touch-manipulation min-h-[44px] min-w-[44px] flex items-center justify-center flex-shrink-0 ml-2"
               aria-label="Close menu"
             >
               <X className="w-5 h-5" />
             </button>
           </div>
         </div>
-        <nav className="p-2 sm:p-4 space-y-1 sm:space-y-2 overflow-y-auto max-h-[calc(100vh-100px)]">
+        <nav className="p-2 sm:p-3 md:p-4 space-y-1 sm:space-y-2 overflow-y-auto max-h-[calc(100vh-120px)] sm:max-h-[calc(100vh-140px)]">
           {menuItems.map(item => {
             const Icon = item.icon
             const isActive = pathname === item.href || (item.href !== '/admin' && pathname.startsWith(item.href))

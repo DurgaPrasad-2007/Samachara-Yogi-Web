@@ -10,11 +10,11 @@ import Link from 'next/link'
 interface SearchResult {
   id: string
   title: string
-  date?: string
+  date?: string | Date
   month?: number
   year?: number
   type: 'newspaper' | 'magazine'
-  thumbnailUrl?: string
+  thumbnailUrl?: string | null
   language: string
 }
 
@@ -31,6 +31,7 @@ export default function SearchPage() {
 
   const handleSearch = async (e: React.FormEvent) => {
     e.preventDefault()
+    
     setLoading(true)
     setError(null)
     setHasSearched(true)
@@ -48,14 +49,20 @@ export default function SearchPage() {
       
       if (!res.ok) {
         const errorData = await res.json().catch(() => ({}))
-        throw new Error(errorData.error || 'Search failed. Please try again.')
+        throw new Error(errorData.error || `Search failed (${res.status}). Please try again.`)
       }
 
       const data = await res.json()
       // API returns { data: [...], pagination: {...} } format
-      setResults(data.data || [])
+      const searchResults = Array.isArray(data.data) ? data.data : []
+      setResults(searchResults)
+      
+      if (searchResults.length === 0 && !error) {
+        // No error but no results - this is valid
+      }
     } catch (error: any) {
-      setError(error.message || 'An error occurred while searching')
+      console.error('Search error:', error)
+      setError(error.message || 'An error occurred while searching. Please try again.')
       setResults([])
     } finally {
       setLoading(false)
@@ -75,7 +82,7 @@ export default function SearchPage() {
   const translations = {
     TELUGU: {
       title: 'శోధించు',
-      subtitle: 'Search for historical issues by title, date, language, or type',
+      subtitle: 'Search for historical issues by date, language, or type',
       language: 'భాష',
       type: 'రకం',
       dateFrom: 'తేదీ నుండి',
@@ -94,7 +101,7 @@ export default function SearchPage() {
     },
     ENGLISH: {
       title: 'Search',
-      subtitle: 'Search for historical issues by title, date, language, or type',
+      subtitle: 'Search for historical issues by date, language, or type',
       language: 'Language',
       type: 'Type',
       dateFrom: 'Date From',
@@ -243,6 +250,21 @@ export default function SearchPage() {
                       alt={result.title}
                       className="w-full h-full object-cover"
                       loading="lazy"
+                      onError={(e) => {
+                        // Hide image on error, show placeholder
+                        const target = e.target as HTMLImageElement
+                        target.style.display = 'none'
+                        const parent = target.parentElement
+                        if (parent) {
+                          parent.innerHTML = `
+                            <div class="aspect-[3/4] bg-gradient-to-br from-gray-100 to-gray-200 flex items-center justify-center">
+                              ${result.type === 'newspaper' 
+                                ? '<svg class="w-16 h-16 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v1m2 13a2 2 0 01-2-2V7m2 13a2 2 0 002-2V9a2 2 0 00-2-2h-2m-4-3H9M7 16h6M7 8h6v4H7V8z"></path></svg>'
+                                : '<svg class="w-16 h-16 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path></svg>'}
+                            </div>
+                          `
+                        }
+                      }}
                     />
                   </div>
                 ) : (
@@ -264,8 +286,8 @@ export default function SearchPage() {
                     <h3 className="font-semibold text-sm line-clamp-2 flex-1">{result.title}</h3>
                   </div>
                   <div className="flex items-center gap-2 text-xs text-gray-600 mb-2">
-                    <Calendar className="w-3 h-3" />
-                    <span>
+                    <Calendar className="w-3 h-3 flex-shrink-0" />
+                    <span className="truncate">
                       {result.date
                         ? format(new Date(result.date), 'MMM dd, yyyy')
                         : result.month && result.year

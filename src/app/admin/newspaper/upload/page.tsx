@@ -125,21 +125,21 @@ export default function UploadNewspaperPage() {
   }
 
   return (
-    <div className="max-w-4xl mx-auto">
-      <div className="mb-6">
+    <div className="w-full max-w-4xl mx-auto">
+      <div className="mb-4 sm:mb-6">
         <Link
           href="/admin/newspaper"
-          className="inline-flex items-center gap-2 text-gray-600 hover:text-gray-800 mb-4"
+          className="inline-flex items-center gap-2 text-sm sm:text-base text-gray-600 hover:text-gray-800 mb-3 sm:mb-4 touch-manipulation min-h-[44px]"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>Back to Newspapers</span>
         </Link>
-        <h1 className="text-3xl font-bold mb-2 text-gray-800 telugu">వార్తాపత్రిక అప్‌లోడ్</h1>
-        <p className="text-gray-600">Upload a new newspaper issue</p>
+        <h1 className="text-2xl sm:text-3xl font-bold mb-1 sm:mb-2 text-gray-800 telugu">వార్తాపత్రిక అప్‌లోడ్</h1>
+        <p className="text-sm sm:text-base text-gray-600">Upload a new newspaper issue</p>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-6">
-        <div className="bg-white rounded-xl shadow-lg p-6 space-y-4">
+      <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-6">
+        <div className="bg-white rounded-lg sm:rounded-xl shadow-lg p-4 sm:p-6 space-y-4">
           <div>
             <label className="block text-sm font-medium mb-2">
               Date <span className="text-red-500">*</span>
@@ -173,14 +173,14 @@ export default function UploadNewspaperPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-medium mb-2">Edition</label>
               <input
                 type="text"
                 value={formData.edition}
                 onChange={(e) => setFormData({ ...formData, edition: e.target.value })}
-                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent"
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent text-base"
                 placeholder="e.g., Hyderabad"
               />
             </div>
@@ -193,7 +193,7 @@ export default function UploadNewspaperPage() {
                 required
                 value={formData.language}
                 onChange={(e) => setFormData({ ...formData, language: e.target.value })}
-                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent"
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent text-base"
               >
                 <option value="TELUGU">Telugu</option>
                 <option value="ENGLISH">English</option>
@@ -214,17 +214,17 @@ export default function UploadNewspaperPage() {
           </div>
         </div>
 
-        <div className="bg-white rounded-xl shadow-lg p-6">
-          <label className="block text-sm font-medium mb-4">
+        <div className="bg-white rounded-lg sm:rounded-xl shadow-lg p-4 sm:p-6">
+          <label className="block text-sm font-medium mb-3 sm:mb-4">
             Preview Image (Optional)
           </label>
-          <p className="text-sm text-gray-500 mb-4">
+          <p className="text-xs sm:text-sm text-gray-500 mb-3 sm:mb-4">
             Upload a preview/thumbnail image for the newspaper. This will be shown on the homepage and listing pages.
           </p>
           
           <div
             {...getPreviewRootProps()}
-            className={`border-2 border-dashed rounded-lg p-8 text-center cursor-pointer transition-colors ${
+            className={`border-2 border-dashed rounded-lg p-6 sm:p-8 text-center cursor-pointer transition-colors touch-manipulation min-h-[120px] sm:min-h-[160px] flex flex-col items-center justify-center ${
               isPreviewDragActive
                 ? 'border-red-500 bg-red-50'
                 : 'border-gray-300 hover:border-gray-400'
@@ -261,14 +261,14 @@ export default function UploadNewspaperPage() {
           </div>
         </div>
 
-        <div className="bg-white rounded-xl shadow-lg p-6">
-          <label className="block text-sm font-medium mb-4">
+        <div className="bg-white rounded-lg sm:rounded-xl shadow-lg p-4 sm:p-6">
+          <label className="block text-sm font-medium mb-3 sm:mb-4">
             Pages <span className="text-red-500">*</span>
           </label>
           
           <div
             {...getPagesRootProps()}
-            className={`border-2 border-dashed rounded-lg p-8 text-center cursor-pointer transition-colors ${
+            className={`border-2 border-dashed rounded-lg p-6 sm:p-8 text-center cursor-pointer transition-colors touch-manipulation min-h-[120px] sm:min-h-[160px] flex flex-col items-center justify-center ${
               isPagesDragActive
                 ? 'border-red-500 bg-red-50'
                 : 'border-gray-300 hover:border-gray-400'
@@ -319,17 +319,17 @@ export default function UploadNewspaperPage() {
           )}
         </div>
 
-        <div className="flex gap-4">
+        <div className="flex flex-col sm:flex-row gap-3 sm:gap-4">
           <button
             type="submit"
             disabled={loading}
-            className="flex-1 py-3 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed font-medium"
+            className="flex-1 py-3 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed font-medium text-sm sm:text-base touch-manipulation min-h-[44px]"
           >
             {loading ? 'Uploading...' : 'Upload Newspaper'}
           </button>
           <Link
             href="/admin/newspaper"
-            className="px-6 py-3 border border-gray-300 rounded-lg hover:bg-gray-100 transition-colors"
+            className="w-full sm:w-auto px-6 py-3 border border-gray-300 rounded-lg hover:bg-gray-100 transition-colors text-center text-sm sm:text-base touch-manipulation min-h-[44px] flex items-center justify-center"
           >
             Cancel
           </Link>

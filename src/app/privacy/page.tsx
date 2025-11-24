@@ -94,7 +94,7 @@ export default async function PrivacyPage() {
                     <Icon className="w-6 h-6 text-red-600" />
                   </div>
                   <div className="flex-1">
-                    <h2 className={`text-xl sm:text-2xl font-semibold mb-3 text-gray-900 ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
+                    <h2 className={`text-xl sm:text-2xl font-semibold mb-3 text-gray-800 ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
                       {section.title}
                     </h2>
                     <p className={`text-gray-600 leading-relaxed ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>

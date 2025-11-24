@@ -7,7 +7,7 @@ import { withPrismaRetry } from '@/lib/prisma-helper'
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> | { id: string } }
 ) {
   try {
     const user = await getCurrentUser()
@@ -27,23 +27,26 @@ export async function GET(
       )
     }
 
-    const issue = await prisma.magazineIssue.findUnique({
-      where: { id: params.id },
-      include: {
-        pages: {
-          orderBy: { pageNumber: 'asc' },
-          select: {
-            id: true,
-            pageNumber: true,
-            imageUrl: true,
-            thumbnailUrl: true,
-            fileName: true,
-            bucketKey: true,
-            thumbnailKey: true,
+    const resolvedParams = await Promise.resolve(params)
+    const issue = await withPrismaRetry(() =>
+      prisma.magazineIssue.findUnique({
+        where: { id: resolvedParams.id },
+        include: {
+          pages: {
+            orderBy: { pageNumber: 'asc' },
+            select: {
+              id: true,
+              pageNumber: true,
+              imageUrl: true,
+              thumbnailUrl: true,
+              fileName: true,
+              bucketKey: true,
+              thumbnailKey: true,
+            },
           },
         },
-      },
-    })
+      })
+    )
 
     if (!issue) {
       return NextResponse.json(
@@ -54,9 +57,12 @@ export async function GET(
 
     return NextResponse.json({ issue })
   } catch (error: any) {
-    // Get magazine issue error
+    console.error('Error fetching magazine issue:', error)
     return NextResponse.json(
-      { error: 'Failed to fetch issue' },
+      { 
+        error: 'Failed to fetch issue',
+        details: process.env.NODE_ENV === 'development' ? error?.message : undefined
+      },
       { status: 500 }
     )
   }
@@ -64,7 +70,7 @@ export async function GET(
 
 export async function PATCH(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> | { id: string } }
 ) {
   try {
     const user = await getCurrentUser()
@@ -84,6 +90,7 @@ export async function PATCH(
       )
     }
 
+    const resolvedParams = await Promise.resolve(params)
     const formData = await request.formData()
     
     const month = parseInt(formData.get('month') as string)
@@ -111,12 +118,14 @@ export async function PATCH(
     }
 
     // Check if issue exists
-    const existingIssue = await prisma.magazineIssue.findUnique({
-      where: { id: params.id },
+    const existingIssue = await withPrismaRetry(() =>
+      prisma.magazineIssue.findUnique({
+        where: { id: resolvedParams.id },
       include: {
         pages: true,
       },
-    })
+      })
+    )
 
     if (!existingIssue) {
       return NextResponse.json(
@@ -126,14 +135,16 @@ export async function PATCH(
     }
 
     // Check for unique constraint violation (month + year + language) excluding current issue
-    const conflictingIssue = await prisma.magazineIssue.findFirst({
-      where: {
-        month,
-        year,
-        language,
-        id: { not: params.id },
-      },
-    })
+    const conflictingIssue = await withPrismaRetry(() =>
+      prisma.magazineIssue.findFirst({
+        where: {
+          month,
+          year,
+          language,
+          id: { not: resolvedParams.id },
+        },
+      })
+    )
 
     if (conflictingIssue) {
       return NextResponse.json(
@@ -198,9 +209,11 @@ export async function PATCH(
       }
 
       // Delete old page records
-      await prisma.page.deleteMany({
-        where: { magazineIssueId: params.id },
-      })
+      await withPrismaRetry(() =>
+        prisma.page.deleteMany({
+          where: { magazineIssueId: resolvedParams.id },
+        })
+      )
 
       // Upload new page files
       for (let index = 0; index < pageFiles.length; index++) {
@@ -266,18 +279,21 @@ export async function PATCH(
       }
     }
 
-    const issue = await prisma.magazineIssue.update({
-      where: { id: params.id },
-      data: updateData,
-      include: {
-        pages: true,
-      },
-    })
+    const issue = await withPrismaRetry(() =>
+      prisma.magazineIssue.update({
+        where: { id: resolvedParams.id },
+        data: updateData,
+        include: {
+          pages: true,
+        },
+      })
+    )
 
     // Update upload batch record
     if (replacePages) {
-      await prisma.uploadBatch.upsert({
-        where: { magazineIssueId: params.id },
+      await withPrismaRetry(() =>
+        prisma.uploadBatch.upsert({
+          where: { magazineIssueId: resolvedParams.id },
         update: {
           fileName: `${title}-${year}-${month}`,
           fileSize: newPages.reduce((sum, p) => sum + (p.fileSize || 0), 0) + (featuredImageFile?.size || 0),
@@ -292,7 +308,8 @@ export async function PATCH(
           fileType: 'magazine',
           status: 'COMPLETED',
         },
-      })
+        })
+      )
     }
 
     // Audit log
@@ -338,7 +355,7 @@ export async function PATCH(
 
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> | { id: string } }
 ) {
   try {
     const user = await getCurrentUser()
@@ -358,6 +375,7 @@ export async function DELETE(
       )
     }
 
+    const resolvedParams = await Promise.resolve(params)
     const body = await request.json()
     const mode = body.mode as 'archive' | 'hardDelete'
 
@@ -368,12 +386,14 @@ export async function DELETE(
       )
     }
 
-    const issue = await prisma.magazineIssue.findUnique({
-      where: { id: params.id },
+    const issue = await withPrismaRetry(() =>
+      prisma.magazineIssue.findUnique({
+        where: { id: resolvedParams.id },
       include: {
         pages: true,
       },
-    })
+      })
+    )
 
     if (!issue) {
       return NextResponse.json(
@@ -384,14 +404,16 @@ export async function DELETE(
 
     if (mode === 'archive') {
       // Archive: just update status
-      await prisma.magazineIssue.update({
-        where: { id: params.id },
+      await withPrismaRetry(() =>
+        prisma.magazineIssue.update({
+          where: { id: resolvedParams.id },
         data: {
           status: 'ARCHIVED',
           archivedAt: new Date(),
           archivedBy: user.userId,
         },
-      })
+        })
+      )
 
       await withPrismaRetry(() =>
         prisma.auditLog.create({
@@ -430,9 +452,11 @@ export async function DELETE(
       }
 
       // Delete from database (cascade will handle pages, bookmarks, etc.)
-      await prisma.magazineIssue.delete({
-        where: { id: params.id },
-      })
+      await withPrismaRetry(() =>
+        prisma.magazineIssue.delete({
+          where: { id: resolvedParams.id },
+        })
+      )
 
       await withPrismaRetry(() =>
         prisma.auditLog.create({

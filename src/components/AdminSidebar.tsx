@@ -66,7 +66,7 @@ export function AdminSidebar() {
         <div className="p-4 sm:p-6 border-b border-gray-200">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className={`text-lg sm:text-xl font-bold ${lang === Language.TELUGU ? 'telugu' : ''} text-gray-900`}>
+              <h2 className={`text-lg sm:text-xl font-bold ${lang === Language.TELUGU ? 'telugu' : ''} text-gray-800`}>
                 {t('admin.panel', lang)}
               </h2>
               <p className="text-xs sm:text-sm text-gray-600 hidden sm:block">{t('admin.panel', Language.ENGLISH)}</p>

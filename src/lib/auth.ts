@@ -75,14 +75,58 @@ export async function getCurrentUser(): Promise<JWTPayload | null> {
   const cookieStore = await cookies()
   const accessToken = cookieStore.get('accessToken')?.value
 
-  if (!accessToken) {
-    // Don't try to refresh tokens here - that must be done in an API route
-    // Just check if refresh token exists (for client-side refresh)
+  // If access token exists, try to verify it
+  if (accessToken) {
+    const payload = verifyToken(accessToken)
+    if (payload) {
+      // Access token is valid, continue with user verification
+      // Verify user still exists and is active
+      const user = await withPrismaRetry(() =>
+        prisma.user.findUnique({
+          where: { id: payload.userId },
+          include: {
+            roles: {
+              include: { role: true },
+            },
+          },
+        })
+      )
+
+      if (user && user.isActive && !user.isLocked) {
+        // Update session last activity (non-blocking)
+        withPrismaRetry(() =>
+          prisma.session.updateMany({
+            where: {
+              userId: user.id,
+              expiresAt: { gt: new Date() },
+            },
+            data: {
+              lastActivityAt: new Date(),
+            },
+          })
+        ).catch(() => {
+          // Silently fail - don't block user authentication
+        })
+
+        return {
+          userId: user.id,
+          email: user.email,
+          roles: user.roles.map(ur => ur.role.name),
+        }
+      }
+    }
+    // Access token exists but is invalid/expired - check for refresh token
+  }
+
+  // No valid access token - check if refresh token exists
+  const refreshToken = cookieStore.get('refreshToken')?.value
+  if (!refreshToken) {
     return null
   }
 
-  const payload = verifyToken(accessToken)
-  if (!payload) return null
+  // Refresh token exists but we can't refresh here (server component limitation)
+  // Return null to indicate user needs to refresh via API route
+  return null
 
   // Verify user still exists and is active
   const user = await withPrismaRetry(() =>

@@ -100,7 +100,7 @@ export default async function SettingsPage() {
       <div className="mb-8">
         <Link
           href="/dashboard"
-          className="inline-flex items-center gap-2 text-gray-600 hover:text-gray-900 mb-4"
+          className="inline-flex items-center gap-2 text-gray-600 hover:text-gray-800 mb-4"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>{t.back}</span>
@@ -110,7 +110,7 @@ export default async function SettingsPage() {
             <SettingsIcon className="w-6 h-6 text-red-600" />
           </div>
           <div>
-            <h1 className={`text-3xl font-bold text-gray-900 ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
+            <h1 className={`text-3xl font-bold text-gray-800 ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
               {t.title}
             </h1>
             <p className="text-gray-600">{t.subtitle}</p>
@@ -120,7 +120,7 @@ export default async function SettingsPage() {
 
       {/* Profile Information */}
       <div className="bg-white rounded-xl shadow-lg p-6 mb-6">
-        <h2 className={`text-xl font-bold mb-4 flex items-center gap-2 text-gray-900 ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
+        <h2 className={`text-xl font-bold mb-4 flex items-center gap-2 text-gray-800 ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
           <User className="w-5 h-5" />
           {t.profile}
         </h2>
@@ -128,7 +128,7 @@ export default async function SettingsPage() {
         <div className="space-y-4">
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">{t.email}</label>
-            <p className="text-gray-900">{profile?.email || user.email}</p>
+            <p className="text-gray-800">{profile?.email || user.email}</p>
             {profile?.emailVerified ? (
               <span className="inline-block mt-1 px-2 py-1 text-xs bg-green-100 text-green-700 rounded">
                 {t.emailVerified}
@@ -142,7 +142,7 @@ export default async function SettingsPage() {
 
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">{t.name}</label>
-            <p className="text-gray-900">{profile?.name || 'Not set'}</p>
+            <p className="text-gray-800">{profile?.name || 'Not set'}</p>
           </div>
 
           <div>
@@ -163,7 +163,7 @@ export default async function SettingsPage() {
 
       {/* Account Information */}
       <div className="bg-white rounded-xl shadow-lg p-6 mb-6">
-        <h2 className={`text-xl font-bold mb-4 flex items-center gap-2 text-gray-900 ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
+        <h2 className={`text-xl font-bold mb-4 flex items-center gap-2 text-gray-800 ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
           <User className="w-5 h-5" />
           {t.account}
         </h2>
@@ -172,7 +172,7 @@ export default async function SettingsPage() {
           {profile?.createdAt && (
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">{t.accountCreated}</label>
-              <p className="text-gray-900">
+              <p className="text-gray-800">
                 {new Date(profile.createdAt).toLocaleDateString(lang === LanguageType.TELUGU ? 'te-IN' : 'en-US', {
                   year: 'numeric',
                   month: 'long',
@@ -185,7 +185,7 @@ export default async function SettingsPage() {
           {profile?.lastLoginAt && (
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">{t.lastLogin}</label>
-              <p className="text-gray-900">
+              <p className="text-gray-800">
                 {new Date(profile.lastLoginAt).toLocaleDateString(lang === LanguageType.TELUGU ? 'te-IN' : 'en-US', {
                   year: 'numeric',
                   month: 'long',
@@ -201,7 +201,7 @@ export default async function SettingsPage() {
 
       {/* Preferences */}
       <div className="bg-white rounded-xl shadow-lg p-6">
-        <h2 className={`text-xl font-bold mb-4 flex items-center gap-2 text-gray-900 ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
+        <h2 className={`text-xl font-bold mb-4 flex items-center gap-2 text-gray-800 ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
           <Globe className="w-5 h-5" />
           {t.preferences}
         </h2>
@@ -209,7 +209,7 @@ export default async function SettingsPage() {
         <div className="space-y-4">
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">{t.language}</label>
-            <p className="text-gray-900">
+            <p className="text-gray-800">
               {profile?.languagePreference === 'TELUGU' ? t.telugu : t.english}
             </p>
             <p className="text-xs text-gray-500 mt-1">
@@ -221,7 +221,7 @@ export default async function SettingsPage() {
 
       {/* Password Section */}
       <div className="bg-white rounded-xl shadow-lg p-6 mt-6">
-        <h2 className={`text-xl font-bold mb-4 flex items-center gap-2 text-gray-900 ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
+        <h2 className={`text-xl font-bold mb-4 flex items-center gap-2 text-gray-800 ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
           <Lock className="w-5 h-5" />
           {t.password}
         </h2>

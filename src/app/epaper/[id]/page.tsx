@@ -168,7 +168,7 @@ export default async function EpaperPage({ params }: { params: Promise<{ id: str
         />
         
         <div className="mb-4 sm:mb-6">
-          <h1 className={`text-2xl sm:text-3xl font-bold mb-2 text-gray-900 ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
+          <h1 className={`text-2xl sm:text-3xl font-bold mb-2 text-gray-800 ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
             {issue.title}
           </h1>
           <p className="text-sm sm:text-base text-gray-600 mb-4">

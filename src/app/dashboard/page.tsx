@@ -112,7 +112,7 @@ export default async function DashboardPage() {
       {/* Header */}
       <div className="flex items-center justify-between mb-8">
         <div>
-          <h1 className={`text-3xl sm:text-4xl font-bold mb-2 text-gray-900 ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
+          <h1 className={`text-3xl sm:text-4xl font-bold mb-2 text-gray-800 ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
             {t.title}
           </h1>
           <p className="text-gray-600">{t.subtitle}, {user.email}</p>
@@ -178,7 +178,7 @@ export default async function DashboardPage() {
 
       {/* Recent Activity */}
       <div className="bg-white rounded-xl shadow-lg p-6">
-        <h2 className={`text-xl font-bold mb-4 text-gray-900 ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
+        <h2 className={`text-xl font-bold mb-4 text-gray-800 ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
           {t.recentActivity}
         </h2>
         

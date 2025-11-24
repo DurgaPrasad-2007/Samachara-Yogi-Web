@@ -189,12 +189,14 @@ export default async function HomePage() {
       {/* Today's E-paper & Monthly Magazine Cards */}
       <section className="grid md:grid-cols-2 gap-6 sm:gap-8 lg:gap-10">
         {/* Today's E-paper Card */}
-        <div className="bg-white rounded-2xl shadow-xl overflow-hidden hover:shadow-2xl transition-all duration-500 hover-lift animate-slide-up border border-gray-100" style={{ animationDelay: '200ms' }}>
-          <div className="bg-red-600 p-6 sm:p-8 text-white shadow-2xl relative overflow-hidden">
-            <div className="absolute inset-0 bg-black/10"></div>
+        <div className="bg-white rounded-2xl shadow-xl overflow-hidden hover:shadow-2xl transition-all duration-500 hover:-translate-y-1 animate-slide-up border border-gray-100 group" style={{ animationDelay: '200ms' }}>
+          <div className="bg-gradient-to-br from-red-600 to-red-700 p-6 sm:p-8 text-white shadow-2xl relative overflow-hidden">
+            <div className="absolute inset-0 bg-gradient-to-br from-black/10 to-transparent"></div>
             <div className="relative z-10">
               <div className="flex items-center gap-3 sm:gap-4 mb-3">
-                <Calendar className="w-6 h-6 sm:w-8 sm:h-8" />
+                <div className="p-2 bg-white/20 rounded-lg backdrop-blur-sm">
+                  <Calendar className="w-6 h-6 sm:w-8 sm:h-8" />
+                </div>
                 <h2 className={`text-2xl sm:text-3xl lg:text-4xl font-bold text-white ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
                   {t.todaysEpaper}
                 </h2>
@@ -212,14 +214,14 @@ export default async function HomePage() {
                   </p>
                 </div>
                 {todaysEpaper.pages?.[0] && (
-                  <div className="mb-4 rounded-lg overflow-hidden">
+                  <div className="mb-4 rounded-lg overflow-hidden bg-gray-50 border border-gray-200 shadow-inner">
                     <SafeImage
                       src={getImageWithFallback(
                         todaysEpaper.pages[0].imageUrl,
                         todaysEpaper.pages[0].thumbnailUrl
                       )}
                       alt="E-paper preview"
-                      className="w-full h-40 sm:h-48 object-cover"
+                      className="w-full h-auto min-h-[200px] sm:min-h-[280px] object-contain"
                       loading="lazy"
                     />
                   </div>
@@ -227,12 +229,12 @@ export default async function HomePage() {
                 <div className="flex flex-col sm:flex-row gap-2 sm:gap-3">
                   <Link
                     href={`/epaper/${todaysEpaper.id}`}
-                    className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 sm:py-3 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-all duration-300 hover:scale-105 hover:shadow-md touch-manipulation min-h-[44px]"
+                    className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 sm:py-3 bg-gradient-to-r from-red-600 to-red-700 text-white rounded-lg hover:from-red-700 hover:to-red-800 transition-all duration-300 hover:scale-105 hover:shadow-lg touch-manipulation min-h-[44px] font-medium"
                   >
                     <Eye className="w-4 h-4 sm:w-5 sm:h-5 transition-transform duration-300 group-hover:scale-110" />
                     <span className="text-sm sm:text-base">{t.view}</span>
                   </Link>
-                  <button className="flex items-center justify-center gap-2 px-4 py-2.5 sm:py-3 border border-gray-300 rounded-lg hover:bg-gray-100 transition-all duration-300 hover:scale-105 hover:shadow-sm touch-manipulation min-h-[44px]">
+                  <button className="flex items-center justify-center gap-2 px-4 py-2.5 sm:py-3 border-2 border-gray-300 rounded-lg hover:border-gray-400 hover:bg-gray-50 transition-all duration-300 hover:scale-105 hover:shadow-md touch-manipulation min-h-[44px] font-medium">
                     <Download className="w-4 h-4 sm:w-5 sm:h-5 transition-transform duration-300 hover:scale-110" />
                     <span className="text-sm sm:text-base">{t.download}</span>
                   </button>
@@ -248,12 +250,14 @@ export default async function HomePage() {
         </div>
 
         {/* Monthly Magazine Card */}
-        <div className="bg-white rounded-2xl shadow-xl overflow-hidden hover:shadow-2xl transition-all duration-500 hover-lift animate-slide-up border border-gray-100" style={{ animationDelay: '300ms' }}>
-          <div className="bg-orange-600 p-6 sm:p-8 text-white shadow-2xl relative overflow-hidden">
-            <div className="absolute inset-0 bg-black/10"></div>
+        <div className="bg-white rounded-2xl shadow-xl overflow-hidden hover:shadow-2xl transition-all duration-500 hover:-translate-y-1 animate-slide-up border border-gray-100 group" style={{ animationDelay: '300ms' }}>
+          <div className="bg-gradient-to-br from-orange-600 to-orange-700 p-6 sm:p-8 text-white shadow-2xl relative overflow-hidden">
+            <div className="absolute inset-0 bg-gradient-to-br from-black/10 to-transparent"></div>
             <div className="relative z-10">
               <div className="flex items-center gap-3 sm:gap-4 mb-3">
-                <BookOpen className="w-6 h-6 sm:w-8 sm:h-8" />
+                <div className="p-2 bg-white/20 rounded-lg backdrop-blur-sm">
+                  <BookOpen className="w-6 h-6 sm:w-8 sm:h-8" />
+                </div>
                 <h2 className={`text-2xl sm:text-3xl lg:text-4xl font-bold text-white ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
                   {t.monthlyMagazine}
                 </h2>
@@ -271,14 +275,14 @@ export default async function HomePage() {
                   </p>
                 </div>
                 {(monthlyMagazine.featuredImage || monthlyMagazine.pages?.[0]) && (
-                  <div className="mb-4 rounded-lg overflow-hidden">
+                  <div className="mb-4 rounded-lg overflow-hidden bg-gray-50 border border-gray-200 shadow-inner">
                     <SafeImage
                       src={getImageWithFallback(
                         monthlyMagazine.featuredImage || monthlyMagazine.pages?.[0]?.imageUrl,
                         monthlyMagazine.pages?.[0]?.thumbnailUrl
                       )}
                       alt="Magazine cover"
-                      className="w-full h-40 sm:h-48 object-cover"
+                      className="w-full h-auto min-h-[200px] sm:min-h-[280px] object-contain"
                       loading="lazy"
                     />
                   </div>
@@ -286,12 +290,12 @@ export default async function HomePage() {
                 <div className="flex flex-col sm:flex-row gap-2 sm:gap-3">
                   <Link
                     href={`/magazine/${monthlyMagazine.id}`}
-                    className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 sm:py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-all duration-300 hover:scale-105 hover:shadow-md touch-manipulation min-h-[44px]"
+                    className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 sm:py-3 bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-lg hover:from-blue-700 hover:to-blue-800 transition-all duration-300 hover:scale-105 hover:shadow-lg touch-manipulation min-h-[44px] font-medium"
                   >
                     <Eye className="w-4 h-4 sm:w-5 sm:h-5 transition-transform duration-300 group-hover:scale-110" />
                     <span className="text-sm sm:text-base">{t.view}</span>
                   </Link>
-                  <button className="flex items-center justify-center gap-2 px-4 py-2.5 sm:py-3 border border-gray-300 rounded-lg hover:bg-gray-100 transition-all duration-300 hover:scale-105 hover:shadow-sm touch-manipulation min-h-[44px]">
+                  <button className="flex items-center justify-center gap-2 px-4 py-2.5 sm:py-3 border-2 border-gray-300 rounded-lg hover:border-gray-400 hover:bg-gray-50 transition-all duration-300 hover:scale-105 hover:shadow-md touch-manipulation min-h-[44px] font-medium">
                     <Download className="w-4 h-4 sm:w-5 sm:h-5 transition-transform duration-300 hover:scale-110" />
                     <span className="text-sm sm:text-base">{t.download}</span>
                   </button>
@@ -347,14 +351,14 @@ export default async function HomePage() {
                 style={{ animationDelay: `${600 + index * 50}ms` }}
               >
                 {issue.pages?.[0] && (
-                  <div className="aspect-[3/4] overflow-hidden">
+                  <div className="aspect-[3/4] overflow-hidden bg-gray-50 border-b border-gray-200">
                     <SafeImage
                       src={getImageWithFallback(
                         issue.pages[0].imageUrl,
                         issue.pages[0].thumbnailUrl
                       )}
                       alt={issue.title}
-                      className="w-full h-full object-cover"
+                      className="w-full h-full object-contain"
                       loading="lazy"
                     />
                   </div>
@@ -373,7 +377,7 @@ export default async function HomePage() {
 
         {/* Popular Sections */}
         <section className="bg-white rounded-xl shadow-lg p-4 sm:p-6">
-        <h2 className={`text-xl sm:text-2xl font-bold mb-4 sm:mb-6 text-gray-900 ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
+        <h2 className={`text-xl sm:text-2xl font-bold mb-4 sm:mb-6 text-gray-800 ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
           {t.popularSections}
         </h2>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">

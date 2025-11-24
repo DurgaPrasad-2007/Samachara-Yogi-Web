@@ -75,7 +75,7 @@ export function Footer() {
 
           {/* Quick Links */}
           <div className="animate-slide-up" style={{ animationDelay: '100ms' }}>
-            <h3 className="text-sm font-semibold text-gray-900 mb-4 uppercase tracking-wide">
+            <h3 className="text-sm font-semibold text-gray-800 mb-4 uppercase tracking-wide">
               {language === LanguageType.TELUGU ? 'ద్రుత లింక్‌లు' : 'Quick Links'}
             </h3>
             <ul className="space-y-3">
@@ -98,7 +98,7 @@ export function Footer() {
 
           {/* Legal Links */}
           <div className="animate-slide-up" style={{ animationDelay: '200ms' }}>
-            <h3 className="text-sm font-semibold text-gray-900 mb-4 uppercase tracking-wide">
+            <h3 className="text-sm font-semibold text-gray-800 mb-4 uppercase tracking-wide">
               {language === LanguageType.TELUGU ? 'చట్టపరమైన' : 'Legal'}
             </h3>
             <ul className="space-y-3">
@@ -117,7 +117,7 @@ export function Footer() {
 
           {/* Contact Section */}
           <div className="animate-slide-up" style={{ animationDelay: '300ms' }}>
-            <h3 className="text-sm font-semibold text-gray-900 mb-4 uppercase tracking-wide">
+            <h3 className="text-sm font-semibold text-gray-800 mb-4 uppercase tracking-wide">
               {language === LanguageType.TELUGU ? 'సంప్రదించండి' : 'Contact'}
             </h3>
             <ul className="space-y-3">

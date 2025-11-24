@@ -109,7 +109,7 @@ export default async function AboutPage() {
       {/* Mission Section */}
       <div className="bg-white rounded-2xl shadow-xl p-6 sm:p-8 lg:p-12 animate-slide-up">
         <div className="text-center mb-8">
-          <h2 className={`text-2xl sm:text-3xl font-bold mb-4 text-gray-900 ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
+          <h2 className={`text-2xl sm:text-3xl font-bold mb-4 text-gray-800 ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
             {t.mission.title}
           </h2>
           <p className={`text-lg text-gray-600 max-w-3xl mx-auto leading-relaxed ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
@@ -131,7 +131,7 @@ export default async function AboutPage() {
               <div className="w-16 h-16 bg-red-100 rounded-xl flex items-center justify-center mb-4 mx-auto">
                 <Icon className="w-8 h-8 text-red-600" />
               </div>
-              <h3 className={`text-xl font-semibold mb-3 text-center text-gray-900 ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
+              <h3 className={`text-xl font-semibold mb-3 text-center text-gray-800 ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
                 {value.title}
               </h3>
               <p className={`text-gray-600 text-center leading-relaxed ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
@@ -155,7 +155,7 @@ export default async function AboutPage() {
               <div className="w-16 h-16 bg-red-600 rounded-xl flex items-center justify-center mb-4">
                 <Icon className="w-8 h-8 text-white" />
               </div>
-              <h3 className={`text-xl font-semibold mb-3 text-gray-900 ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
+              <h3 className={`text-xl font-semibold mb-3 text-gray-800 ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
                 {feature.title}
               </h3>
               <p className={`text-gray-600 leading-relaxed ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
@@ -168,7 +168,7 @@ export default async function AboutPage() {
 
       {/* Contact Section */}
       <div className="bg-white rounded-2xl shadow-xl p-6 sm:p-8 text-center animate-fade-in">
-        <h2 className={`text-2xl sm:text-3xl font-bold mb-4 text-gray-900 ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
+        <h2 className={`text-2xl sm:text-3xl font-bold mb-4 text-gray-800 ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
           {lang === LanguageType.TELUGU ? 'మమ్మల్ని సంప్రదించండి' : 'Get in Touch'}
         </h2>
         <p className={`text-gray-600 mb-4 ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>

@@ -43,7 +43,7 @@ export default async function NewspaperManagementPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className={`text-3xl font-bold mb-2 text-gray-900 ${lang === 'TELUGU' ? 'telugu' : ''}`}>
+          <h1 className={`text-3xl font-bold mb-2 text-gray-800 ${lang === 'TELUGU' ? 'telugu' : ''}`}>
             {t('admin.newspaperManagement', lang as any)}
           </h1>
           <p className="text-gray-600">{t('admin.newspaperManagement', 'ENGLISH' as any)}</p>

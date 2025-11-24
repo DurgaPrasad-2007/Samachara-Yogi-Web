@@ -2,7 +2,7 @@ import { notFound } from 'next/navigation'
 import { prisma } from '@/lib/prisma'
 import { getLanguage } from '@/lib/get-language'
 import { Language as LanguageType } from '@/types/language'
-import { EpaperViewer } from '@/components/EpaperViewer'
+import { MagazineViewer } from '@/components/MagazineViewer'
 import { withPrismaRetry } from '@/lib/prisma-helper'
 import { Metadata } from 'next'
 import { getImageWithFallback } from '@/lib/image-utils'
@@ -193,7 +193,7 @@ export default async function MagazinePage({ params }: { params: Promise<{ id: s
         />
         
         <div className="mb-6">
-          <h1 className={`text-3xl font-bold mb-2 text-gray-900 ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
+          <h1 className={`text-3xl font-bold mb-2 text-gray-800 ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
             {magazine.title}
           </h1>
           <p className="text-gray-600 mb-4">
@@ -209,7 +209,7 @@ export default async function MagazinePage({ params }: { params: Promise<{ id: s
             description={`Read ${magazine.title} magazine from ${new Date(magazine.year, magazine.month - 1).toLocaleDateString('en-US', { year: 'numeric', month: 'long' })}`}
           />
         </div>
-        <EpaperViewer 
+        <MagazineViewer 
           issue={{
             id: magazine.id,
             title: magazine.title,

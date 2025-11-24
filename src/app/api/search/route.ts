@@ -67,19 +67,24 @@ export async function GET(request: NextRequest) {
       where.language = searchData.language
     }
 
+    // Date filtering for newspapers (they have a date field)
     if (searchData.dateFrom || searchData.dateTo) {
       where.date = {}
       if (searchData.dateFrom) {
-        where.date.gte = new Date(searchData.dateFrom)
+        const fromDate = new Date(searchData.dateFrom)
+        fromDate.setHours(0, 0, 0, 0) // Start of day
+        where.date.gte = fromDate
       }
       if (searchData.dateTo) {
-        where.date.lte = new Date(searchData.dateTo)
+        const toDate = new Date(searchData.dateTo)
+        toDate.setHours(23, 59, 59, 999) // End of day
+        where.date.lte = toDate
       }
     }
 
     const results: any[] = []
 
-    // Create separate where clause for magazines (no date field)
+    // Create separate where clause for magazines (they use year/month instead of date)
     const magazineWhere: any = {
       status: 'PUBLISHED',
     }
@@ -92,15 +97,71 @@ export async function GET(request: NextRequest) {
         mode: 'insensitive',
       }
     }
+    
+    // Date filtering for magazines (convert date range to year/month range)
+    if (searchData.dateFrom || searchData.dateTo) {
+      const andConditions: any[] = []
+      
+      if (searchData.dateFrom) {
+        const fromDate = new Date(searchData.dateFrom + 'T00:00:00')
+        const fromYear = fromDate.getFullYear()
+        const fromMonth = fromDate.getMonth() + 1
+        
+        andConditions.push({
+          OR: [
+            { year: { gt: fromYear } },
+            {
+              AND: [
+                { year: fromYear },
+                { month: { gte: fromMonth } },
+              ],
+            },
+          ],
+        })
+      }
+      
+      if (searchData.dateTo) {
+        const toDate = new Date(searchData.dateTo + 'T23:59:59')
+        const toYear = toDate.getFullYear()
+        const toMonth = toDate.getMonth() + 1
+        
+        andConditions.push({
+          OR: [
+            { year: { lt: toYear } },
+            {
+              AND: [
+                { year: toYear },
+                { month: { lte: toMonth } },
+              ],
+            },
+          ],
+        })
+      }
+      
+      if (andConditions.length > 0) {
+        if (magazineWhere.AND) {
+          magazineWhere.AND = [...magazineWhere.AND, ...andConditions]
+        } else {
+          magazineWhere.AND = andConditions
+        }
+      }
+    }
 
     if (!searchData.type || searchData.type === 'newspaper') {
       const newspapers = await withPrismaRetry(() =>
         prisma.newspaperIssue.findMany({
           where,
-          include: {
+          select: {
+            id: true,
+            title: true,
+            date: true,
+            language: true,
             pages: {
               take: 1,
               orderBy: { pageNumber: 'asc' },
+              select: {
+                thumbnailUrl: true,
+              },
             },
           },
           orderBy: { date: 'desc' },
@@ -125,10 +186,19 @@ export async function GET(request: NextRequest) {
       const magazines = await withPrismaRetry(() =>
         prisma.magazineIssue.findMany({
           where: magazineWhere,
-          include: {
+          select: {
+            id: true,
+            title: true,
+            year: true,
+            month: true,
+            language: true,
+            featuredImage: true,
             pages: {
               take: 1,
               orderBy: { pageNumber: 'asc' },
+              select: {
+                thumbnailUrl: true,
+              },
             },
           },
           orderBy: [{ year: 'desc' }, { month: 'desc' }],
@@ -177,7 +247,8 @@ export async function GET(request: NextRequest) {
       },
     })
   } catch (error: any) {
-    // Search error
+    // Log error for debugging
+    console.error('Search API error:', error)
     
     // Return error response with rate limit headers
     const clientId = getClientIdentifier(request)
@@ -187,7 +258,11 @@ export async function GET(request: NextRequest) {
     })
     
     return NextResponse.json(
-      { error: 'Search failed', data: [], pagination: null },
+      { 
+        error: error.message || 'Search failed', 
+        data: [], 
+        pagination: null 
+      },
       { 
         status: 500,
         headers: {

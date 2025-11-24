@@ -37,7 +37,7 @@ export default async function CookiePreferencesPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className={`text-3xl font-bold mb-2 text-gray-900 ${lang === 'TELUGU' ? 'telugu' : ''}`}>
+        <h1 className={`text-3xl font-bold mb-2 text-gray-800 ${lang === 'TELUGU' ? 'telugu' : ''}`}>
           {t('admin.cookiePreferences', lang as any)}
         </h1>
         <p className="text-gray-600">Manage cookie categories and consent settings</p>

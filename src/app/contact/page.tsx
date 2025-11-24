@@ -62,7 +62,7 @@ export default async function ContactPage() {
       <div className="grid md:grid-cols-2 gap-6 sm:gap-8">
         {/* Contact Form */}
         <div className="bg-white rounded-2xl shadow-xl p-6 sm:p-8 animate-slide-up" style={{ animationDelay: '100ms' }}>
-          <h2 className={`text-2xl font-semibold mb-6 text-gray-900 ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
+          <h2 className={`text-2xl font-semibold mb-6 text-gray-800 ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
             {t.form.message}
           </h2>
           <form className="space-y-4">
@@ -111,7 +111,7 @@ export default async function ContactPage() {
         {/* Contact Information */}
         <div className="space-y-6 sm:space-y-8">
           <div className="bg-white rounded-2xl shadow-xl p-6 sm:p-8 animate-slide-up" style={{ animationDelay: '200ms' }}>
-            <h2 className={`text-2xl font-semibold mb-6 text-gray-900 ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
+            <h2 className={`text-2xl font-semibold mb-6 text-gray-800 ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
               {t.info.email}
             </h2>
             <a
@@ -129,7 +129,7 @@ export default async function ContactPage() {
           </div>
 
           <div className="bg-red-50 rounded-2xl shadow-xl p-6 sm:p-8 border border-red-100 animate-slide-up" style={{ animationDelay: '300ms' }}>
-            <h2 className={`text-2xl font-semibold mb-6 text-gray-900 ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
+            <h2 className={`text-2xl font-semibold mb-6 text-gray-800 ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
               {lang === LanguageType.TELUGU ? 'మాకు సంప్రదించండి' : 'Get in Touch'}
             </h2>
             <p className={`text-gray-600 leading-relaxed mb-4 ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>

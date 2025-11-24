@@ -16,8 +16,8 @@ export const paginationSchema = z.object({
 
 export const searchSchema = z.object({
   q: z.string().max(200).optional().transform(val => val?.trim() || undefined),
-  dateFrom: z.string().datetime().optional(),
-  dateTo: z.string().datetime().optional(),
+  dateFrom: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(), // YYYY-MM-DD format from HTML date input
+  dateTo: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(), // YYYY-MM-DD format from HTML date input
   language: z.enum(['TELUGU', 'ENGLISH']).optional(),
   type: z.enum(['newspaper', 'magazine']).optional(),
 })

@@ -20,7 +20,6 @@ interface SearchResult {
 
 export default function SearchPage() {
   const { language: currentLanguage } = useLanguage()
-  const [searchTerm, setSearchTerm] = useState('')
   const [dateFrom, setDateFrom] = useState('')
   const [dateTo, setDateTo] = useState('')
   const [language, setLanguage] = useState('')
@@ -38,7 +37,6 @@ export default function SearchPage() {
 
     try {
       const params = new URLSearchParams()
-      if (searchTerm.trim()) params.append('q', searchTerm.trim())
       if (dateFrom) params.append('dateFrom', dateFrom)
       if (dateTo) params.append('dateTo', dateTo)
       if (language) params.append('language', language)
@@ -49,11 +47,13 @@ export default function SearchPage() {
       const res = await fetch(`/api/search?${params.toString()}`)
       
       if (!res.ok) {
-        throw new Error('Search failed. Please try again.')
+        const errorData = await res.json().catch(() => ({}))
+        throw new Error(errorData.error || 'Search failed. Please try again.')
       }
 
       const data = await res.json()
-      setResults(data.results || [])
+      // API returns { data: [...], pagination: {...} } format
+      setResults(data.data || [])
     } catch (error: any) {
       setError(error.message || 'An error occurred while searching')
       setResults([])
@@ -63,7 +63,6 @@ export default function SearchPage() {
   }
 
   const clearSearch = () => {
-    setSearchTerm('')
     setDateFrom('')
     setDateTo('')
     setLanguage('')
@@ -77,7 +76,6 @@ export default function SearchPage() {
     TELUGU: {
       title: 'శోధించు',
       subtitle: 'Search for historical issues by title, date, language, or type',
-      searchTerm: 'శోధన పదం',
       language: 'భాష',
       type: 'రకం',
       dateFrom: 'తేదీ నుండి',
@@ -97,7 +95,6 @@ export default function SearchPage() {
     ENGLISH: {
       title: 'Search',
       subtitle: 'Search for historical issues by title, date, language, or type',
-      searchTerm: 'Search Term',
       language: 'Language',
       type: 'Type',
       dateFrom: 'Date From',
@@ -122,7 +119,7 @@ export default function SearchPage() {
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
       {/* Header */}
       <div className="text-center sm:text-left">
-        <h1 className={`text-3xl sm:text-4xl font-bold mb-2 text-gray-900 ${currentLanguage === LanguageType.TELUGU ? 'telugu' : ''}`}>
+        <h1 className={`text-3xl sm:text-4xl font-bold mb-2 text-gray-800 ${currentLanguage === LanguageType.TELUGU ? 'telugu' : ''}`}>
           {t.title}
         </h1>
         <p className="text-gray-600">{t.subtitle}</p>
@@ -130,22 +127,7 @@ export default function SearchPage() {
 
       {/* Search Form */}
       <form onSubmit={handleSearch} className="bg-white rounded-xl shadow-lg p-4 sm:p-6 space-y-4">
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {/* Search Term */}
-          <div className="sm:col-span-2 lg:col-span-3">
-            <label className="block text-sm font-medium mb-2">{t.searchTerm}</label>
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
-              <input
-                type="text"
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent bg-white"
-                placeholder={currentLanguage === LanguageType.TELUGU ? 'శీర్షిక ద్వారా శోధించు...' : 'Search by title...'}
-              />
-            </div>
-          </div>
-
+        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {/* Language */}
           <div>
             <label className="block text-sm font-medium mb-2">{t.language}</label>
@@ -216,7 +198,7 @@ export default function SearchPage() {
               </>
             )}
           </button>
-          {(hasSearched || searchTerm || dateFrom || dateTo || language || type) && (
+          {(hasSearched || dateFrom || dateTo || language || type) && (
             <button
               type="button"
               onClick={clearSearch}
@@ -315,7 +297,7 @@ export default function SearchPage() {
             onClick={clearSearch}
             className="text-red-600 hover:text-red-700 font-medium text-sm"
           >
-            {t.clear} {t.searchTerm.toLowerCase()}
+            {t.clear}
           </button>
         </div>
       )}

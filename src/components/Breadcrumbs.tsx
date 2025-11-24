@@ -74,7 +74,7 @@ export function Breadcrumbs({ items }: BreadcrumbsProps) {
               <li key={item.href} className="flex items-center gap-2">
                 <ChevronRight className="w-4 h-4 text-gray-400" />
                 {isLast ? (
-                  <span className="text-gray-900 font-medium" aria-current="page">
+                  <span className="text-gray-800 font-medium" aria-current="page">
                     {item.label}
                   </span>
                 ) : (

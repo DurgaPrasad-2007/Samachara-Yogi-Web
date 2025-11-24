@@ -170,12 +170,12 @@ export default function UploadMagazinePage() {
       <div className="mb-6">
         <Link
           href="/admin/magazine"
-          className="inline-flex items-center gap-2 text-gray-600 hover:text-gray-900 mb-4"
+          className="inline-flex items-center gap-2 text-gray-600 hover:text-gray-800 mb-4"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>Back to Magazines</span>
         </Link>
-        <h1 className="text-3xl font-bold mb-2 text-gray-900 telugu">మాగజైన్ అప్‌లోడ్</h1>
+        <h1 className="text-3xl font-bold mb-2 text-gray-800 telugu">మాగజైన్ అప్‌లోడ్</h1>
         <p className="text-gray-600">Upload a new magazine issue</p>
       </div>
 

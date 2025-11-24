@@ -102,30 +102,34 @@ export function EpaperViewer({ issue, pages }: { issue: Issue; pages: Page[] }) 
         </div>
 
         <div className="flex items-center justify-center gap-1 sm:gap-2 flex-wrap">
-          {!isPdf && (
-            <>
-              <button
-                onClick={() => handleZoom(-0.25)}
-                className="p-2 rounded-lg hover:bg-gray-200 touch-manipulation min-h-[44px] min-w-[44px] flex items-center justify-center"
-                title="Zoom out"
-                aria-label="Zoom out"
-              >
-                <ZoomOut className="w-4 h-4 sm:w-5 sm:h-5" />
-              </button>
-              <span className="px-2 sm:px-3 py-2 text-xs sm:text-sm font-medium min-w-[50px] sm:min-w-[60px] text-center">
-                {Math.round(zoom * 100)}%
-              </span>
-              <button
-                onClick={() => handleZoom(0.25)}
-                className="p-2 rounded-lg hover:bg-gray-200 touch-manipulation min-h-[44px] min-w-[44px] flex items-center justify-center"
-                title="Zoom in"
-                aria-label="Zoom in"
-              >
-                <ZoomIn className="w-4 h-4 sm:w-5 sm:h-5" />
-              </button>
-              <div className="w-px h-6 bg-gray-300 mx-1 sm:mx-2 hidden sm:block" />
-            </>
-          )}
+          <button
+            onClick={() => handleZoom(-0.25)}
+            className="p-2 rounded-lg hover:bg-gray-200 touch-manipulation min-h-[44px] min-w-[44px] flex items-center justify-center"
+            title="Zoom out"
+            aria-label="Zoom out"
+          >
+            <ZoomOut className="w-4 h-4 sm:w-5 sm:h-5" />
+          </button>
+          <span className="px-2 sm:px-3 py-2 text-xs sm:text-sm font-medium min-w-[50px] sm:min-w-[60px] text-center">
+            {Math.round(zoom * 100)}%
+          </span>
+          <button
+            onClick={() => handleZoom(0.25)}
+            className="p-2 rounded-lg hover:bg-gray-200 touch-manipulation min-h-[44px] min-w-[44px] flex items-center justify-center"
+            title="Zoom in"
+            aria-label="Zoom in"
+          >
+            <ZoomIn className="w-4 h-4 sm:w-5 sm:h-5" />
+          </button>
+          <button
+            onClick={() => setZoom(1)}
+            className="px-2 sm:px-3 py-2 rounded-lg hover:bg-gray-200 touch-manipulation min-h-[44px] text-xs sm:text-sm font-medium"
+            title="Reset zoom to 100%"
+            aria-label="Reset zoom"
+          >
+            Reset
+          </button>
+          <div className="w-px h-6 bg-gray-300 mx-1 sm:mx-2 hidden sm:block" />
           <button
             onClick={handleDownload}
             className="p-2 rounded-lg hover:bg-gray-200 touch-manipulation min-h-[44px] min-w-[44px] flex items-center justify-center"
@@ -204,34 +208,44 @@ export function EpaperViewer({ issue, pages }: { issue: Issue; pages: Page[] }) 
             {currentPageData && (
               <>
                 {isPdf && currentPageData.pdfUrl ? (
-                  <div className="w-full h-[calc(100vh-300px)] sm:h-[calc(100vh-250px)]">
-                    <object
-                      data={`${currentPageData.pdfUrl}#toolbar=0&navpanes=0&scrollbar=0`}
-                      type="application/pdf"
-                      className="w-full h-full border-0"
-                      aria-label={`Page ${currentPageData.pageNumber}`}
-                    >
-                      <iframe
-                        src={`${currentPageData.pdfUrl}#toolbar=0`}
-                        className="w-full h-full border-0"
-                        title={`Page ${currentPageData.pageNumber}`}
-                        loading="lazy"
-                      />
-                      <p className="text-center text-gray-500 p-4">
-                        Your browser does not support PDFs. 
-                        <a href={currentPageData.pdfUrl} target="_blank" rel="noopener noreferrer" className="text-blue-600 underline ml-1">
-                          Download the PDF
-                        </a>
-                      </p>
-                    </object>
+                  <div 
+                    className="w-full flex justify-center items-center"
+                    style={{ 
+                      transform: `scale(${zoom})`, 
+                      transformOrigin: 'center center',
+                      transition: 'transform 0.2s ease-out'
+                    }}
+                  >
+                    <iframe
+                      src={`${currentPageData.pdfUrl}#toolbar=0&zoom=${Math.round(zoom * 100)}`}
+                      className="border-0 rounded-lg bg-white shadow-2xl"
+                      style={{ 
+                        width: '800px',
+                        height: '600px',
+                        maxWidth: '100%',
+                        maxHeight: '90vh'
+                      }}
+                      title={`Page ${currentPageData.pageNumber}`}
+                      allow="fullscreen"
+                    />
                   </div>
                 ) : (
-                  <div style={{ transform: `scale(${zoom})`, transformOrigin: 'top center' }} className="w-full">
+                  <div 
+                    className="w-full flex justify-center items-center"
+                    style={{ 
+                      transform: `scale(${zoom})`, 
+                      transformOrigin: 'center center',
+                      transition: 'transform 0.2s ease-out'
+                    }}
+                  >
                     <img
                       src={currentPageData.imageUrl}
                       alt={`Page ${currentPageData.pageNumber}`}
-                      className="max-w-full h-auto shadow-2xl mx-auto"
-                      style={{ maxWidth: '100%' }}
+                      className="max-w-full h-auto shadow-2xl rounded-lg"
+                      style={{ 
+                        maxWidth: zoom > 1 ? 'none' : '100%',
+                        display: 'block'
+                      }}
                       loading="lazy"
                       decoding="async"
                       crossOrigin="anonymous"

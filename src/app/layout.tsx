@@ -7,47 +7,79 @@ import { Toaster } from "react-hot-toast";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { LanguageProvider } from "@/contexts/LanguageContext";
 import { CookieConsent } from "@/components/CookieConsent";
+import { generateOrganizationSchema, generateWebSiteSchema } from "@/lib/seo";
+
+const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.samacharayogi.in'
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://www.samacharayogi.in'),
+  metadataBase: new URL(baseUrl),
   title: {
-    default: "Samachara Yogi - Telugu E-paper & Magazine",
+    default: "Samachara Yogi - Telugu E-paper & Magazine | Daily News Online",
     template: "%s | Samachara Yogi",
   },
-  description: "Read today's Telugu e-paper and monthly magazines online. Your trusted source for Telugu news, daily newspaper, and monthly magazine.",
-  keywords: "Telugu news, e-paper, magazine, Samachara Yogi, Telugu newspaper, online newspaper, daily news, Telugu magazine, Samachara Yogi epaper",
-  authors: [{ name: "Samachara Yogi" }],
+  description: "Read today's Telugu e-paper and monthly magazines online. Your trusted source for Telugu news, daily newspaper, and monthly magazine. Stay updated with latest Telugu news, current affairs, and magazine articles.",
+  keywords: [
+    "Telugu news",
+    "e-paper",
+    "magazine",
+    "Samachara Yogi",
+    "Telugu newspaper",
+    "online newspaper",
+    "daily news",
+    "Telugu magazine",
+    "Samachara Yogi epaper",
+    "Telugu current affairs",
+    "Telugu news today",
+    "online Telugu newspaper",
+    "Telugu news portal",
+    "Telugu daily news",
+    "Telugu magazine online",
+  ],
+  authors: [{ name: "Samachara Yogi", url: baseUrl }],
   publisher: "Samachara Yogi",
+  creator: "Samachara Yogi",
+  applicationName: "Samachara Yogi",
+  generator: "Next.js",
+  referrer: "origin-when-cross-origin",
   robots: {
     index: true,
     follow: true,
+    nocache: false,
     googleBot: {
       index: true,
       follow: true,
+      noimageindex: false,
       'max-video-preview': -1,
       'max-image-preview': 'large',
       'max-snippet': -1,
     },
   },
   icons: {
-    icon: "/favicon.png",
-    apple: "/favicon.png",
+    icon: [
+      { url: "/favicon.png", sizes: "any" },
+      { url: "/favicon.png", type: "image/png" },
+    ],
+    apple: [
+      { url: "/favicon.png", sizes: "180x180", type: "image/png" },
+    ],
+    shortcut: "/favicon.png",
   },
   manifest: "/manifest.json",
   openGraph: {
     type: "website",
     locale: "te_IN",
     alternateLocale: ["en_US"],
-    url: process.env.NEXT_PUBLIC_SITE_URL || 'https://www.samacharayogi.in',
+    url: baseUrl,
     siteName: "Samachara Yogi",
-    title: "Samachara Yogi - Telugu E-paper & Magazine",
-    description: "Read today's Telugu e-paper and monthly magazines online",
+    title: "Samachara Yogi - Telugu E-paper & Magazine | Daily News Online",
+    description: "Read today's Telugu e-paper and monthly magazines online. Your trusted source for Telugu news.",
     images: [
       {
-        url: "/Samachara Yogi Logo copy.png",
+        url: `${baseUrl}/Samachara Yogi Logo copy.png`,
         width: 1200,
         height: 630,
-        alt: "Samachara Yogi Logo",
+        alt: "Samachara Yogi - Telugu News Portal",
+        type: "image/png",
       },
     ],
   },
@@ -57,19 +89,27 @@ export const metadata: Metadata = {
     creator: "@SamacharaYogi",
     title: "Samachara Yogi - Telugu E-paper & Magazine",
     description: "Read today's Telugu e-paper and monthly magazines online",
-    images: ["/Samachara Yogi Logo copy.png"],
+    images: [`${baseUrl}/Samachara Yogi Logo copy.png`],
   },
   alternates: {
-    canonical: process.env.NEXT_PUBLIC_SITE_URL || 'https://www.samacharayogi.in',
+    canonical: baseUrl,
     languages: {
-      'te-IN': '/',
-      'en-US': '/',
+      'te-IN': baseUrl,
+      'en-US': baseUrl,
+      'x-default': baseUrl,
     },
   },
   verification: {
-    google: process.env.GOOGLE_SITE_VERIFICATION || undefined, // Google Search Console verification code (set via environment variable)
+    google: process.env.GOOGLE_SITE_VERIFICATION || undefined,
+    yandex: process.env.YANDEX_VERIFICATION || undefined,
   },
   category: 'news',
+  classification: 'News & Media',
+  other: {
+    'news_keywords': 'Telugu news, e-paper, magazine, daily news, current affairs',
+    'article:publisher': 'Samachara Yogi',
+    'article:author': 'Samachara Yogi',
+  },
 };
 
 export const viewport = {
@@ -86,6 +126,11 @@ export default function RootLayout({
   // Get Supabase URL from environment for resource hints
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || ''
   const supabaseDomain = supabaseUrl ? new URL(supabaseUrl).hostname : ''
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.samacharayogi.in'
+
+  // Generate structured data for SEO
+  const organizationSchema = generateOrganizationSchema(siteUrl)
+  const websiteSchema = generateWebSiteSchema(siteUrl)
 
   return (
     <html lang="en" suppressHydrationWarning>
@@ -99,6 +144,31 @@ export default function RootLayout({
         )}
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="dns-prefetch" href="https://fonts.googleapis.com" />
+        
+        {/* Structured Data for SEO - Organization & Website */}
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationSchema) }}
+        />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteSchema) }}
+        />
+        
+        {/* Additional SEO Meta Tags */}
+        <meta name="geo.region" content="IN-AP" />
+        <meta name="geo.placename" content="India" />
+        <meta name="language" content="Telugu, English" />
+        <meta name="coverage" content="Worldwide" />
+        <meta name="distribution" content="Global" />
+        <meta name="rating" content="General" />
+        <meta name="revisit-after" content="1 day" />
+        <meta name="format-detection" content="telephone=no" />
+        
+        {/* IndexNow Protocol Support */}
+        {process.env.INDEXNOW_KEY && (
+          <link rel="indexnow" href={`${siteUrl}/api/indexnow/key.txt`} />
+        )}
       </head>
       <body className="min-h-screen bg-gray-50 flex flex-col">
         <ThemeProvider>

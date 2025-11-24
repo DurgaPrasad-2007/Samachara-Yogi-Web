@@ -7,6 +7,12 @@ import { withPrismaRetry } from '@/lib/prisma-helper'
  * Includes all PUBLISHED newspaper and magazine issues, plus static pages
  * Auto-updates when new content is published
  */
+/**
+ * Enhanced Sitemap with 2025 SEO Best Practices
+ * - Includes priority and changeFrequency for better indexing
+ * - Optimized for Google News and general search
+ * - Auto-updates when new content is published
+ */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.samacharayogi.in'
 

@@ -33,7 +33,7 @@ export function generateOrganizationSchema(baseUrl: string) {
       url: baseUrl,
       logo: {
         '@type': 'ImageObject',
-        url: `${baseUrl}/Samachara Yogi Logo copy.png`,
+        url: `${baseUrl}/Samachara%20Yogi%20Logo%20copy.png`,
         width: 512,
         height: 512,
       },
@@ -94,7 +94,7 @@ export function generateNewsArticleSchema(
         name: 'Samachara Yogi',
         logo: {
           '@type': 'ImageObject',
-          url: `${baseUrl}/Samachara Yogi Logo copy.png`,
+          url: `${baseUrl}/Samachara%20Yogi%20Logo%20copy.png`,
           width: 512,
           height: 512,
         },

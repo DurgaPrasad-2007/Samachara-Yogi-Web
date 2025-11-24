@@ -64,6 +64,15 @@ export const metadata: Metadata = {
     ],
     shortcut: "/favicon.png",
   },
+  // Add logo for search engines
+  other: {
+    'news_keywords': 'Telugu news, e-paper, magazine, daily news, current affairs',
+    'article:publisher': 'Samachara Yogi',
+    'article:author': 'Samachara Yogi',
+    'og:image:secure_url': `${baseUrl}/Samachara%20Yogi%20Logo%20copy.png`,
+    'og:image:width': '1200',
+    'og:image:height': '630',
+  },
   manifest: "/manifest.json",
   openGraph: {
     type: "website",
@@ -75,11 +84,12 @@ export const metadata: Metadata = {
     description: "Read today's Telugu e-paper and monthly magazines online. Your trusted source for Telugu news.",
     images: [
       {
-        url: `${baseUrl}/Samachara Yogi Logo copy.png`,
+        url: `${baseUrl}/Samachara%20Yogi%20Logo%20copy.png`,
         width: 1200,
         height: 630,
         alt: "Samachara Yogi - Telugu News Portal",
         type: "image/png",
+        secureUrl: `${baseUrl}/Samachara%20Yogi%20Logo%20copy.png`,
       },
     ],
   },
@@ -89,7 +99,7 @@ export const metadata: Metadata = {
     creator: "@SamacharaYogi",
     title: "Samachara Yogi - Telugu E-paper & Magazine",
     description: "Read today's Telugu e-paper and monthly magazines online",
-    images: [`${baseUrl}/Samachara Yogi Logo copy.png`],
+    images: [`${baseUrl}/Samachara%20Yogi%20Logo%20copy.png`],
   },
   alternates: {
     canonical: baseUrl,
@@ -105,11 +115,6 @@ export const metadata: Metadata = {
   },
   category: 'news',
   classification: 'News & Media',
-  other: {
-    'news_keywords': 'Telugu news, e-paper, magazine, daily news, current affairs',
-    'article:publisher': 'Samachara Yogi',
-    'article:author': 'Samachara Yogi',
-  },
 };
 
 export const viewport = {
@@ -164,6 +169,10 @@ export default function RootLayout({
         <meta name="rating" content="General" />
         <meta name="revisit-after" content="1 day" />
         <meta name="format-detection" content="telephone=no" />
+        
+        {/* Site Logo for Search Engines */}
+        <link rel="logo" type="image/png" href={`${siteUrl}/Samachara%20Yogi%20Logo%20copy.png`} />
+        <link rel="image_src" href={`${siteUrl}/Samachara%20Yogi%20Logo%20copy.png`} />
         
         {/* IndexNow Protocol Support */}
         {process.env.INDEXNOW_KEY && (

@@ -54,7 +54,7 @@ export function Header() {
         <div className="flex items-center justify-between h-16 sm:h-18 md:h-20 lg:h-24 gap-2 sm:gap-3 md:gap-4">
           {/* Left side - Logo */}
           <div onClick={() => setIsMobileMenuOpen(false)} className="flex-shrink-0 min-w-0">
-            <Logo size="md" className="hover:scale-105 transition-transform duration-300" />
+            <Logo size="md" showText={false} className="hover:scale-105 transition-transform duration-300" />
           </div>
 
           {/* Desktop Navigation */}

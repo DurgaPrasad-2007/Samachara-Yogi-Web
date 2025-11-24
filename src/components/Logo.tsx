@@ -13,7 +13,7 @@ interface LogoProps {
   href?: string
 }
 
-export function Logo({ showText = true, size = 'md', href = '/', className = '' }: LogoProps) {
+export function Logo({ showText = false, size = 'md', href = '/', className = '' }: LogoProps) {
   const { language, mounted: contextMounted } = useLanguage()
   const [isMounted, setIsMounted] = useState(false)
 
@@ -21,10 +21,18 @@ export function Logo({ showText = true, size = 'md', href = '/', className = '' 
     setIsMounted(true)
   }, [])
 
-  const sizeClasses = {
+  // Size classes - defined as constants to ensure consistency
+  const sizeClasses: Record<'sm' | 'md' | 'lg', string> = {
     sm: 'w-16 h-16 sm:w-20 sm:h-20',
     md: 'w-20 h-20 sm:w-28 sm:h-28 lg:w-32 lg:h-32',
     lg: 'w-32 h-32 sm:w-40 sm:h-40 lg:w-48 lg:h-48',
+  }
+
+  // Pre-computed container classNames for each size to ensure server/client consistency
+  const containerClassNames: Record<'sm' | 'md' | 'lg', string> = {
+    sm: 'relative w-16 h-16 sm:w-20 sm:h-20 transition-all duration-500 group-hover:scale-110 group-hover:rotate-3 group-hover:drop-shadow-2xl flex-shrink-0',
+    md: 'relative w-20 h-20 sm:w-28 sm:h-28 lg:w-32 lg:h-32 transition-all duration-500 group-hover:scale-110 group-hover:rotate-3 group-hover:drop-shadow-2xl flex-shrink-0',
+    lg: 'relative w-32 h-32 sm:w-40 sm:h-40 lg:w-48 lg:h-48 transition-all duration-500 group-hover:scale-110 group-hover:rotate-3 group-hover:drop-shadow-2xl flex-shrink-0',
   }
 
   // Ensure className is identical on server and initial client render
@@ -51,25 +59,31 @@ export function Logo({ showText = true, size = 'md', href = '/', className = '' 
     return isTelugu ? 'సమాచార యోగి' : 'Samachara Yogi'
   }, [isTelugu])
 
-  // Static className for logo container - never changes
-  // Computed once to ensure server and client match exactly
-  const logoContainerClassName = useMemo(() => {
-    return `relative ${sizeClasses[size]} transition-all duration-500 group-hover:scale-110 group-hover:rotate-3 group-hover:drop-shadow-2xl flex-shrink-0`
-  }, [size])
+  // Static className for logo container - use pre-computed constant to ensure server/client match
+  // This eliminates any possibility of className computation differences
+  const logoContainerClassName = containerClassNames[size] || containerClassNames.md
 
   return (
     <Link 
       href={href} 
       className={`flex items-center gap-1.5 sm:gap-2 md:gap-3 flex-shrink-0 group ${className}`}
     >
-      <div className={logoContainerClassName} suppressHydrationWarning>
+      <div 
+        className={logoContainerClassName}
+        suppressHydrationWarning
+      >
         <Image
           src="/Samachara Yogi Logo copy.png"
           alt="Samachara Yogi Logo"
           fill
           className="object-contain transition-all duration-500 group-hover:brightness-110"
-          priority
-          sizes="(max-width: 640px) 80px, (max-width: 768px) 112px, (max-width: 1024px) 128px, 160px"
+          priority={size === 'lg' || size === 'md'}
+          sizes={size === 'lg' 
+            ? "(max-width: 640px) 128px, (max-width: 768px) 160px, (max-width: 1024px) 192px, 256px"
+            : size === 'md'
+            ? "(max-width: 640px) 80px, (max-width: 768px) 112px, (max-width: 1024px) 128px, 160px"
+            : "(max-width: 640px) 64px, (max-width: 768px) 80px, 96px"
+          }
         />
       </div>
       {showText && (

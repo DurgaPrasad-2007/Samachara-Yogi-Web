@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { Logo } from './Logo'
 import { useLanguage } from '@/contexts/LanguageContext'
 import { Language as LanguageType } from '@/types/language'
-import { Home, BookOpen, Search, Mail, Facebook, Twitter, Instagram, Youtube } from 'lucide-react'
+import { Home, BookOpen, Search, Mail, Facebook, Twitter, Instagram, Youtube, Linkedin } from 'lucide-react'
 
 export function Footer() {
   const { language } = useLanguage()
@@ -27,10 +27,11 @@ export function Footer() {
   }
 
   const socialLinks = [
-    { href: '#', icon: Facebook, label: 'Facebook', ariaLabel: 'Facebook' },
-    { href: '#', icon: Twitter, label: 'Twitter', ariaLabel: 'Twitter' },
-    { href: '#', icon: Instagram, label: 'Instagram', ariaLabel: 'Instagram' },
-    { href: '#', icon: Youtube, label: 'YouTube', ariaLabel: 'YouTube' },
+    { href: 'https://www.facebook.com/people/సమాచార-యోగి-జాతీయ-రాజకీయ-సామాజిక-దినపత్రిక/61580305437905', icon: Facebook, label: 'Facebook', ariaLabel: 'Facebook' },
+    { href: 'https://twitter.com/samacharayogi', icon: Twitter, label: 'Twitter', ariaLabel: 'Twitter' },
+    { href: 'https://www.instagram.com/samacharayogi', icon: Instagram, label: 'Instagram', ariaLabel: 'Instagram' },
+    { href: 'https://www.youtube.com/@samacharayogi', icon: Youtube, label: 'YouTube', ariaLabel: 'YouTube' },
+    { href: 'https://www.linkedin.com/in/samachara-yogi', icon: Linkedin, label: 'LinkedIn', ariaLabel: 'LinkedIn' },
   ]
 
   return (
@@ -40,14 +41,7 @@ export function Footer() {
           {/* Brand Section */}
           <div className="col-span-1 sm:col-span-2 lg:col-span-1 animate-slide-up" style={{ animationDelay: '0ms' }}>
             <div className="mb-6 sm:mb-8 flex flex-col items-start">
-              <div className="mb-4 sm:mb-6">
-                <Logo size="lg" showText={false} className="hover-lift transition-smooth" />
-              </div>
-              <div className="mb-4">
-                <h3 className="text-xl sm:text-2xl lg:text-3xl font-bold text-red-600 mb-2">
-                  {language === LanguageType.TELUGU ? 'సమాచార యోగి' : 'Samachara Yogi'}
-                </h3>
-              </div>
+              <Logo size="sm" showText={true} className="mb-4 sm:mb-6 hover:scale-105 transition-transform duration-300" />
               <p className="text-sm sm:text-base text-gray-600 mb-6 leading-relaxed max-w-md">
                 {language === LanguageType.TELUGU 
                   ? 'తెలుగు ఈ-పేపర్ మరియు నెలవారీ మాగజైన్లను ఆన్‌లైన్‌లో చదవండి'
@@ -61,6 +55,8 @@ export function Footer() {
                     <a
                       key={social.label}
                       href={social.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
                       aria-label={social.ariaLabel}
                       className="p-2 sm:p-2.5 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-600 hover:text-red-600 transition-all duration-300 hover:scale-110 hover:shadow-md touch-manipulation min-h-[44px] min-w-[44px] flex items-center justify-center"
                       style={{ animationDelay: `${index * 50}ms` }}
@@ -123,11 +119,11 @@ export function Footer() {
             <ul className="space-y-3">
               <li>
                 <a
-                  href="mailto:contact@samacharayogi.com"
+                  href="mailto:samacharayogi@gmail.com"
                   className="flex items-center gap-2 text-sm text-gray-600 hover:text-red-600 transition-all duration-300 hover:translate-x-1 touch-manipulation min-h-[44px] sm:min-h-[36px] group"
                 >
                   <Mail className="w-4 h-4 flex-shrink-0 transition-transform duration-300 group-hover:scale-110" />
-                  <span className="break-all group-hover:underline">contact@samacharayogi.com</span>
+                  <span className="break-all group-hover:underline">samacharayogi@gmail.com</span>
                 </a>
               </li>
               <li className="text-sm text-gray-600 leading-relaxed">

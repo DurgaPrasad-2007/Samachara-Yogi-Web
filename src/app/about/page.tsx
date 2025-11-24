@@ -177,10 +177,10 @@ export default async function AboutPage() {
             : 'Send us an email and we\'ll get back to you soon.'}
         </p>
         <a
-          href="mailto:contact@samacharayogi.com"
+          href="mailto:samacharayogi@gmail.com"
           className="inline-block px-6 py-3 bg-red-600 text-white rounded-lg hover:bg-red-700 hover:shadow-lg transition-all duration-300 hover:scale-105 font-semibold"
         >
-          contact@samacharayogi.com
+          samacharayogi@gmail.com
         </a>
       </div>
     </div>

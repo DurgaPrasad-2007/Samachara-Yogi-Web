@@ -111,8 +111,8 @@ export default async function PrivacyPage() {
         <div className="bg-gray-50 border-t border-gray-200 p-6 sm:p-8">
           <p className={`text-gray-600 text-center ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
             {lang === LanguageType.TELUGU 
-              ? 'ఏవైనా ప్రశ్నలు ఉంటే, దయచేసి మాకు contact@samacharayogi.com వద్ద సంప్రదించండి.'
-              : 'If you have any questions, please contact us at contact@samacharayogi.com'}
+              ? 'ఏవైనా ప్రశ్నలు ఉంటే, దయచేసి మాకు samacharayogi@gmail.com వద్ద సంప్రదించండి.'
+              : 'If you have any questions, please contact us at samacharayogi@gmail.com'}
           </p>
         </div>
       </div>

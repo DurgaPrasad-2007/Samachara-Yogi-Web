@@ -115,14 +115,14 @@ export default async function ContactPage() {
               {t.info.email}
             </h2>
             <a
-              href="mailto:contact@samacharayogi.com"
+              href="mailto:samacharayogi@gmail.com"
               className="flex items-center gap-3 text-gray-700 hover:text-red-600 transition-all duration-300 hover:translate-x-2 group"
             >
               <div className="w-12 h-12 bg-red-100 rounded-lg flex items-center justify-center group-hover:scale-110 transition-transform duration-300">
                 <Mail className="w-6 h-6 text-red-600" />
               </div>
               <div>
-                <p className="font-medium">contact@samacharayogi.com</p>
+                <p className="font-medium">samacharayogi@gmail.com</p>
                 <p className="text-sm text-gray-500">{lang === LanguageType.TELUGU ? 'మాకు ఇమెయిల్ పంపండి' : 'Send us an email'}</p>
               </div>
             </a>

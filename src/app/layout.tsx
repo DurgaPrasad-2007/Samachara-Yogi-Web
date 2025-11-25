@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import dynamic from "next/dynamic";
 import "./globals.css";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
@@ -8,17 +7,8 @@ import { Toaster } from "react-hot-toast";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { LanguageProvider } from "@/contexts/LanguageContext";
 import { CookieConsent } from "@/components/CookieConsent";
+import CursorFollower from "@/components/CursorFollower";
 import { generateOrganizationSchema, generateWebSiteSchema } from "@/lib/seo";
-
-// Dynamically import CursorFollower with no SSR (client-only)
-// Use default import pattern to avoid webpack errors
-const CursorFollower = dynamic(
-  () => import("@/components/CursorFollower").then((mod) => ({ default: mod.default })),
-  { 
-    ssr: false,
-    loading: () => null
-  }
-);
 
 const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.samacharayogi.in'
 
@@ -198,15 +188,15 @@ export default function RootLayout({
         <ThemeProvider>
           <LanguageProvider>
             <>
-              <CursorFollower />
               <Header />
-              <main className="flex-1 w-full animate-fade-in">
+              <main className="flex-1 w-full">
                 <div className="editorial-container section-padding">
                   {children}
                 </div>
               </main>
               <Footer />
               <ScrollToTop />
+              <CursorFollower />
               <Toaster position="top-right" />
               <CookieConsent />
             </>

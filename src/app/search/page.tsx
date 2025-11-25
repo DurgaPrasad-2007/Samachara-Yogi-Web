@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { useLanguage } from '@/contexts/LanguageContext'
 import { Language as LanguageType } from '@/types/language'
-import { Search, Calendar, FileText, BookOpen, Newspaper, Loader2, X } from 'lucide-react'
+import { Search, Calendar, FileText, BookOpen, Newspaper, Loader2, X, Filter, Globe } from 'lucide-react'
 import { format } from 'date-fns'
 import Link from 'next/link'
 
@@ -122,26 +122,45 @@ export default function SearchPage() {
 
   const t = translations[currentLanguage]
 
+  // Count active filters
+  const activeFilters = [language, type, dateFrom, dateTo].filter(Boolean).length
+
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+    <div className="space-y-8">
       {/* Header */}
-      <div className="text-center sm:text-left">
-        <h1 className={`text-3xl sm:text-4xl font-bold mb-2 text-gray-800 ${currentLanguage === LanguageType.TELUGU ? 'telugu' : ''}`}>
-          {t.title}
+      <div className="animate-fade-in">
+        <h1 className={`text-3xl sm:text-4xl lg:text-5xl font-bold mb-3 font-serif ${currentLanguage === LanguageType.TELUGU ? 'telugu' : ''}`} style={{ color: 'var(--heading)' }}>
+          <span className="accent-underline">{t.title}</span>
         </h1>
-        <p className="text-gray-600">{t.subtitle}</p>
+        <p className={`text-base sm:text-lg font-sans ${currentLanguage === LanguageType.TELUGU ? 'telugu' : ''}`} style={{ color: 'var(--warm-600)' }}>{t.subtitle}</p>
       </div>
 
       {/* Search Form */}
-      <form onSubmit={handleSearch} className="bg-white rounded-xl shadow-lg p-4 sm:p-6 space-y-4">
+      <form onSubmit={handleSearch} className="card-warm p-5 sm:p-6 space-y-5 animate-slide-up">
+        {/* Filter Header */}
+        <div className="flex items-center gap-2 pb-3" style={{ borderBottom: '1px solid var(--warm-200)' }}>
+          <Filter className="w-5 h-5" style={{ color: 'var(--accent-red)' }} />
+          <span className="font-sans font-medium" style={{ color: 'var(--heading)' }}>
+            {currentLanguage === LanguageType.TELUGU ? 'ఫిల్టర్లు' : 'Filters'}
+          </span>
+          {activeFilters > 0 && (
+            <span className="badge badge-red ml-2">{activeFilters} active</span>
+          )}
+        </div>
+
         <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {/* Language */}
           <div>
-            <label className="block text-sm font-medium mb-2">{t.language}</label>
+            <label className="block text-sm font-medium mb-2 font-sans" style={{ color: 'var(--warm-700)' }}>{t.language}</label>
             <select
               value={language}
               onChange={(e) => setLanguage(e.target.value)}
-              className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent bg-white"
+              className="w-full px-4 py-3 rounded-xl font-sans text-sm transition-all duration-200 focus:outline-none"
+              style={{ 
+                border: '1px solid var(--warm-300)', 
+                background: 'var(--surface)',
+                color: 'var(--warm-700)'
+              }}
             >
               <option value="">{t.allLanguages}</option>
               <option value="TELUGU">Telugu</option>
@@ -151,11 +170,16 @@ export default function SearchPage() {
 
           {/* Type */}
           <div>
-            <label className="block text-sm font-medium mb-2">{t.type}</label>
+            <label className="block text-sm font-medium mb-2 font-sans" style={{ color: 'var(--warm-700)' }}>{t.type}</label>
             <select
               value={type}
               onChange={(e) => setType(e.target.value)}
-              className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent bg-white"
+              className="w-full px-4 py-3 rounded-xl font-sans text-sm transition-all duration-200 focus:outline-none"
+              style={{ 
+                border: '1px solid var(--warm-300)', 
+                background: 'var(--surface)',
+                color: 'var(--warm-700)'
+              }}
             >
               <option value="">{t.allTypes}</option>
               <option value="newspaper">{t.newspaper}</option>
@@ -165,33 +189,44 @@ export default function SearchPage() {
 
           {/* Date From */}
           <div>
-            <label className="block text-sm font-medium mb-2">{t.dateFrom}</label>
+            <label className="block text-sm font-medium mb-2 font-sans" style={{ color: 'var(--warm-700)' }}>{t.dateFrom}</label>
             <input
               type="date"
               value={dateFrom}
               onChange={(e) => setDateFrom(e.target.value)}
-              className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent bg-white"
+              className="w-full px-4 py-3 rounded-xl font-sans text-sm transition-all duration-200 focus:outline-none"
+              style={{ 
+                border: '1px solid var(--warm-300)', 
+                background: 'var(--surface)',
+                color: 'var(--warm-700)'
+              }}
             />
           </div>
 
           {/* Date To */}
           <div>
-            <label className="block text-sm font-medium mb-2">{t.dateTo}</label>
+            <label className="block text-sm font-medium mb-2 font-sans" style={{ color: 'var(--warm-700)' }}>{t.dateTo}</label>
             <input
               type="date"
               value={dateTo}
               onChange={(e) => setDateTo(e.target.value)}
-              className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent bg-white"
+              className="w-full px-4 py-3 rounded-xl font-sans text-sm transition-all duration-200 focus:outline-none"
+              style={{ 
+                border: '1px solid var(--warm-300)', 
+                background: 'var(--surface)',
+                color: 'var(--warm-700)'
+              }}
             />
           </div>
         </div>
 
         {/* Action Buttons */}
-        <div className="flex flex-col sm:flex-row gap-3 pt-2">
+        <div className="flex flex-col sm:flex-row gap-3 pt-3" style={{ borderTop: '1px solid var(--warm-200)' }}>
           <button
             type="submit"
             disabled={loading}
-            className="flex-1 sm:flex-initial px-8 py-3 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed font-medium flex items-center justify-center gap-2"
+            className="flex-1 sm:flex-initial px-8 py-3 text-white rounded-xl font-sans font-medium flex items-center justify-center gap-2 transition-all duration-300 hover:scale-[1.02] hover:shadow-warm-lg disabled:opacity-50 disabled:cursor-not-allowed min-h-[48px]"
+            style={{ background: 'linear-gradient(135deg, var(--accent-red) 0%, var(--accent-red-hover) 100%)' }}
           >
             {loading ? (
               <>
@@ -209,7 +244,8 @@ export default function SearchPage() {
             <button
               type="button"
               onClick={clearSearch}
-              className="px-6 py-3 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors font-medium flex items-center justify-center gap-2"
+              className="px-6 py-3 rounded-xl font-sans font-medium flex items-center justify-center gap-2 transition-all duration-300 hover:scale-[1.02] min-h-[48px]"
+              style={{ border: '1px solid var(--warm-300)', color: 'var(--warm-700)' }}
             >
               <X className="w-5 h-5" />
               <span>{t.clear}</span>
@@ -220,72 +256,75 @@ export default function SearchPage() {
 
       {/* Error Message */}
       {error && (
-        <div className="bg-red-50 border border-red-200 rounded-lg p-4 flex items-center gap-3">
+        <div className="p-4 rounded-xl flex items-center gap-3 animate-fade-in" style={{ background: 'rgba(196, 30, 58, 0.08)', border: '1px solid rgba(196, 30, 58, 0.2)' }}>
           <div className="flex-shrink-0">
-            <X className="w-5 h-5 text-red-600" />
+            <X className="w-5 h-5" style={{ color: 'var(--accent-red)' }} />
           </div>
-          <p className="text-red-800">{error}</p>
+          <p className="font-sans text-sm" style={{ color: 'var(--accent-red)' }}>{error}</p>
         </div>
       )}
 
       {/* Search Results */}
       {hasSearched && !loading && results.length > 0 && (
-        <div className="space-y-4">
+        <div className="space-y-5 animate-fade-in">
           <div className="flex items-center justify-between">
-            <h2 className="text-2xl font-bold">
-              {t.searchResults} <span className="text-gray-500">({results.length})</span>
+            <h2 className={`text-xl font-bold font-serif ${currentLanguage === LanguageType.TELUGU ? 'telugu' : ''}`} style={{ color: 'var(--heading)' }}>
+              {t.searchResults} <span style={{ color: 'var(--warm-500)' }}>({results.length})</span>
             </h2>
           </div>
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-            {results.map((result) => (
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
+            {results.map((result, index) => (
               <Link
                 key={result.id}
                 href={result.type === 'newspaper' ? `/epaper/${result.id}` : `/magazine/${result.id}`}
-                className="bg-white rounded-lg shadow-md overflow-hidden hover:shadow-xl transition-all hover:-translate-y-1"
+                prefetch={true}
+                className="card-warm overflow-hidden animate-scale-in group"
+                style={{ animationDelay: `${index * 50}ms` }}
               >
-                {result.thumbnailUrl ? (
-                  <div className="aspect-[3/4] overflow-hidden bg-gray-100">
+                {/* Thumbnail */}
+                <div className="aspect-[3/4] overflow-hidden relative" style={{ background: 'var(--warm-100)' }}>
+                  {result.thumbnailUrl ? (
                     <img
                       src={result.thumbnailUrl}
                       alt={result.title}
-                      className="w-full h-full object-cover"
+                      className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                       loading="lazy"
                       onError={(e) => {
-                        // Hide image on error, show placeholder
                         const target = e.target as HTMLImageElement
                         target.style.display = 'none'
-                        const parent = target.parentElement
-                        if (parent) {
-                          parent.innerHTML = `
-                            <div class="aspect-[3/4] bg-gradient-to-br from-gray-100 to-gray-200 flex items-center justify-center">
-                              ${result.type === 'newspaper' 
-                                ? '<svg class="w-16 h-16 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v1m2 13a2 2 0 01-2-2V7m2 13a2 2 0 002-2V9a2 2 0 00-2-2h-2m-4-3H9M7 16h6M7 8h6v4H7V8z"></path></svg>'
-                                : '<svg class="w-16 h-16 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path></svg>'}
-                            </div>
-                          `
-                        }
                       }}
                     />
+                  ) : (
+                    <div className="w-full h-full flex items-center justify-center">
+                      {result.type === 'newspaper' ? (
+                        <Newspaper className="w-14 h-14" style={{ color: 'var(--warm-400)' }} />
+                      ) : (
+                        <BookOpen className="w-14 h-14" style={{ color: 'var(--warm-400)' }} />
+                      )}
+                    </div>
+                  )}
+                  {/* Type Badge */}
+                  <div className="absolute top-3 left-3">
+                    <span className={`badge ${result.type === 'newspaper' ? 'badge-red' : 'badge-orange'} flex items-center gap-1`}>
+                      {result.type === 'newspaper' ? <Newspaper className="w-3 h-3" /> : <BookOpen className="w-3 h-3" />}
+                      {result.type === 'newspaper' ? t.newspaper : t.magazine}
+                    </span>
                   </div>
-                ) : (
-                  <div className="aspect-[3/4] bg-gradient-to-br from-gray-100 to-gray-200 flex items-center justify-center">
-                    {result.type === 'newspaper' ? (
-                      <Newspaper className="w-16 h-16 text-gray-400" />
-                    ) : (
-                      <BookOpen className="w-16 h-16 text-gray-400" />
-                    )}
+                  {/* Language Badge */}
+                  <div className="absolute top-3 right-3">
+                    <span className="badge flex items-center gap-1" style={{ background: 'rgba(255,255,255,0.9)', color: 'var(--warm-600)' }}>
+                      <Globe className="w-3 h-3" />
+                      {result.language === 'TELUGU' ? 'తెలుగు' : 'EN'}
+                    </span>
                   </div>
-                )}
+                </div>
+                
+                {/* Card Content */}
                 <div className="p-4">
-                  <div className="flex items-start gap-2 mb-2">
-                    {result.type === 'newspaper' ? (
-                      <Newspaper className="w-4 h-4 text-blue-600 flex-shrink-0 mt-0.5" />
-                    ) : (
-                      <BookOpen className="w-4 h-4 text-purple-600 flex-shrink-0 mt-0.5" />
-                    )}
-                    <h3 className="font-semibold text-sm line-clamp-2 flex-1">{result.title}</h3>
-                  </div>
-                  <div className="flex items-center gap-2 text-xs text-gray-600 mb-2">
+                  <h3 className={`font-semibold text-sm mb-2 line-clamp-2 font-sans transition-colors duration-300 group-hover:text-brand-red ${currentLanguage === LanguageType.TELUGU ? 'telugu' : ''}`} style={{ color: 'var(--heading)' }}>
+                    {result.title}
+                  </h3>
+                  <div className="flex items-center gap-2 text-xs font-sans" style={{ color: 'var(--warm-500)' }}>
                     <Calendar className="w-3 h-3 flex-shrink-0" />
                     <span className="truncate">
                       {result.date
@@ -293,14 +332,6 @@ export default function SearchPage() {
                         : result.month && result.year
                         ? format(new Date(result.year, result.month - 1), 'MMMM yyyy')
                         : 'N/A'}
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs px-2 py-1 rounded bg-blue-100 text-blue-700">
-                      {result.language}
-                    </span>
-                    <span className="text-xs text-red-600 font-medium hover:underline">
-                      {t.view} →
                     </span>
                   </div>
                 </div>
@@ -312,12 +343,13 @@ export default function SearchPage() {
 
       {/* No Results */}
       {hasSearched && !loading && results.length === 0 && !error && (
-        <div className="text-center py-12 bg-white rounded-xl shadow-lg">
-          <FileText className="w-16 h-16 mx-auto mb-4 text-gray-400" />
-          <p className="text-gray-600 mb-2">{t.noResults}</p>
+        <div className="text-center py-16 card-warm animate-fade-in">
+          <FileText className="w-14 h-14 mx-auto mb-4" style={{ color: 'var(--warm-400)' }} />
+          <p className={`mb-3 font-sans ${currentLanguage === LanguageType.TELUGU ? 'telugu' : ''}`} style={{ color: 'var(--warm-600)' }}>{t.noResults}</p>
           <button
             onClick={clearSearch}
-            className="text-red-600 hover:text-red-700 font-medium text-sm"
+            className="font-sans font-medium text-sm transition-colors hover:underline"
+            style={{ color: 'var(--accent-red)' }}
           >
             {t.clear}
           </button>
@@ -326,9 +358,11 @@ export default function SearchPage() {
 
       {/* Initial State */}
       {!hasSearched && !loading && (
-        <div className="text-center py-12 bg-white rounded-xl shadow-lg">
-          <Search className="w-16 h-16 mx-auto mb-4 text-gray-400" />
-          <p className="text-gray-600">{t.startSearch}</p>
+        <div className="text-center py-16 card-warm animate-fade-in">
+          <div className="w-16 h-16 mx-auto mb-4 rounded-2xl flex items-center justify-center" style={{ background: 'var(--warm-100)' }}>
+            <Search className="w-8 h-8" style={{ color: 'var(--warm-400)' }} />
+          </div>
+          <p className={`font-sans ${currentLanguage === LanguageType.TELUGU ? 'telugu' : ''}`} style={{ color: 'var(--warm-600)' }}>{t.startSearch}</p>
         </div>
       )}
     </div>

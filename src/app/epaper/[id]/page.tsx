@@ -159,7 +159,7 @@ export default async function EpaperPage({ params }: { params: Promise<{ id: str
         dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
       />
       
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6">
+      <div className="max-w-7xl mx-auto">
         <Breadcrumbs
           items={[
             { label: lang === LanguageType.TELUGU ? 'ఈ-పేపర్' : 'E-paper', href: '/epaper' },
@@ -167,23 +167,36 @@ export default async function EpaperPage({ params }: { params: Promise<{ id: str
           ]}
         />
         
-        <div className="mb-4 sm:mb-6">
-          <h1 className={`text-2xl sm:text-3xl font-bold mb-2 text-gray-800 ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
-            {issue.title}
-          </h1>
-          <p className="text-sm sm:text-base text-gray-600 mb-4">
-            {new Date(issue.date).toLocaleDateString(lang === LanguageType.TELUGU ? 'te-IN' : 'en-US', {
-              year: 'numeric',
-              month: 'long',
-              day: 'numeric',
-            })}
-          </p>
-          <SocialShare
-            url={`${baseUrl}/epaper/${issue.id}`}
-            title={issue.title}
-            description={`Read ${issue.title} e-paper from ${new Date(issue.date).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}`}
-          />
+        {/* Header Section */}
+        <div className="card-warm p-5 sm:p-6 mb-6">
+          <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+            <div className="flex-1">
+              <div className="flex items-center gap-2 mb-2">
+                <span className="badge badge-red">
+                  {lang === LanguageType.TELUGU ? 'ఈ-పేపర్' : 'E-paper'}
+                </span>
+              </div>
+              <h1 className={`text-2xl sm:text-3xl font-bold mb-2 font-serif ${lang === LanguageType.TELUGU ? 'telugu' : ''}`} style={{ color: 'var(--heading)' }}>
+                {issue.title}
+              </h1>
+              <p className="font-sans" style={{ color: 'var(--warm-500)' }}>
+                {new Date(issue.date).toLocaleDateString(lang === LanguageType.TELUGU ? 'te-IN' : 'en-US', {
+                  year: 'numeric',
+                  month: 'long',
+                  day: 'numeric',
+                })}
+              </p>
+            </div>
+            <div className="flex-shrink-0">
+              <SocialShare
+                url={`${baseUrl}/epaper/${issue.id}`}
+                title={issue.title}
+                description={`Read ${issue.title} e-paper from ${new Date(issue.date).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}`}
+              />
+            </div>
+          </div>
         </div>
+        
         <EpaperViewer issue={issue} pages={issue.pages} />
       </div>
     </>

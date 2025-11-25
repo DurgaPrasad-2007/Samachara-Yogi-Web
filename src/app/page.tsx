@@ -3,7 +3,7 @@ import { getTodaysNewspaper, getThisMonthsMagazine, getRecentNewspapers } from '
 import { Language as LanguageType } from '@/types/language'
 import { Language as PrismaLanguage } from '@prisma/client'
 import { getLanguage } from '@/lib/get-language'
-import { Calendar, BookOpen, Download, Eye, Search, TrendingUp } from 'lucide-react'
+import { Calendar, BookOpen, Download, Eye, Search, TrendingUp, Info, Users, Target, ArrowRight } from 'lucide-react'
 import { format } from 'date-fns'
 import { getImageWithFallback } from '@/lib/image-utils'
 import { prisma } from '@/lib/prisma'
@@ -96,6 +96,10 @@ export default async function HomePage() {
       noMagazine: 'No magazine available for this month',
       view: 'View',
       download: 'Download',
+      aboutUs: 'మా గురించి',
+      aboutUsSubtitle: 'తెలుగు సమాచారం యొక్క విశ్వసనీయ మూలం',
+      aboutUsDesc: 'మేము తెలుగు ప్రజలకు అత్యుత్తమమైన ఈ-పేపర్ మరియు మాగజైన్ కంటెంట్‌ను అందిస్తాము. మా లక్ష్యం, విలువలు మరియు సంస్థ గురించి తెలుసుకోండి.',
+      learnMore: 'మరింత తెలుసుకోండి',
     },
     ENGLISH: {
       title: 'Samachara Yogi',
@@ -113,6 +117,10 @@ export default async function HomePage() {
       noMagazine: 'No magazine available for this month',
       view: 'View',
       download: 'Download',
+      aboutUs: 'About Us',
+      aboutUsSubtitle: 'Your trusted source for Telugu news and information',
+      aboutUsDesc: 'We provide the best e-paper and magazine content to Telugu people. Learn about our mission, values, and organization.',
+      learnMore: 'Learn More',
     },
   }
   
@@ -175,136 +183,156 @@ export default async function HomePage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteSchema) }}
       />
       
-      <div className="space-y-10 sm:space-y-16 px-4 sm:px-6 lg:px-8 py-8 sm:py-16">
-        {/* Hero Section */}
-        <section className="text-center py-12 sm:py-16 lg:py-20 animate-fade-in">
-        <h1 className={`text-4xl sm:text-5xl lg:text-6xl xl:text-7xl font-extrabold mb-6 text-red-600 leading-tight ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
-          {t.title}
-        </h1>
-        <p className="text-xl sm:text-2xl lg:text-3xl text-gray-600 mb-8 sm:mb-12 max-w-3xl mx-auto leading-relaxed animate-slide-up" style={{ animationDelay: '100ms' }}>
-          {t.subtitle}
-        </p>
-      </section>
+      <div className="space-y-12 sm:space-y-16 lg:space-y-20">
+        {/* Hero Section with warm gradient background */}
+        <section className="relative text-center py-16 sm:py-20 lg:py-24 animate-fade-in -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8 rounded-b-3xl overflow-hidden" style={{ background: 'linear-gradient(135deg, var(--warm-100) 0%, var(--surface) 50%, var(--accent-orange-light) 100%)' }}>
+          {/* Decorative elements */}
+          <div className="absolute inset-0 opacity-30" style={{ backgroundImage: 'radial-gradient(circle at 20% 80%, var(--accent-red) 0%, transparent 50%), radial-gradient(circle at 80% 20%, var(--accent-orange) 0%, transparent 50%)' }} />
+          <div className="relative z-10">
+            <h1 className={`text-4xl sm:text-5xl lg:text-6xl xl:text-7xl font-bold mb-6 leading-tight font-serif ${lang === LanguageType.TELUGU ? 'telugu' : ''}`} style={{ background: 'linear-gradient(135deg, var(--accent-red) 0%, var(--accent-orange) 50%, var(--accent-red) 100%)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text' }}>
+              {t.title}
+            </h1>
+            <p className="text-lg sm:text-xl lg:text-2xl max-w-2xl mx-auto leading-relaxed animate-slide-up font-sans" style={{ animationDelay: '100ms', color: 'var(--warm-600)' }}>
+              {t.subtitle}
+            </p>
+          </div>
+        </section>
 
       {/* Today's E-paper & Monthly Magazine Cards */}
-      <section className="grid md:grid-cols-2 gap-6 sm:gap-8 lg:gap-10">
+      <section className="grid md:grid-cols-2 gap-6 lg:gap-8">
         {/* Today's E-paper Card */}
-        <div className="bg-white rounded-2xl shadow-xl overflow-hidden hover:shadow-2xl transition-all duration-500 hover:-translate-y-1 animate-slide-up border border-gray-100 group" style={{ animationDelay: '200ms' }}>
-          <div className="bg-gradient-to-br from-red-600 to-red-700 p-6 sm:p-8 text-white shadow-2xl relative overflow-hidden">
-            <div className="absolute inset-0 bg-gradient-to-br from-black/10 to-transparent"></div>
-            <div className="relative z-10">
-              <div className="flex items-center gap-3 sm:gap-4 mb-3">
-                <div className="p-2 bg-white/20 rounded-lg backdrop-blur-sm">
-                  <Calendar className="w-6 h-6 sm:w-8 sm:h-8" />
+        <div className="card-warm overflow-hidden animate-slide-up group" style={{ animationDelay: '200ms' }}>
+          {/* Card Header */}
+          <div className="p-5 sm:p-6 relative overflow-hidden" style={{ background: 'linear-gradient(135deg, var(--accent-red) 0%, var(--accent-red-hover) 100%)' }}>
+            <div className="absolute inset-0 opacity-10" style={{ backgroundImage: 'url("data:image/svg+xml,%3Csvg width=\'60\' height=\'60\' viewBox=\'0 0 60 60\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cg fill=\'none\' fill-rule=\'evenodd\'%3E%3Cg fill=\'%23ffffff\' fill-opacity=\'1\'%3E%3Cpath d=\'M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z\'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")' }} />
+            <div className="relative z-10 flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="p-2.5 rounded-xl" style={{ background: 'rgba(255,255,255,0.2)', backdropFilter: 'blur(8px)' }}>
+                  <Calendar className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
                 </div>
-                <h2 className={`text-2xl sm:text-3xl lg:text-4xl font-bold text-white ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
-                  {t.todaysEpaper}
-                </h2>
+                <div>
+                  <h2 className={`text-xl sm:text-2xl font-bold text-white font-serif ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
+                    {t.todaysEpaper}
+                  </h2>
+                  <p className="text-sm text-white/80 font-sans">{t.todaysEpaperSub}</p>
+                </div>
               </div>
-              <p className="text-base sm:text-lg text-white/90">{t.todaysEpaperSub}</p>
+              <span className="badge text-white text-xs px-3 py-1" style={{ background: 'rgba(255,255,255,0.2)', backdropFilter: 'blur(8px)' }}>
+                {lang === LanguageType.TELUGU ? 'నేడు' : 'Today'}
+              </span>
             </div>
           </div>
-          <div className="p-6 sm:p-8">
+          {/* Card Content */}
+          <div className="p-5 sm:p-6">
             {todaysEpaper ? (
               <>
                 <div className="mb-4">
-                  <h3 className="text-lg sm:text-xl font-semibold mb-2">{todaysEpaper.title}</h3>
-                  <p className="text-sm sm:text-base text-gray-600">
+                  <h3 className="text-lg font-semibold mb-1 font-serif" style={{ color: 'var(--heading)' }}>{todaysEpaper.title}</h3>
+                  <p className="text-sm font-sans" style={{ color: 'var(--warm-500)' }}>
                     {format(new Date(todaysEpaper.date), 'MMMM dd, yyyy')}
                   </p>
                 </div>
                 {todaysEpaper.pages?.[0] && (
-                  <div className="mb-4 rounded-lg overflow-hidden bg-gray-50 border border-gray-200 shadow-inner">
+                  <div className="mb-5 rounded-xl overflow-hidden aspect-[3/4] relative" style={{ background: 'var(--warm-100)', border: '1px solid var(--warm-200)' }}>
                     <SafeImage
                       src={getImageWithFallback(
                         todaysEpaper.pages[0].imageUrl,
                         todaysEpaper.pages[0].thumbnailUrl
                       )}
                       alt="E-paper preview"
-                      className="w-full h-auto min-h-[200px] sm:min-h-[280px] object-contain"
+                      className="w-full h-full object-contain transition-transform duration-500 group-hover:scale-105"
                       loading="lazy"
                     />
                   </div>
                 )}
-                <div className="flex flex-col sm:flex-row gap-2 sm:gap-3">
+                <div className="flex flex-col sm:flex-row gap-3">
                   <Link
                     href={`/epaper/${todaysEpaper.id}`}
-                    className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 sm:py-3 bg-gradient-to-r from-red-600 to-red-700 text-white rounded-lg hover:from-red-700 hover:to-red-800 transition-all duration-300 hover:scale-105 hover:shadow-lg touch-manipulation min-h-[44px] font-medium"
+                    className="flex-1 flex items-center justify-center gap-2 px-5 py-3 text-white rounded-xl transition-all duration-300 hover:scale-[1.02] hover:shadow-warm-lg touch-manipulation min-h-[48px] font-sans font-medium"
+                    style={{ background: 'linear-gradient(135deg, var(--accent-red) 0%, var(--accent-red-hover) 100%)' }}
                   >
-                    <Eye className="w-4 h-4 sm:w-5 sm:h-5 transition-transform duration-300 group-hover:scale-110" />
-                    <span className="text-sm sm:text-base">{t.view}</span>
+                    <Eye className="w-4 h-4" />
+                    <span>{t.view}</span>
                   </Link>
-                  <button className="flex items-center justify-center gap-2 px-4 py-2.5 sm:py-3 border-2 border-gray-300 rounded-lg hover:border-gray-400 hover:bg-gray-50 transition-all duration-300 hover:scale-105 hover:shadow-md touch-manipulation min-h-[44px] font-medium">
-                    <Download className="w-4 h-4 sm:w-5 sm:h-5 transition-transform duration-300 hover:scale-110" />
-                    <span className="text-sm sm:text-base">{t.download}</span>
+                  <button className="flex items-center justify-center gap-2 px-5 py-3 rounded-xl transition-all duration-300 hover:scale-[1.02] touch-manipulation min-h-[48px] font-sans font-medium" style={{ border: '1px solid var(--warm-300)', color: 'var(--warm-700)' }}>
+                    <Download className="w-4 h-4" />
+                    <span>{t.download}</span>
                   </button>
                 </div>
               </>
             ) : (
-              <div className="text-center py-6 sm:py-8 text-gray-500">
-                <BookOpen className="w-10 h-10 sm:w-12 sm:h-12 mx-auto mb-3 opacity-50" />
-                <p className="text-sm sm:text-base">{t.noEpaper}</p>
+              <div className="text-center py-12" style={{ color: 'var(--warm-500)' }}>
+                <BookOpen className="w-12 h-12 mx-auto mb-3 opacity-50" />
+                <p className="font-sans">{t.noEpaper}</p>
               </div>
             )}
           </div>
         </div>
 
         {/* Monthly Magazine Card */}
-        <div className="bg-white rounded-2xl shadow-xl overflow-hidden hover:shadow-2xl transition-all duration-500 hover:-translate-y-1 animate-slide-up border border-gray-100 group" style={{ animationDelay: '300ms' }}>
-          <div className="bg-gradient-to-br from-orange-600 to-orange-700 p-6 sm:p-8 text-white shadow-2xl relative overflow-hidden">
-            <div className="absolute inset-0 bg-gradient-to-br from-black/10 to-transparent"></div>
-            <div className="relative z-10">
-              <div className="flex items-center gap-3 sm:gap-4 mb-3">
-                <div className="p-2 bg-white/20 rounded-lg backdrop-blur-sm">
-                  <BookOpen className="w-6 h-6 sm:w-8 sm:h-8" />
+        <div className="card-warm overflow-hidden animate-slide-up group" style={{ animationDelay: '300ms' }}>
+          {/* Card Header */}
+          <div className="p-5 sm:p-6 relative overflow-hidden" style={{ background: 'linear-gradient(135deg, var(--accent-orange) 0%, #b45309 100%)' }}>
+            <div className="absolute inset-0 opacity-10" style={{ backgroundImage: 'url("data:image/svg+xml,%3Csvg width=\'60\' height=\'60\' viewBox=\'0 0 60 60\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cg fill=\'none\' fill-rule=\'evenodd\'%3E%3Cg fill=\'%23ffffff\' fill-opacity=\'1\'%3E%3Cpath d=\'M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z\'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")' }} />
+            <div className="relative z-10 flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="p-2.5 rounded-xl" style={{ background: 'rgba(255,255,255,0.2)', backdropFilter: 'blur(8px)' }}>
+                  <BookOpen className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
                 </div>
-                <h2 className={`text-2xl sm:text-3xl lg:text-4xl font-bold text-white ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
-                  {t.monthlyMagazine}
-                </h2>
+                <div>
+                  <h2 className={`text-xl sm:text-2xl font-bold text-white font-serif ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
+                    {t.monthlyMagazine}
+                  </h2>
+                  <p className="text-sm text-white/80 font-sans">{t.monthlyMagazineSub}</p>
+                </div>
               </div>
-              <p className="text-base sm:text-lg text-white/90">{t.monthlyMagazineSub}</p>
+              <span className="badge text-white text-xs px-3 py-1" style={{ background: 'rgba(255,255,255,0.2)', backdropFilter: 'blur(8px)' }}>
+                {lang === LanguageType.TELUGU ? 'ఈ నెల' : 'This Month'}
+              </span>
             </div>
           </div>
-          <div className="p-6 sm:p-8">
+          {/* Card Content */}
+          <div className="p-5 sm:p-6">
             {monthlyMagazine ? (
               <>
                 <div className="mb-4">
-                  <h3 className="text-lg sm:text-xl font-semibold mb-2">{monthlyMagazine.title}</h3>
-                  <p className="text-sm sm:text-base text-gray-600">
+                  <h3 className="text-lg font-semibold mb-1 font-serif" style={{ color: 'var(--heading)' }}>{monthlyMagazine.title}</h3>
+                  <p className="text-sm font-sans" style={{ color: 'var(--warm-500)' }}>
                     {format(new Date(monthlyMagazine.year, monthlyMagazine.month - 1), 'MMMM yyyy')}
                   </p>
                 </div>
                 {(monthlyMagazine.featuredImage || monthlyMagazine.pages?.[0]) && (
-                  <div className="mb-4 rounded-lg overflow-hidden bg-gray-50 border border-gray-200 shadow-inner">
+                  <div className="mb-5 rounded-xl overflow-hidden aspect-[3/4] relative" style={{ background: 'var(--warm-100)', border: '1px solid var(--warm-200)' }}>
                     <SafeImage
                       src={getImageWithFallback(
                         monthlyMagazine.featuredImage || monthlyMagazine.pages?.[0]?.imageUrl,
                         monthlyMagazine.pages?.[0]?.thumbnailUrl
                       )}
                       alt="Magazine cover"
-                      className="w-full h-auto min-h-[200px] sm:min-h-[280px] object-contain"
+                      className="w-full h-full object-contain transition-transform duration-500 group-hover:scale-105"
                       loading="lazy"
                     />
                   </div>
                 )}
-                <div className="flex flex-col sm:flex-row gap-2 sm:gap-3">
+                <div className="flex flex-col sm:flex-row gap-3">
                   <Link
                     href={`/magazine/${monthlyMagazine.id}`}
-                    className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 sm:py-3 bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-lg hover:from-blue-700 hover:to-blue-800 transition-all duration-300 hover:scale-105 hover:shadow-lg touch-manipulation min-h-[44px] font-medium"
+                    className="flex-1 flex items-center justify-center gap-2 px-5 py-3 text-white rounded-xl transition-all duration-300 hover:scale-[1.02] hover:shadow-warm-lg touch-manipulation min-h-[48px] font-sans font-medium"
+                    style={{ background: 'linear-gradient(135deg, var(--accent-orange) 0%, #b45309 100%)' }}
                   >
-                    <Eye className="w-4 h-4 sm:w-5 sm:h-5 transition-transform duration-300 group-hover:scale-110" />
-                    <span className="text-sm sm:text-base">{t.view}</span>
+                    <Eye className="w-4 h-4" />
+                    <span>{t.view}</span>
                   </Link>
-                  <button className="flex items-center justify-center gap-2 px-4 py-2.5 sm:py-3 border-2 border-gray-300 rounded-lg hover:border-gray-400 hover:bg-gray-50 transition-all duration-300 hover:scale-105 hover:shadow-md touch-manipulation min-h-[44px] font-medium">
-                    <Download className="w-4 h-4 sm:w-5 sm:h-5 transition-transform duration-300 hover:scale-110" />
-                    <span className="text-sm sm:text-base">{t.download}</span>
+                  <button className="flex items-center justify-center gap-2 px-5 py-3 rounded-xl transition-all duration-300 hover:scale-[1.02] touch-manipulation min-h-[48px] font-sans font-medium" style={{ border: '1px solid var(--warm-300)', color: 'var(--warm-700)' }}>
+                    <Download className="w-4 h-4" />
+                    <span>{t.download}</span>
                   </button>
                 </div>
               </>
             ) : (
-              <div className="text-center py-6 sm:py-8 text-gray-500">
-                <BookOpen className="w-10 h-10 sm:w-12 sm:h-12 mx-auto mb-3 opacity-50" />
-                <p className="text-sm sm:text-base">{t.noMagazine}</p>
+              <div className="text-center py-12" style={{ color: 'var(--warm-500)' }}>
+                <BookOpen className="w-12 h-12 mx-auto mb-3 opacity-50" />
+                <p className="font-sans">{t.noMagazine}</p>
               </div>
             )}
           </div>
@@ -312,60 +340,63 @@ export default async function HomePage() {
       </section>
 
       {/* Search Section */}
-      <section className="bg-white rounded-2xl shadow-xl p-6 sm:p-8 lg:p-10 hover-lift transition-all duration-500 animate-slide-up border border-gray-100" style={{ animationDelay: '400ms' }}>
-        <div className="flex items-center gap-3 sm:gap-4 mb-4 sm:mb-6">
-          <div className="p-3 bg-red-600 rounded-xl">
-            <Search className="w-6 h-6 sm:w-8 sm:h-8 text-white transition-transform duration-300" />
+      <section className="card-warm p-6 sm:p-8 lg:p-10 animate-slide-up" style={{ animationDelay: '400ms' }}>
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-6">
+          <div className="flex items-start gap-4">
+            <div className="p-3 rounded-xl flex-shrink-0" style={{ background: 'linear-gradient(135deg, var(--accent-red) 0%, var(--accent-red-hover) 100%)' }}>
+              <Search className="w-6 h-6 text-white" />
+            </div>
+            <div>
+              <h2 className={`text-xl sm:text-2xl font-bold mb-2 font-serif ${lang === LanguageType.TELUGU ? 'telugu' : ''}`} style={{ color: 'var(--heading)' }}>
+                {t.search}
+              </h2>
+              <p className="text-sm sm:text-base font-sans readable-width" style={{ color: 'var(--warm-600)' }}>{t.searchDesc}</p>
+            </div>
           </div>
-          <h2 className={`text-2xl sm:text-3xl lg:text-4xl font-bold text-red-600 ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
-            {t.search}
-          </h2>
+          <Link
+            href="/search"
+            className="inline-flex items-center justify-center gap-2 px-6 py-3 text-white rounded-xl transition-all duration-300 hover:scale-[1.02] hover:shadow-warm-lg touch-manipulation min-h-[48px] font-sans font-medium whitespace-nowrap"
+            style={{ background: 'linear-gradient(135deg, var(--accent-red) 0%, var(--accent-red-hover) 100%)' }}
+          >
+            <Search className="w-4 h-4" />
+            <span>{t.searchIssues}</span>
+          </Link>
         </div>
-        <p className="text-lg sm:text-xl text-gray-600 mb-6 sm:mb-8 leading-relaxed">{t.searchDesc}</p>
-        <Link
-          href="/search"
-          className="inline-flex items-center gap-3 px-6 sm:px-8 py-3 sm:py-4 bg-red-600 text-white rounded-xl hover:bg-red-700 transition-all duration-300 hover:scale-105 hover:shadow-xl touch-manipulation min-h-[48px] text-base sm:text-lg font-semibold"
-        >
-          <Search className="w-4 h-4 sm:w-5 sm:h-5 transition-transform duration-300 group-hover:scale-110" />
-          <span className="text-sm sm:text-base">{t.searchIssues}</span>
-        </Link>
       </section>
 
       {/* Recent Issues */}
       {recentIssues && recentIssues.length > 0 && (
         <section className="animate-slide-up" style={{ animationDelay: '500ms' }}>
-          <div className="flex items-center gap-3 sm:gap-4 mb-6 sm:mb-8">
-            <div className="p-2 bg-red-600 rounded-lg">
-              <TrendingUp className="w-6 h-6 sm:w-8 sm:h-8 text-white transition-transform duration-300" />
-            </div>
-            <h2 className={`text-2xl sm:text-3xl lg:text-4xl font-bold text-red-600 ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
+          <div className="flex items-center gap-3 mb-6">
+            <h2 className={`text-xl sm:text-2xl font-bold font-serif accent-underline ${lang === LanguageType.TELUGU ? 'telugu' : ''}`} style={{ color: 'var(--heading)' }}>
               {t.recentIssues}
             </h2>
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 sm:gap-6">
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 sm:gap-5">
             {recentIssues.map((issue, index) => (
               <Link
                 key={issue.id}
                 href={`/epaper/${issue.id}`}
-                className="bg-white rounded-xl shadow-lg overflow-hidden hover:shadow-2xl transition-all duration-500 hover-lift animate-scale-in border border-gray-100"
+                prefetch={true}
+                className="card-warm overflow-hidden animate-scale-in group"
                 style={{ animationDelay: `${600 + index * 50}ms` }}
               >
                 {issue.pages?.[0] && (
-                  <div className="aspect-[3/4] overflow-hidden bg-gray-50 border-b border-gray-200">
+                  <div className="aspect-[3/4] overflow-hidden" style={{ background: 'var(--warm-100)' }}>
                     <SafeImage
                       src={getImageWithFallback(
                         issue.pages[0].imageUrl,
                         issue.pages[0].thumbnailUrl
                       )}
                       alt={issue.title}
-                      className="w-full h-full object-contain"
+                      className="w-full h-full object-contain transition-transform duration-500 group-hover:scale-105"
                       loading="lazy"
                     />
                   </div>
                 )}
-                <div className="p-2 sm:p-3">
-                  <h3 className="font-semibold text-xs sm:text-sm mb-1 line-clamp-2">{issue.title}</h3>
-                  <p className="text-xs text-gray-500">
+                <div className="p-3">
+                  <h3 className="font-medium text-sm mb-1 line-clamp-2 font-sans group-hover:text-brand-red transition-colors" style={{ color: 'var(--heading)' }}>{issue.title}</h3>
+                  <p className="text-xs font-sans" style={{ color: 'var(--warm-500)' }}>
                     {format(new Date(issue.date), 'MMM dd, yyyy')}
                   </p>
                 </div>
@@ -376,21 +407,76 @@ export default async function HomePage() {
       )}
 
         {/* Popular Sections */}
-        <section className="bg-white rounded-xl shadow-lg p-4 sm:p-6">
-        <h2 className={`text-xl sm:text-2xl font-bold mb-4 sm:mb-6 text-gray-800 ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
-          {t.popularSections}
-        </h2>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
-          {['Politics', 'Local', 'Entertainment', 'Sports'].map(section => (
-            <div
-              key={section}
-              className="p-3 sm:p-4 border border-gray-200 rounded-lg hover:border-red-500 transition-colors cursor-pointer touch-manipulation min-h-[80px] sm:min-h-[100px] flex flex-col justify-center"
-            >
-              <h3 className="font-semibold mb-1 sm:mb-2 text-sm sm:text-base">{section}</h3>
-              <p className="text-xs sm:text-sm text-gray-600">Popular articles</p>
+        <section className="card-warm p-5 sm:p-6">
+          <h2 className={`text-lg sm:text-xl font-bold mb-5 font-serif ${lang === LanguageType.TELUGU ? 'telugu' : ''}`} style={{ color: 'var(--heading)' }}>
+            {t.popularSections}
+          </h2>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            {['Politics', 'Local', 'Entertainment', 'Sports'].map((section, index) => (
+              <div
+                key={section}
+                className="p-4 rounded-xl transition-all duration-300 cursor-pointer touch-manipulation min-h-[80px] flex flex-col justify-center group popular-section-card"
+                style={{ 
+                  background: 'var(--warm-50)', 
+                  border: '1px solid var(--warm-200)'
+                }}
+              >
+                <h3 className="font-medium mb-1 text-sm font-sans group-hover:text-brand-red transition-colors" style={{ color: 'var(--heading)' }}>{section}</h3>
+                <p className="text-xs font-sans" style={{ color: 'var(--warm-500)' }}>Popular articles</p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* About Us Teaser Section */}
+        <section className="card-warm p-6 sm:p-8 lg:p-10 animate-fade-in" style={{ background: 'linear-gradient(135deg, var(--warm-100) 0%, var(--surface) 50%, var(--accent-orange-light) 100%)' }}>
+          <div className="grid md:grid-cols-2 gap-6 lg:gap-8 items-center">
+            <div>
+              <div className="flex items-center gap-3 mb-4">
+                <div className="p-3 rounded-xl" style={{ background: 'linear-gradient(135deg, var(--accent-red) 0%, var(--accent-red-hover) 100%)' }}>
+                  <Info className="w-6 h-6 text-white" />
+                </div>
+                <h2 className={`text-2xl sm:text-3xl font-bold font-serif ${lang === LanguageType.TELUGU ? 'telugu' : ''}`} style={{ color: 'var(--heading)' }}>
+                  {t.aboutUs}
+                </h2>
+              </div>
+              <p className="text-lg font-sans mb-3" style={{ color: 'var(--warm-700)' }}>
+                {t.aboutUsSubtitle}
+              </p>
+              <p className="text-sm font-sans leading-relaxed mb-6" style={{ color: 'var(--warm-600)' }}>
+                {t.aboutUsDesc}
+              </p>
+              <Link
+                href="/about"
+                prefetch={true}
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-xl font-sans font-medium transition-all duration-300 hover:scale-105 hover:shadow-lg touch-manipulation min-h-[48px]"
+                style={{ background: 'linear-gradient(135deg, var(--accent-red) 0%, var(--accent-red-hover) 100%)', color: 'white' }}
+              >
+                <span>{t.learnMore}</span>
+                <ArrowRight className="w-4 h-4" />
+              </Link>
             </div>
-          ))}
-        </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="card-warm p-4 text-center">
+                <Target className="w-8 h-8 mx-auto mb-2" style={{ color: 'var(--accent-red)' }} />
+                <h3 className={`text-sm font-semibold mb-1 font-serif ${lang === LanguageType.TELUGU ? 'telugu' : ''}`} style={{ color: 'var(--heading)' }}>
+                  {lang === LanguageType.TELUGU ? 'మా లక్ష్యం' : 'Our Mission'}
+                </h3>
+                <p className="text-xs font-sans" style={{ color: 'var(--warm-600)' }}>
+                  {lang === LanguageType.TELUGU ? 'అత్యుత్తమ కంటెంట్' : 'Best Content'}
+                </p>
+              </div>
+              <div className="card-warm p-4 text-center">
+                <Users className="w-8 h-8 mx-auto mb-2" style={{ color: 'var(--accent-orange)' }} />
+                <h3 className={`text-sm font-semibold mb-1 font-serif ${lang === LanguageType.TELUGU ? 'telugu' : ''}`} style={{ color: 'var(--heading)' }}>
+                  {lang === LanguageType.TELUGU ? 'మా సమాజం' : 'Our Community'}
+                </h3>
+                <p className="text-xs font-sans" style={{ color: 'var(--warm-600)' }}>
+                  {lang === LanguageType.TELUGU ? 'వేలమంది పాఠకులు' : 'Thousands of Readers'}
+                </p>
+              </div>
+            </div>
+          </div>
         </section>
       </div>
     </>

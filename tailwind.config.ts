@@ -11,6 +11,49 @@ const config: Config = {
       colors: {
         background: "var(--background)",
         foreground: "var(--foreground)",
+        // Warm editorial palette
+        warm: {
+          50: "var(--warm-50)",
+          100: "var(--warm-100)",
+          200: "var(--warm-200)",
+          300: "var(--warm-300)",
+          400: "var(--warm-400)",
+          500: "var(--warm-500)",
+          600: "var(--warm-600)",
+          700: "var(--warm-700)",
+          800: "var(--warm-800)",
+          900: "var(--warm-900)",
+        },
+        // Brand accents
+        brand: {
+          red: "var(--accent-red)",
+          "red-hover": "var(--accent-red-hover)",
+          orange: "var(--accent-orange)",
+          "orange-light": "var(--accent-orange-light)",
+          blue: "var(--accent-blue)",
+          "blue-light": "var(--accent-blue-light)",
+        },
+      },
+      fontFamily: {
+        serif: ["Crimson Pro", "Georgia", "Times New Roman", "serif"],
+        sans: ["Inter", "system-ui", "sans-serif"],
+        telugu: ["Noto Sans Telugu", "sans-serif"],
+      },
+      boxShadow: {
+        warm: "var(--shadow-md)",
+        "warm-lg": "var(--shadow-lg)",
+        "warm-xl": "var(--shadow-xl)",
+      },
+      borderRadius: {
+        "warm-sm": "var(--radius-sm)",
+        "warm-md": "var(--radius-md)",
+        "warm-lg": "var(--radius-lg)",
+        "warm-xl": "var(--radius-xl)",
+        "warm-2xl": "var(--radius-2xl)",
+      },
+      spacing: {
+        "18": "4.5rem",
+        "22": "5.5rem",
       },
     },
   },

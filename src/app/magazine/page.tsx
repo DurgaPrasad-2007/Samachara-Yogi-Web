@@ -3,7 +3,7 @@ import { prisma } from '@/lib/prisma'
 import { getLanguage } from '@/lib/get-language'
 import { Language as LanguageType } from '@/types/language'
 import { Language as PrismaLanguage } from '@prisma/client'
-import { BookOpen, Calendar } from 'lucide-react'
+import { BookOpen, Calendar, Globe } from 'lucide-react'
 import { format } from 'date-fns'
 import { withPrismaRetry } from '@/lib/prisma-helper'
 
@@ -181,13 +181,13 @@ export default async function MagazinesPage() {
   const translations = {
     TELUGU: {
       title: 'మాగజైన్‌లు',
-      subtitle: 'Browse monthly magazines',
-      noMagazine: 'No magazines available yet.',
-      issue: 'Issue',
+      subtitle: 'నెలవారీ మాగజైన్‌లను బ్రౌజ్ చేయండి',
+      noMagazine: 'ఇంకా మాగజైన్‌లు అందుబాటులో లేవు.',
+      issue: 'సంచిక',
     },
     ENGLISH: {
       title: 'Magazines',
-      subtitle: 'Browse monthly magazines',
+      subtitle: 'Browse our collection of monthly magazines',
       noMagazine: 'No magazines available yet.',
       issue: 'Issue',
     },
@@ -196,61 +196,72 @@ export default async function MagazinesPage() {
   const t = translations[lang]
 
   return (
-    <div className="space-y-8 sm:space-y-12">
+    <div className="space-y-10 sm:space-y-12">
+      {/* Header */}
       <div className="animate-fade-in">
-        <h1 className={`text-4xl sm:text-5xl lg:text-6xl font-extrabold mb-4 text-red-600 ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
-          {t.title}
+        <h1 className={`text-3xl sm:text-4xl lg:text-5xl font-bold mb-3 font-serif ${lang === LanguageType.TELUGU ? 'telugu' : ''}`} style={{ color: 'var(--heading)' }}>
+          <span className="accent-underline">{t.title}</span>
         </h1>
-        <p className="text-xl sm:text-2xl text-gray-600 animate-slide-up leading-relaxed" style={{ animationDelay: '100ms' }}>{t.subtitle}</p>
+        <p className={`text-base sm:text-lg font-sans animate-slide-up ${lang === LanguageType.TELUGU ? 'telugu' : ''}`} style={{ animationDelay: '100ms', color: 'var(--warm-600)' }}>{t.subtitle}</p>
       </div>
 
       {magazines.length === 0 ? (
-        <div className="text-center py-16 sm:py-20 bg-white rounded-2xl shadow-xl animate-fade-in border border-gray-100">
-          <BookOpen className="w-20 h-20 sm:w-24 sm:h-24 mx-auto mb-6 text-gray-400 animate-float" />
-          <p className="text-lg sm:text-xl text-gray-600">{t.noMagazine}</p>
+        <div className="text-center py-16 sm:py-20 card-warm animate-fade-in">
+          <BookOpen className="w-16 h-16 sm:w-20 sm:h-20 mx-auto mb-5 animate-float" style={{ color: 'var(--warm-400)' }} />
+          <p className={`text-base sm:text-lg font-sans ${lang === LanguageType.TELUGU ? 'telugu' : ''}`} style={{ color: 'var(--warm-600)' }}>{t.noMagazine}</p>
         </div>
       ) : (
-        <div className="grid md:grid-cols-3 lg:grid-cols-4 gap-6 sm:gap-8">
+        <div className="grid sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5 sm:gap-6">
           {magazines.map((magazine, index) => (
             <Link
               key={magazine.id}
               href={`/magazine/${magazine.id}`}
-              className="bg-white rounded-2xl shadow-xl overflow-hidden hover:shadow-2xl transition-all duration-500 hover-lift animate-scale-in group border border-gray-100"
+              className="card-warm overflow-hidden animate-scale-in group"
               style={{ animationDelay: `${index * 50}ms` }}
             >
-              {magazine.featuredImage ? (
-                <div className="aspect-[3/4] overflow-hidden">
+              {/* Cover Image */}
+              <div className="aspect-[3/4] overflow-hidden relative" style={{ background: 'var(--warm-100)' }}>
+                {magazine.featuredImage ? (
                   <img
                     src={magazine.featuredImage}
                     alt={magazine.title}
-                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
+                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                     loading="lazy"
                   />
-                </div>
-              ) : magazine.pages[0]?.thumbnailUrl ? (
-                <div className="aspect-[3/4] overflow-hidden">
+                ) : magazine.pages[0]?.thumbnailUrl ? (
                   <img
                     src={magazine.pages[0].thumbnailUrl}
                     alt={magazine.title}
-                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
+                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                     loading="lazy"
                   />
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center">
+                    <BookOpen className="w-14 h-14 transition-transform duration-300 group-hover:scale-110" style={{ color: 'var(--warm-400)' }} />
+                  </div>
+                )}
+                {/* Language Badge */}
+                <div className="absolute top-3 right-3">
+                  <span className="badge badge-orange flex items-center gap-1">
+                    <Globe className="w-3 h-3" />
+                    {magazine.language === 'TELUGU' ? 'తెలుగు' : 'EN'}
+                  </span>
                 </div>
-              ) : (
-                <div className="aspect-[3/4] bg-gray-200 flex items-center justify-center">
-                  <BookOpen className="w-16 h-16 text-gray-400 transition-transform duration-300 group-hover:scale-110" />
-                </div>
-              )}
+              </div>
+              
+              {/* Card Content */}
               <div className="p-4">
-                <h3 className="font-semibold mb-2 line-clamp-2 group-hover:text-red-600 transition-colors duration-300">{magazine.title}</h3>
-                <div className="flex items-center gap-2 text-sm text-gray-600">
+                <h3 className={`font-semibold mb-2 line-clamp-2 font-serif transition-colors duration-300 group-hover:text-brand-red ${lang === LanguageType.TELUGU ? 'telugu' : ''}`} style={{ color: 'var(--heading)' }}>
+                  {magazine.title}
+                </h3>
+                <div className="flex items-center gap-2 text-sm font-sans" style={{ color: 'var(--warm-500)' }}>
                   <Calendar className="w-4 h-4 transition-transform duration-300 group-hover:scale-110" />
                   <span>
                     {format(new Date(magazine.year, magazine.month - 1), 'MMMM yyyy')}
                   </span>
                 </div>
                 {magazine.issueNumber && (
-                  <p className="text-xs text-gray-500 mt-1">
+                  <p className={`text-xs mt-1.5 font-sans ${lang === LanguageType.TELUGU ? 'telugu' : ''}`} style={{ color: 'var(--warm-400)' }}>
                     {t.issue} {magazine.issueNumber}
                   </p>
                 )}

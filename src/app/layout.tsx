@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import dynamic from "next/dynamic";
 import "./globals.css";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
@@ -8,6 +9,16 @@ import { ThemeProvider } from "@/components/ThemeProvider";
 import { LanguageProvider } from "@/contexts/LanguageContext";
 import { CookieConsent } from "@/components/CookieConsent";
 import { generateOrganizationSchema, generateWebSiteSchema } from "@/lib/seo";
+
+// Dynamically import CursorFollower with no SSR (client-only)
+// Use default import pattern to avoid webpack errors
+const CursorFollower = dynamic(
+  () => import("@/components/CursorFollower"),
+  { 
+    ssr: false,
+    loading: () => null
+  }
+);
 
 const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.samacharayogi.in'
 
@@ -140,15 +151,19 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
-        {/* Resource Hints for Performance */}
+        {/* Resource Hints for Performance - Optimized */}
         {supabaseDomain && (
           <>
-            <link rel="preconnect" href={`https://${supabaseDomain}`} />
+            <link rel="preconnect" href={`https://${supabaseDomain}`} crossOrigin="anonymous" />
             <link rel="dns-prefetch" href={`https://${supabaseDomain}`} />
           </>
         )}
         <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link rel="dns-prefetch" href="https://fonts.googleapis.com" />
+        <link rel="dns-prefetch" href="https://fonts.gstatic.com" />
+        
+        {/* Note: Font preloading removed - fonts are loaded via CSS @import which handles optimization automatically */}
         
         {/* Structured Data for SEO - Organization & Website */}
         <script
@@ -179,12 +194,17 @@ export default function RootLayout({
           <link rel="indexnow" href={`${siteUrl}/api/indexnow/key.txt`} />
         )}
       </head>
-      <body className="min-h-screen bg-gray-50 flex flex-col">
+      <body className="min-h-screen flex flex-col" style={{ background: 'var(--background)' }}>
         <ThemeProvider>
           <LanguageProvider>
             <>
+              <CursorFollower />
               <Header />
-              <main className="container mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 lg:py-16 flex-1">{children}</main>
+              <main className="flex-1 w-full animate-fade-in">
+                <div className="editorial-container section-padding">
+                  {children}
+                </div>
+              </main>
               <Footer />
               <ScrollToTop />
               <Toaster position="top-right" />

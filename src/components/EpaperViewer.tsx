@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { ChevronLeft, ChevronRight, ZoomIn, ZoomOut, Download, Share2, Bookmark, Maximize } from 'lucide-react'
+import { ErrorBoundary } from './ErrorBoundary'
 
 interface Page {
   id: string
@@ -76,7 +77,8 @@ export function EpaperViewer({ issue, pages }: { issue: Issue; pages: Page[] }) 
   const isPdf = currentPageData?.pdfUrl !== null
 
   return (
-    <div className="bg-white rounded-xl shadow-lg overflow-hidden w-full">
+    <ErrorBoundary>
+      <div className="bg-white rounded-xl shadow-lg overflow-hidden w-full">
       {/* Toolbar - Mobile Responsive */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between p-2 sm:p-4 border-b border-gray-200 bg-gray-50 gap-2">
         <div className="flex items-center justify-between sm:justify-start gap-2 flex-1">
@@ -211,9 +213,11 @@ export function EpaperViewer({ issue, pages }: { issue: Issue; pages: Page[] }) 
                   <div 
                     className="w-full flex justify-center items-center"
                     style={{ 
-                      transform: `scale(${zoom})`, 
+                      transform: `scale3d(${zoom}, ${zoom}, 1)`, 
                       transformOrigin: 'center center',
-                      transition: 'transform 0.2s ease-out'
+                      transition: 'transform 0.2s ease-out',
+                      willChange: 'transform',
+                      backfaceVisibility: 'hidden'
                     }}
                   >
                     <iframe
@@ -233,9 +237,11 @@ export function EpaperViewer({ issue, pages }: { issue: Issue; pages: Page[] }) 
                   <div 
                     className="w-full flex justify-center items-center"
                     style={{ 
-                      transform: `scale(${zoom})`, 
+                      transform: `scale3d(${zoom}, ${zoom}, 1)`, 
                       transformOrigin: 'center center',
-                      transition: 'transform 0.2s ease-out'
+                      transition: 'transform 0.2s ease-out',
+                      willChange: 'transform',
+                      backfaceVisibility: 'hidden'
                     }}
                   >
                     <img
@@ -269,5 +275,6 @@ export function EpaperViewer({ issue, pages }: { issue: Issue; pages: Page[] }) 
         </div>
       </div>
     </div>
+    </ErrorBoundary>
   )
 }

@@ -192,23 +192,40 @@ export default async function MagazinePage({ params }: { params: Promise<{ id: s
           ]}
         />
         
-        <div className="mb-6">
-          <h1 className={`text-3xl font-bold mb-2 text-gray-800 ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
-            {magazine.title}
-          </h1>
-          <p className="text-gray-600 mb-4">
-            {new Date(magazine.year, magazine.month - 1).toLocaleDateString(lang === LanguageType.TELUGU ? 'te-IN' : 'en-US', {
-              year: 'numeric',
-              month: 'long',
-            })}
-            {magazine.issueNumber && ` - ${t.issue} ${magazine.issueNumber}`}
-          </p>
-          <SocialShare
-            url={`${baseUrl}/magazine/${magazine.id}`}
-            title={magazine.title}
-            description={`Read ${magazine.title} magazine from ${new Date(magazine.year, magazine.month - 1).toLocaleDateString('en-US', { year: 'numeric', month: 'long' })}`}
-          />
+        {/* Header Section */}
+        <div className="card-warm p-5 sm:p-6 mb-6">
+          <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+            <div className="flex-1">
+              <div className="flex items-center gap-2 mb-2">
+                <span className="badge badge-orange">
+                  {lang === LanguageType.TELUGU ? 'మాగజైన్' : 'Magazine'}
+                </span>
+                {magazine.issueNumber && (
+                  <span className="badge" style={{ background: 'var(--warm-100)', color: 'var(--warm-600)' }}>
+                    {t.issue} {magazine.issueNumber}
+                  </span>
+                )}
+              </div>
+              <h1 className={`text-2xl sm:text-3xl font-bold mb-2 font-serif ${lang === LanguageType.TELUGU ? 'telugu' : ''}`} style={{ color: 'var(--heading)' }}>
+                {magazine.title}
+              </h1>
+              <p className="font-sans" style={{ color: 'var(--warm-500)' }}>
+                {new Date(magazine.year, magazine.month - 1).toLocaleDateString(lang === LanguageType.TELUGU ? 'te-IN' : 'en-US', {
+                  year: 'numeric',
+                  month: 'long',
+                })}
+              </p>
+            </div>
+            <div className="flex-shrink-0">
+              <SocialShare
+                url={`${baseUrl}/magazine/${magazine.id}`}
+                title={magazine.title}
+                description={`Read ${magazine.title} magazine from ${new Date(magazine.year, magazine.month - 1).toLocaleDateString('en-US', { year: 'numeric', month: 'long' })}`}
+              />
+            </div>
+          </div>
         </div>
+        
         <MagazineViewer 
           issue={{
             id: magazine.id,

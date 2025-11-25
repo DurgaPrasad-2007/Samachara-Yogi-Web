@@ -13,27 +13,47 @@ interface LogoProps {
   href?: string
 }
 
+// Pre-computed container classNames for each size - defined outside component to prevent recreation
+// All entries MUST include flex-shrink-0 to prevent hydration mismatches
+const containerClassNames: Record<'sm' | 'md' | 'lg', string> = {
+  sm: 'relative w-16 h-16 sm:w-20 sm:h-20 transition-all duration-500 group-hover:scale-110 group-hover:rotate-3 group-hover:drop-shadow-2xl flex-shrink-0',
+  md: 'relative w-20 h-20 sm:w-28 sm:h-28 lg:w-32 lg:h-32 transition-all duration-500 group-hover:scale-110 group-hover:rotate-3 group-hover:drop-shadow-2xl flex-shrink-0',
+  lg: 'relative w-32 h-32 sm:w-40 sm:h-40 lg:w-48 lg:h-48 transition-all duration-500 group-hover:scale-110 group-hover:rotate-3 group-hover:drop-shadow-2xl flex-shrink-0',
+} as const
+
+// Type guard function to ensure size is always valid - defined outside component for consistency
+function isValidSize(size: unknown): size is 'sm' | 'md' | 'lg' {
+  return size === 'sm' || size === 'md' || size === 'lg'
+}
+
+// Helper function to normalize size - deterministic and independent of component state
+function normalizeSize(size: unknown): 'sm' | 'md' | 'lg' {
+  return isValidSize(size) ? size : 'md'
+}
+
 export function Logo({ showText = false, size = 'md', href = '/', className = '' }: LogoProps) {
+  // CRITICAL: Compute all className-related values BEFORE any hooks
+  // This ensures server and client render identical classNames during hydration
+  // Step 1 & 2: Deterministic size normalization and className lookup
+  const normalizedSize = normalizeSize(size)
+  
+  // Step 2: Direct property access with explicit type safety and fallback
+  // Use 'md' as fallback if lookup fails (should never happen, but defensive)
+  const baseClassName = containerClassNames[normalizedSize] ?? containerClassNames.md
+  
+  // Step 4: Defensive check - ensure flex-shrink-0 is always present
+  // This is a safety measure to guarantee consistency
+  const logoContainerClassName = baseClassName.includes('flex-shrink-0')
+    ? baseClassName
+    : `${baseClassName} flex-shrink-0`
+
+  // Now we can safely use hooks for client-side state
   const { language, mounted: contextMounted } = useLanguage()
   const [isMounted, setIsMounted] = useState(false)
 
   useEffect(() => {
     setIsMounted(true)
   }, [])
-
-  // Size classes - defined as constants to ensure consistency
-  const sizeClasses: Record<'sm' | 'md' | 'lg', string> = {
-    sm: 'w-16 h-16 sm:w-20 sm:h-20',
-    md: 'w-20 h-20 sm:w-28 sm:h-28 lg:w-32 lg:h-32',
-    lg: 'w-32 h-32 sm:w-40 sm:h-40 lg:w-48 lg:h-48',
-  }
-
-  // Pre-computed container classNames for each size to ensure server/client consistency
-  const containerClassNames: Record<'sm' | 'md' | 'lg', string> = {
-    sm: 'relative w-16 h-16 sm:w-20 sm:h-20 transition-all duration-500 group-hover:scale-110 group-hover:rotate-3 group-hover:drop-shadow-2xl flex-shrink-0',
-    md: 'relative w-20 h-20 sm:w-28 sm:h-28 lg:w-32 lg:h-32 transition-all duration-500 group-hover:scale-110 group-hover:rotate-3 group-hover:drop-shadow-2xl flex-shrink-0',
-    lg: 'relative w-32 h-32 sm:w-40 sm:h-40 lg:w-48 lg:h-48 transition-all duration-500 group-hover:scale-110 group-hover:rotate-3 group-hover:drop-shadow-2xl flex-shrink-0',
-  }
 
   // Ensure className is identical on server and initial client render
   // Always use static className during initial render to prevent hydration mismatch
@@ -50,7 +70,7 @@ export function Logo({ showText = false, size = 'md', href = '/', className = ''
     md: 'text-2xl sm:text-3xl lg:text-4xl',
     lg: 'text-4xl sm:text-5xl lg:text-6xl xl:text-7xl',
   }
-  const sizeClass = textSizeMap[size]
+  const sizeClass = textSizeMap[normalizedSize]
   // Static base classes - computed once, never changes
   // This ensures identical className on server and initial client render
   const textClassName = `font-bold text-red-600 transition-all duration-300 group-hover:scale-105 ${sizeClass}`
@@ -58,10 +78,6 @@ export function Logo({ showText = false, size = 'md', href = '/', className = ''
   const displayText = useMemo(() => {
     return isTelugu ? 'సమాచార యోగి' : 'Samachara Yogi'
   }, [isTelugu])
-
-  // Static className for logo container - use pre-computed constant to ensure server/client match
-  // This eliminates any possibility of className computation differences
-  const logoContainerClassName = containerClassNames[size] || containerClassNames.md
 
   return (
     <Link 
@@ -77,10 +93,10 @@ export function Logo({ showText = false, size = 'md', href = '/', className = ''
           alt="Samachara Yogi Logo"
           fill
           className="object-contain transition-all duration-500 group-hover:brightness-110"
-          priority={size === 'lg' || size === 'md'}
-          sizes={size === 'lg' 
+          priority={normalizedSize === 'lg' || normalizedSize === 'md'}
+          sizes={normalizedSize === 'lg' 
             ? "(max-width: 640px) 128px, (max-width: 768px) 160px, (max-width: 1024px) 192px, 256px"
-            : size === 'md'
+            : normalizedSize === 'md'
             ? "(max-width: 640px) 80px, (max-width: 768px) 112px, (max-width: 1024px) 128px, 160px"
             : "(max-width: 640px) 64px, (max-width: 768px) 80px, 96px"
           }

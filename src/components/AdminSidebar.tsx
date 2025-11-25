@@ -19,6 +19,9 @@ import {
   Cookie,
   Menu,
   X,
+  Home,
+  Search,
+  ExternalLink,
 } from 'lucide-react'
 
 export function AdminSidebar() {
@@ -38,13 +41,21 @@ export function AdminSidebar() {
     { href: '/admin/cookies', labelKey: 'admin.cookiePreferences' as const, icon: Cookie },
   ]
 
+  // Public navigation links for testing the app
+  const publicNavItems = [
+    { href: '/', label: language === LanguageType.TELUGU ? 'హోమ్' : 'Home', icon: Home },
+    { href: '/epaper', label: language === LanguageType.TELUGU ? 'ఈ-పేపర్' : 'E-paper', icon: Newspaper },
+    { href: '/magazine', label: language === LanguageType.TELUGU ? 'మాగజైన్' : 'Magazine', icon: BookOpen },
+    { href: '/search', label: language === LanguageType.TELUGU ? 'శోధించు' : 'Search', icon: Search },
+  ]
+
   return (
     <>
-      {/* Mobile Menu Button */}
+      {/* Mobile Menu Button - Positioned below header, higher z-index */}
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="sm:hidden fixed top-4 left-4 z-50 p-2 bg-white rounded-lg shadow-lg border border-gray-200 touch-manipulation min-h-[44px] min-w-[44px] flex items-center justify-center"
-        aria-label="Toggle menu"
+        className="sm:hidden fixed top-20 left-4 z-[60] p-2 bg-white rounded-lg shadow-lg border border-gray-200 touch-manipulation min-h-[44px] min-w-[44px] flex items-center justify-center"
+        aria-label="Toggle admin menu"
       >
         {isOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
       </button>
@@ -52,14 +63,14 @@ export function AdminSidebar() {
       {/* Overlay for mobile */}
       {isOpen && (
         <div
-          className="sm:hidden fixed inset-0 bg-black bg-opacity-50 z-40"
+          className="sm:hidden fixed inset-0 bg-black bg-opacity-50 z-[55]"
           onClick={() => setIsOpen(false)}
         />
       )}
 
       {/* Sidebar */}
       <aside
-        className={`fixed left-0 top-0 h-full w-64 bg-white border-r border-gray-200 shadow-lg z-40 transform transition-transform duration-300 ease-in-out ${
+        className={`fixed left-0 top-0 h-full w-64 bg-white border-r border-gray-200 shadow-lg z-[55] transform transition-transform duration-300 ease-in-out ${
           isOpen ? 'translate-x-0' : '-translate-x-full'
         } sm:translate-x-0`}
       >
@@ -81,6 +92,7 @@ export function AdminSidebar() {
           </div>
         </div>
         <nav className="p-2 sm:p-3 md:p-4 space-y-1 sm:space-y-2 overflow-y-auto max-h-[calc(100vh-120px)] sm:max-h-[calc(100vh-140px)]">
+          {/* Admin Menu Items */}
           {menuItems.map(item => {
             const Icon = item.icon
             const isActive = pathname === item.href || (item.href !== '/admin' && pathname.startsWith(item.href))
@@ -100,6 +112,40 @@ export function AdminSidebar() {
               </Link>
             )
           })}
+          
+          {/* Divider */}
+          <div className="pt-2 mt-2 border-t border-gray-200">
+            <div className="px-3 sm:px-4 py-2">
+              <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                {language === LanguageType.TELUGU ? 'సైట్‌ను చూడండి' : 'View Site'}
+              </p>
+            </div>
+            
+            {/* Public Navigation Links */}
+            {publicNavItems.map(item => {
+              const Icon = item.icon
+              const isActive = pathname === item.href
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={() => setIsOpen(false)}
+                  target={item.href.startsWith('/') ? undefined : '_blank'}
+                  className={`flex items-center gap-3 px-3 sm:px-4 py-2.5 sm:py-3 rounded-lg transition-colors touch-manipulation min-h-[44px] ${
+                    isActive
+                      ? 'bg-blue-50 text-blue-700 border border-blue-200'
+                      : 'text-gray-600 hover:bg-gray-50'
+                  }`}
+                >
+                  <Icon className="w-5 h-5 flex-shrink-0" />
+                  <span className="text-sm sm:text-base">{item.label}</span>
+                  {!item.href.startsWith('/') && (
+                    <ExternalLink className="w-4 h-4 ml-auto flex-shrink-0 opacity-50" />
+                  )}
+                </Link>
+              )
+            })}
+          </div>
         </nav>
       </aside>
     </>

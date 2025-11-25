@@ -7,6 +7,12 @@ import type { NextRequest } from 'next/server'
 export function middleware(request: NextRequest) {
   // Handle language detection
   const pathname = request.nextUrl.pathname
+  
+  // Early return for Next.js internal paths to prevent interference with static assets
+  if (pathname.startsWith('/_next/')) {
+    return NextResponse.next()
+  }
+  
   const lang = request.cookies.get('lang')?.value || 'ENGLISH'
   
   // Create response
@@ -29,10 +35,10 @@ export function middleware(request: NextRequest) {
   const csp = [
     "default-src 'self'",
     "script-src 'self' 'unsafe-eval' 'unsafe-inline' blob: https://www.googletagmanager.com https://*.google-analytics.com", // Allow blob: for dynamic scripts and Google Analytics
-    "style-src 'self' 'unsafe-inline'",
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com", // Allow Google Fonts stylesheets
     "img-src 'self' data: https: blob: http://localhost:*", // Allow images from any HTTPS source, blob URLs, and localhost for dev
-    "font-src 'self' data:",
-    "connect-src 'self' https://*.supabase.co https://*.supabase.in https://www.google-analytics.com https://*.google-analytics.com https://*.googletagmanager.com http://localhost:*", // Allow Supabase API connections and Google Analytics
+    "font-src 'self' data: https://fonts.gstatic.com", // Allow Google Fonts
+    "connect-src 'self' https://*.supabase.co https://*.supabase.in https://www.google-analytics.com https://*.google-analytics.com https://*.googletagmanager.com https://fonts.googleapis.com https://fonts.gstatic.com http://localhost:*", // Allow Supabase API connections, Google Analytics, and Google Fonts
     "frame-src 'self' https://*.supabase.co https://*.supabase.in blob: data: http://localhost:*", // Allow Supabase iframes and blob PDFs
     "object-src 'self' https://*.supabase.co https://*.supabase.in blob: data:", // Allow object tags for PDFs from Supabase
     "base-uri 'self'", // Restrict base tag URLs
@@ -55,8 +61,10 @@ export const config = {
     /*
      * Match all request paths including API routes for security headers
      * Exclude only static files and Next.js internals
+     * CRITICAL: Exclude ALL _next paths to prevent middleware from interfering with static assets
+     * The early return in the middleware function is a backup, but the matcher should exclude these first
      */
-    '/((?!_next/static|_next/image|favicon.ico).*)',
+    '/((?!_next|favicon.ico|.*\\.(?:ico|png|jpg|jpeg|svg|gif|webp|woff|woff2|ttf|eot)).*)',
   ],
 }
 

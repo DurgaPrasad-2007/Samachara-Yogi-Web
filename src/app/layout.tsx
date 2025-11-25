@@ -13,7 +13,7 @@ import { generateOrganizationSchema, generateWebSiteSchema } from "@/lib/seo";
 // Dynamically import CursorFollower with no SSR (client-only)
 // Use default import pattern to avoid webpack errors
 const CursorFollower = dynamic(
-  () => import("@/components/CursorFollower"),
+  () => import("@/components/CursorFollower").then((mod) => ({ default: mod.default })),
   { 
     ssr: false,
     loading: () => null

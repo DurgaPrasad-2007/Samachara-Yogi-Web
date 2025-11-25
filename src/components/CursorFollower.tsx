@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useRef, useCallback } from 'react'
 
-export function CursorFollower() {
+function CursorFollower() {
   const [isVisible, setIsVisible] = useState(false)
   const [isHovering, setIsHovering] = useState(false)
   const cursorRef = useRef<HTMLDivElement>(null)
@@ -156,4 +156,6 @@ export function CursorFollower() {
     />
   )
 }
+
+export default CursorFollower
 

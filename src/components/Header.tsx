@@ -71,7 +71,7 @@ export function Header() {
     { href: '/epaper', label: language === LanguageType.TELUGU ? 'ఈ-పేపర్' : 'E-paper', icon: Newspaper },
     { href: '/magazine', label: language === LanguageType.TELUGU ? 'మాగజైన్' : 'Magazine', icon: BookOpen },
     { href: '/search', label: language === LanguageType.TELUGU ? 'శోధించు' : 'Search', icon: Search },
-    { href: '/intro', label: language === LanguageType.TELUGU ? 'పరిచయం' : 'About', icon: Info },
+    { href: '/about', label: language === LanguageType.TELUGU ? 'మా గురించి' : 'About', icon: Info },
   ]
 
   // On admin routes, show minimal header (only on mobile, hidden on desktop)
@@ -210,83 +210,85 @@ export function Header() {
         </div>
 
         {/* Mobile Navigation */}
-        {isMobileMenuOpen && (
-          <div className="md:hidden py-4 animate-slide-down" style={{ borderTop: '1px solid var(--warm-200)' }}>
-            <nav className="flex flex-col space-y-1">
-              {navItems.map((item, index) => {
-                const Icon = item.icon
-                const isActive = pathname === item.href
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    prefetch={true}
-                    onClick={() => setIsMobileMenuOpen(false)}
-                    className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-all duration-300 touch-manipulation min-h-[48px] font-sans font-medium ${
-                      isActive
-                        ? 'text-brand-red'
-                        : ''
-                    }`}
-                    style={{ 
-                      background: isActive ? 'rgba(196, 30, 58, 0.08)' : 'transparent',
-                      color: isActive ? 'var(--accent-red)' : 'var(--warm-700)'
-                    }}
-                  >
-                    <Icon className={`w-5 h-5 transition-transform duration-300 ${isActive ? 'scale-110' : ''}`} />
-                    <span>{item.label}</span>
-                  </Link>
-                )
-              })}
-              <div className="pt-3 mt-2" style={{ borderTop: '1px solid var(--warm-200)' }}>
-                {isAuthenticated ? (
-                  <div className="space-y-2">
-                    {isAdmin && (
-                      <Link
-                        href="/admin"
-                        onClick={() => setIsMobileMenuOpen(false)}
-                        className="flex items-center gap-3 px-4 py-3 rounded-lg text-white transition-colors touch-manipulation min-h-[48px] font-sans font-medium"
-                        style={{ background: 'var(--accent-blue)' }}
-                      >
-                        <Shield className="w-5 h-5" />
-                        <span>{language === LanguageType.TELUGU ? 'అడ్మిన్' : 'Admin'}</span>
-                      </Link>
-                    )}
+        <div 
+          className={`md:hidden py-4 transition-all duration-300 ${isMobileMenuOpen ? 'animate-slide-down' : 'hidden'}`} 
+          style={{ borderTop: '1px solid var(--warm-200)' }}
+          suppressHydrationWarning
+        >
+          <nav className="flex flex-col space-y-1">
+            {navItems.map((item, index) => {
+              const Icon = item.icon
+              const isActive = pathname === item.href
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  prefetch={true}
+                  onClick={() => setIsMobileMenuOpen(false)}
+                  className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-all duration-300 touch-manipulation min-h-[48px] font-sans font-medium ${
+                    isActive
+                      ? 'text-brand-red'
+                      : ''
+                  }`}
+                  style={{ 
+                    background: isActive ? 'rgba(196, 30, 58, 0.08)' : 'transparent',
+                    color: isActive ? 'var(--accent-red)' : 'var(--warm-700)'
+                  }}
+                >
+                  <Icon className={`w-5 h-5 transition-transform duration-300 ${isActive ? 'scale-110' : ''}`} />
+                  <span>{item.label}</span>
+                </Link>
+              )
+            })}
+            <div className="pt-3 mt-2" style={{ borderTop: '1px solid var(--warm-200)' }}>
+              {isAuthenticated ? (
+                <div className="space-y-2">
+                  {isAdmin && (
                     <Link
-                      href="/dashboard"
+                      href="/admin"
                       onClick={() => setIsMobileMenuOpen(false)}
-                      className="flex items-center gap-3 px-4 py-3 rounded-lg transition-colors touch-manipulation min-h-[48px] font-sans font-medium"
-                      style={{ border: '1px solid var(--warm-300)', color: 'var(--warm-700)' }}
+                      className="flex items-center gap-3 px-4 py-3 rounded-lg text-white transition-colors touch-manipulation min-h-[48px] font-sans font-medium"
+                      style={{ background: 'var(--accent-blue)' }}
                     >
-                      <User className="w-5 h-5" />
-                      <span>{language === LanguageType.TELUGU ? 'డాష్‌బోర్డ్' : 'Dashboard'}</span>
+                      <Shield className="w-5 h-5" />
+                      <span>{language === LanguageType.TELUGU ? 'అడ్మిన్' : 'Admin'}</span>
                     </Link>
-                    <button
-                      onClick={async () => {
-                        await fetch('/api/auth/logout', { method: 'POST' })
-                        window.location.href = '/'
-                      }}
-                      className="w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-colors touch-manipulation min-h-[48px] text-left font-sans font-medium"
-                      style={{ border: '1px solid var(--warm-300)', color: 'var(--warm-700)' }}
-                    >
-                      <LogOut className="w-5 h-5" />
-                      <span>{language === LanguageType.TELUGU ? 'లాగ్ అవుట్' : 'Logout'}</span>
-                    </button>
-                  </div>
-                ) : (
+                  )}
                   <Link
-                    href="/login"
+                    href="/dashboard"
                     onClick={() => setIsMobileMenuOpen(false)}
-                    className="flex items-center gap-3 px-4 py-3 rounded-lg text-white transition-colors touch-manipulation min-h-[48px] font-sans font-medium"
-                    style={{ background: 'linear-gradient(135deg, var(--accent-red) 0%, var(--accent-red-hover) 100%)' }}
+                    className="flex items-center gap-3 px-4 py-3 rounded-lg transition-colors touch-manipulation min-h-[48px] font-sans font-medium"
+                    style={{ border: '1px solid var(--warm-300)', color: 'var(--warm-700)' }}
                   >
-                    <LogIn className="w-5 h-5" />
-                    <span>{language === LanguageType.TELUGU ? 'లాగిన్' : 'Login'}</span>
+                    <User className="w-5 h-5" />
+                    <span>{language === LanguageType.TELUGU ? 'డాష్‌బోర్డ్' : 'Dashboard'}</span>
                   </Link>
-                )}
-              </div>
-            </nav>
-          </div>
-        )}
+                  <button
+                    onClick={async () => {
+                      await fetch('/api/auth/logout', { method: 'POST' })
+                      window.location.href = '/'
+                    }}
+                    className="w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-colors touch-manipulation min-h-[48px] text-left font-sans font-medium"
+                    style={{ border: '1px solid var(--warm-300)', color: 'var(--warm-700)' }}
+                  >
+                    <LogOut className="w-5 h-5" />
+                    <span>{language === LanguageType.TELUGU ? 'లాగ్ అవుట్' : 'Logout'}</span>
+                  </button>
+                </div>
+              ) : (
+                <Link
+                  href="/login"
+                  onClick={() => setIsMobileMenuOpen(false)}
+                  className="flex items-center gap-3 px-4 py-3 rounded-lg text-white transition-colors touch-manipulation min-h-[48px] font-sans font-medium"
+                  style={{ background: 'linear-gradient(135deg, var(--accent-red) 0%, var(--accent-red-hover) 100%)' }}
+                >
+                  <LogIn className="w-5 h-5" />
+                  <span>{language === LanguageType.TELUGU ? 'లాగిన్' : 'Login'}</span>
+                </Link>
+              )}
+            </div>
+          </nav>
+        </div>
       </div>
     </header>
   )

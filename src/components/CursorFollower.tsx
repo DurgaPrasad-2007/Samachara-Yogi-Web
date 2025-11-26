@@ -35,9 +35,17 @@ function CursorFollower() {
       return
     }
 
+    // Ensure DOM is ready before proceeding
+    if (typeof window === 'undefined' || typeof document === 'undefined') {
+      return
+    }
+
     setIsVisible(true)
 
     const handleMouseMove = (e: MouseEvent) => {
+      if (!e || typeof e.clientX !== 'number' || typeof e.clientY !== 'number') {
+        return
+      }
       targetRef.current = { x: e.clientX, y: e.clientY }
       // Restart animation if it stopped
       if (!rafRef.current) {
@@ -47,16 +55,21 @@ function CursorFollower() {
     }
 
     const handleMouseEnter = (e: MouseEvent) => {
-      const target = e.target as HTMLElement
-      // Check if hovering over interactive elements
-      if (
-        target.tagName === 'A' ||
-        target.tagName === 'BUTTON' ||
-        target.closest('a') ||
-        target.closest('button') ||
-        target.closest('[role="button"]')
-      ) {
-        setIsHovering(true)
+      if (!e || !e.target) return
+      try {
+        const target = e.target as HTMLElement
+        // Check if hovering over interactive elements
+        if (
+          target.tagName === 'A' ||
+          target.tagName === 'BUTTON' ||
+          target.closest('a') ||
+          target.closest('button') ||
+          target.closest('[role="button"]')
+        ) {
+          setIsHovering(true)
+        }
+      } catch (error) {
+        // Silently handle any DOM access errors
       }
     }
 
@@ -75,69 +88,105 @@ function CursorFollower() {
         return
       }
 
-      // Throttle to target FPS to reduce CPU usage
-      const elapsed = currentTime - lastFrameTimeRef.current
-      if (elapsed < frameInterval) {
-        rafRef.current = requestAnimationFrame(animate)
+      // Check if cursor element is still in DOM
+      if (!cursor.parentNode) {
+        rafRef.current = null
         return
       }
-      lastFrameTimeRef.current = currentTime - (elapsed % frameInterval)
 
-      // Lerp towards target position
-      const ease = 0.15
-      const dx = targetRef.current.x - positionRef.current.x
-      const dy = targetRef.current.y - positionRef.current.y
-      
-      // Only update if movement is significant (performance optimization)
-      if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5) {
-        positionRef.current.x += dx * ease
-        positionRef.current.y += dy * ease
-        // Use transform3d for GPU acceleration
-        cursor.style.transform = `translate3d(${positionRef.current.x}px, ${positionRef.current.y}px, 0)`
-        rafRef.current = requestAnimationFrame(animate)
-      } else {
-        // Stop animation when close enough to save resources
-        positionRef.current.x = targetRef.current.x
-        positionRef.current.y = targetRef.current.y
-        cursor.style.transform = `translate3d(${positionRef.current.x}px, ${positionRef.current.y}px, 0)`
-        rafRef.current = null // Stop animation loop
+      try {
+        // Throttle to target FPS to reduce CPU usage
+        const elapsed = currentTime - lastFrameTimeRef.current
+        if (elapsed < frameInterval) {
+          rafRef.current = requestAnimationFrame(animate)
+          return
+        }
+        lastFrameTimeRef.current = currentTime - (elapsed % frameInterval)
+
+        // Lerp towards target position
+        const ease = 0.15
+        const dx = targetRef.current.x - positionRef.current.x
+        const dy = targetRef.current.y - positionRef.current.y
+        
+        // Only update if movement is significant (performance optimization)
+        if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5) {
+          positionRef.current.x += dx * ease
+          positionRef.current.y += dy * ease
+          // Use transform3d for GPU acceleration
+          cursor.style.transform = `translate3d(${positionRef.current.x}px, ${positionRef.current.y}px, 0)`
+          rafRef.current = requestAnimationFrame(animate)
+        } else {
+          // Stop animation when close enough to save resources
+          positionRef.current.x = targetRef.current.x
+          positionRef.current.y = targetRef.current.y
+          cursor.style.transform = `translate3d(${positionRef.current.x}px, ${positionRef.current.y}px, 0)`
+          rafRef.current = null // Stop animation loop
+        }
+      } catch (error) {
+        // Silently handle any errors during animation
+        rafRef.current = null
       }
     }
 
-    // Start animation loop
-    rafRef.current = requestAnimationFrame(animate)
+    // Start animation loop only if DOM is ready
+    try {
+      rafRef.current = requestAnimationFrame(animate)
 
-    // Add event listeners
-    document.addEventListener('mousemove', handleMouseMove, { passive: true })
-    document.addEventListener('mouseover', handleMouseEnter, { passive: true })
-    document.addEventListener('mouseout', handleMouseLeave, { passive: true })
-
-    // Handle resize and media query changes
-    const handleResize = () => {
-      if (!shouldShow()) {
-        setIsVisible(false)
-      } else {
-        setIsVisible(true)
+      // Add event listeners with error handling
+      if (document) {
+        document.addEventListener('mousemove', handleMouseMove, { passive: true })
+        document.addEventListener('mouseover', handleMouseEnter, { passive: true })
+        document.addEventListener('mouseout', handleMouseLeave, { passive: true })
       }
-    }
 
-    window.addEventListener('resize', handleResize, { passive: true })
-
-    // Listen for reduced motion preference changes
-    const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
-    const handleMotionChange = () => handleResize()
-    motionQuery.addEventListener('change', handleMotionChange)
-
-    return () => {
-      document.removeEventListener('mousemove', handleMouseMove)
-      document.removeEventListener('mouseover', handleMouseEnter)
-      document.removeEventListener('mouseout', handleMouseLeave)
-      window.removeEventListener('resize', handleResize)
-      motionQuery.removeEventListener('change', handleMotionChange)
-      
-      if (rafRef.current) {
-        cancelAnimationFrame(rafRef.current)
+      // Handle resize and media query changes
+      const handleResize = () => {
+        if (!shouldShow()) {
+          setIsVisible(false)
+        } else {
+          setIsVisible(true)
+        }
       }
+
+      let motionQuery: MediaQueryList | null = null
+      let handleMotionChange: (() => void) | null = null
+
+      if (window) {
+        window.addEventListener('resize', handleResize, { passive: true })
+
+        // Listen for reduced motion preference changes
+        motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
+        if (motionQuery) {
+          handleMotionChange = () => handleResize()
+          motionQuery.addEventListener('change', handleMotionChange)
+        }
+      }
+
+      return () => {
+        try {
+          if (document) {
+            document.removeEventListener('mousemove', handleMouseMove)
+            document.removeEventListener('mouseover', handleMouseEnter)
+            document.removeEventListener('mouseout', handleMouseLeave)
+          }
+          if (window) {
+            window.removeEventListener('resize', handleResize)
+            if (motionQuery && handleMotionChange) {
+              motionQuery.removeEventListener('change', handleMotionChange)
+            }
+          }
+          
+          if (rafRef.current) {
+            cancelAnimationFrame(rafRef.current)
+            rafRef.current = null
+          }
+        } catch (error) {
+          // Silently handle cleanup errors
+        }
+      }
+    } catch (error) {
+      // If initialization fails, return no-op cleanup
+      return () => {}
     }
   }, [shouldShow])
 

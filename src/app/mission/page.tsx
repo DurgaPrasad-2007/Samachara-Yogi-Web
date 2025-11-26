@@ -58,7 +58,7 @@ export default async function MissionPage() {
       <Breadcrumbs
         items={[
           { label: lang === LanguageType.TELUGU ? 'హోమ్' : 'Home', href: '/' },
-          { label: lang === LanguageType.TELUGU ? 'పరిచయం' : 'Introduction', href: '/intro' },
+          { label: lang === LanguageType.TELUGU ? 'మా గురించి' : 'About', href: '/about' },
           { label: t.title, href: '/mission' },
         ]}
       />
@@ -137,12 +137,12 @@ export default async function MissionPage() {
       {/* Back Link */}
       <ScrollReveal animation="fadeIn" className="text-center">
         <Link
-          href="/intro"
+          href="/about"
           className="inline-flex items-center gap-2 px-6 py-3 rounded-xl font-sans font-medium transition-all duration-300 hover:scale-105 hover:shadow-lg touch-manipulation min-h-[48px]"
           style={{ border: '1px solid var(--warm-300)', color: 'var(--warm-700)' }}
         >
           <ArrowLeft className="w-4 h-4" />
-          <span>{t.backToIntro}</span>
+          <span>{lang === LanguageType.TELUGU ? 'మా గురించి కు తిరిగి' : 'Back to About'}</span>
         </Link>
       </ScrollReveal>
     </div>

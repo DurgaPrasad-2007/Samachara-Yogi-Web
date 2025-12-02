@@ -500,6 +500,15 @@ img, video, iframe {
   }
 }
 
+@keyframes scroll {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-33.333%);
+  }
+}
+
 /* Advanced Animation Classes */
 .animate-float {
   animation: float 3s ease-in-out infinite;
@@ -525,6 +534,11 @@ img, video, iframe {
 .animate-bounce-in-gradient {
   animation: bounce-in 0.8s ease-out forwards, gradient-shift 3s ease infinite 0.8s;
   background-size: 200% 200%;
+}
+
+.animate-scroll {
+  animation: scroll 30s linear infinite;
+  will-change: transform;
 }
 
 /* Scroll Reveal Animation */

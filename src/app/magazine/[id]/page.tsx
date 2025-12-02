@@ -8,6 +8,7 @@ import { Metadata } from 'next'
 import { getImageWithFallback } from '@/lib/image-utils'
 import { Breadcrumbs } from '@/components/Breadcrumbs'
 import { SocialShare } from '@/components/SocialShare'
+import { TextAd } from '@/components/TextAd'
 
 async function getMagazine(id: string) {
   return await withPrismaRetry(() =>
@@ -224,6 +225,11 @@ export default async function MagazinePage({ params }: { params: Promise<{ id: s
               />
             </div>
           </div>
+        </div>
+        
+        {/* Text Ad */}
+        <div className="mb-6">
+          <TextAd />
         </div>
         
         <MagazineViewer 

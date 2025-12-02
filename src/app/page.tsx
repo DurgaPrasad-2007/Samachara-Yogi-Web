@@ -9,6 +9,7 @@ import { getImageWithFallback } from '@/lib/image-utils'
 import { prisma } from '@/lib/prisma'
 import { SafeImage } from '@/components/SafeImage'
 import { logger } from '@/lib/logger'
+import { TextAd } from '@/components/TextAd'
 
 function toPrismaLanguage(lang: LanguageType): PrismaLanguage {
   return lang === LanguageType.TELUGU ? PrismaLanguage.TELUGU : PrismaLanguage.ENGLISH
@@ -235,6 +236,11 @@ export default async function HomePage() {
           </div>
         </section>
 
+      {/* Text Ad - Top */}
+      <div className="animate-slide-up" style={{ animationDelay: '100ms' }}>
+        <TextAd />
+      </div>
+
       {/* Today's E-paper & Monthly Magazine Cards */}
       <section className="grid md:grid-cols-2 gap-6 lg:gap-8">
         {/* Today's E-paper Card */}
@@ -376,6 +382,11 @@ export default async function HomePage() {
         </div>
       </section>
 
+      {/* Text Ad - Middle */}
+      <div className="animate-slide-up" style={{ animationDelay: '350ms' }}>
+        <TextAd />
+      </div>
+
       {/* Search Section */}
       <section className="card-warm p-6 sm:p-8 lg:p-10 animate-slide-up" style={{ animationDelay: '400ms' }}>
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-6">
@@ -442,6 +453,11 @@ export default async function HomePage() {
           </div>
         </section>
       )}
+
+        {/* Text Ad - Bottom */}
+        <div className="animate-slide-up" style={{ animationDelay: '600ms' }}>
+          <TextAd />
+        </div>
 
         {/* Popular Sections */}
         <section className="card-warm p-5 sm:p-6">

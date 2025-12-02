@@ -7,6 +7,7 @@ import { Metadata } from 'next'
 import { getImageWithFallback } from '@/lib/image-utils'
 import { Breadcrumbs } from '@/components/Breadcrumbs'
 import { SocialShare } from '@/components/SocialShare'
+import { TextAd } from '@/components/TextAd'
 
 // Force dynamic rendering for fresh data
 export const dynamic = 'force-dynamic'
@@ -195,6 +196,11 @@ export default async function EpaperPage({ params }: { params: Promise<{ id: str
               />
             </div>
           </div>
+        </div>
+        
+        {/* Text Ad */}
+        <div className="mb-6">
+          <TextAd />
         </div>
         
         <EpaperViewer issue={issue} pages={issue.pages} />

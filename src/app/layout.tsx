@@ -9,6 +9,9 @@ import { LanguageProvider } from "@/contexts/LanguageContext";
 import { CookieConsent } from "@/components/CookieConsent";
 import CursorFollower from "@/components/CursorFollower";
 import { generateOrganizationSchema, generateWebSiteSchema } from "@/lib/seo";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { ScrollingBanner } from "@/components/ScrollingBanner";
+import { PopupAd } from "@/components/PopupAd";
 
 const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.samacharayogi.in'
 
@@ -183,25 +186,100 @@ export default function RootLayout({
         {process.env.INDEXNOW_KEY && (
           <link rel="indexnow" href={`${siteUrl}/api/indexnow/key.txt`} />
         )}
+        
+        {/* Global error handler for webpack chunk loading errors (Opera/Edge fix) */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `
+              (function() {
+                if (typeof window === 'undefined') return;
+                
+                const isDevelopment = ${process.env.NODE_ENV === 'development' ? 'true' : 'false'};
+                
+                // Handle webpack chunk loading errors
+                window.addEventListener('error', function(e) {
+                  if (e.message && (
+                    e.message.includes('Cannot read properties of undefined') ||
+                    e.message.includes("reading 'call'") ||
+                    e.message.includes('ChunkLoadError') ||
+                    e.message.includes('Loading chunk') ||
+                    e.message.includes('Failed to fetch dynamically imported module')
+                  )) {
+                    if (isDevelopment) {
+                      console.warn('Webpack chunk loading error detected in development:', e.message);
+                      // In development, try to reload the page after a delay
+                      setTimeout(() => {
+                        if (window.location && !window.location.href.includes('_error')) {
+                          console.log('Attempting to recover from module loading error...');
+                          window.location.reload();
+                        }
+                      }, 1000);
+                    } else {
+                      console.warn('Webpack chunk loading error detected, attempting recovery...');
+                    }
+                    return false;
+                  }
+                }, true);
+                
+                // Handle unhandled promise rejections from chunk loading
+                window.addEventListener('unhandledrejection', function(e) {
+                  if (e.reason && (
+                    e.reason.message?.includes('Cannot read properties of undefined') ||
+                    e.reason.message?.includes("reading 'call'") ||
+                    e.reason.message?.includes('ChunkLoadError') ||
+                    e.reason.message?.includes('Loading chunk') ||
+                    e.reason.message?.includes('Failed to fetch dynamically imported module')
+                  )) {
+                    if (isDevelopment) {
+                      console.warn('Webpack chunk loading promise rejection in development:', e.reason.message);
+                    } else {
+                      console.warn('Webpack chunk loading promise rejection detected');
+                    }
+                    e.preventDefault(); // Prevent default error logging
+                    // Let ErrorBoundary handle it
+                  }
+                });
+                
+                // Development-specific: Handle HMR (Hot Module Reload) errors
+                if (isDevelopment && typeof window !== 'undefined' && window.__NEXT_DATA__) {
+                  // Monitor for HMR connection issues
+                  const originalConsoleError = console.error;
+                  console.error = function(...args) {
+                    const message = args.join(' ');
+                    if (message.includes('Cannot read properties of undefined') && 
+                        message.includes("reading 'call'")) {
+                      console.warn('HMR module loading error detected, page may need refresh');
+                    }
+                    originalConsoleError.apply(console, args);
+                  };
+                }
+              })();
+            `,
+          }}
+        />
       </head>
       <body className="min-h-screen flex flex-col" style={{ background: 'var(--background)' }}>
-        <ThemeProvider>
-          <LanguageProvider>
-            <>
-              <Header />
-              <main className="flex-1 w-full">
-                <div className="editorial-container section-padding">
-                  {children}
-                </div>
-              </main>
-              <Footer />
-              <ScrollToTop />
-              <CursorFollower />
-              <Toaster position="top-right" />
-              <CookieConsent />
-            </>
-          </LanguageProvider>
-        </ThemeProvider>
+        <ErrorBoundary>
+          <ThemeProvider>
+            <LanguageProvider>
+              <>
+                <Header />
+                <ScrollingBanner />
+                <main className="flex-1 w-full">
+                  <div className="editorial-container section-padding">
+                    {children}
+                  </div>
+                </main>
+                <Footer />
+                <ScrollToTop />
+                <CursorFollower />
+                <Toaster position="top-right" />
+                <CookieConsent />
+                <PopupAd />
+              </>
+            </LanguageProvider>
+          </ThemeProvider>
+        </ErrorBoundary>
       </body>
     </html>
   );

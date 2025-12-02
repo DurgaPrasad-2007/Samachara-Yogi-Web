@@ -20,11 +20,40 @@ export class ErrorBoundary extends Component<Props, State> {
   }
 
   static getDerivedStateFromError(error: Error): State {
-    return { hasError: true, error }
+    // Check if this is a webpack module loading error
+    const isModuleError = error.message?.includes('Cannot read properties of undefined') || 
+                          error.message?.includes("reading 'call'") ||
+                          error.name === 'ChunkLoadError'
+    
+    return { 
+      hasError: true, 
+      error: isModuleError 
+        ? new Error('Module loading error. Please refresh the page.')
+        : error 
+    }
   }
 
   componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
     console.error('ErrorBoundary caught an error:', error, errorInfo)
+    
+    // Handle webpack module loading errors (common in Opera/Edge)
+    if (error.message?.includes('Cannot read properties of undefined') || 
+        error.message?.includes("reading 'call'") ||
+        error.name === 'ChunkLoadError' ||
+        error.name === 'TypeError') {
+      console.error('Webpack module loading error detected. Attempting recovery...')
+      
+      // Try to reload the page after a short delay if it's a module loading error
+      if (typeof window !== 'undefined' && !window.location.href.includes('_error')) {
+        setTimeout(() => {
+          // Only reload if we're still in an error state
+          if (this.state.hasError) {
+            console.log('Reloading page to recover from module loading error...')
+            window.location.reload()
+          }
+        }, 2000)
+      }
+    }
   }
 
   handleReset = () => {

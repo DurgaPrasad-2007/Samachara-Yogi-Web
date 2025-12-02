@@ -4,7 +4,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { useLanguage } from '@/contexts/LanguageContext'
 import { Language as LanguageType } from '@/types/language'
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, useRef } from 'react'
 
 interface LogoProps {
   showText?: boolean
@@ -15,10 +15,17 @@ interface LogoProps {
 
 // Pre-computed container classNames for each size - defined outside component to prevent recreation
 // All entries MUST include flex-shrink-0 to prevent hydration mismatches
+// Using explicit string concatenation to ensure flex-shrink-0 cannot be stripped by browsers
+const baseClasses = {
+  sm: 'relative w-16 h-16 sm:w-20 sm:h-20 transition-all duration-500 group-hover:scale-110 group-hover:rotate-3 group-hover:drop-shadow-2xl',
+  md: 'relative w-20 h-20 sm:w-28 sm:h-28 lg:w-32 lg:h-32 transition-all duration-500 group-hover:scale-110 group-hover:rotate-3 group-hover:drop-shadow-2xl',
+  lg: 'relative w-32 h-32 sm:w-40 sm:h-40 lg:w-48 lg:h-48 transition-all duration-500 group-hover:scale-110 group-hover:rotate-3 group-hover:drop-shadow-2xl',
+} as const
+
 const containerClassNames: Record<'sm' | 'md' | 'lg', string> = {
-  sm: 'relative w-16 h-16 sm:w-20 sm:h-20 transition-all duration-500 group-hover:scale-110 group-hover:rotate-3 group-hover:drop-shadow-2xl flex-shrink-0',
-  md: 'relative w-20 h-20 sm:w-28 sm:h-28 lg:w-32 lg:h-32 transition-all duration-500 group-hover:scale-110 group-hover:rotate-3 group-hover:drop-shadow-2xl flex-shrink-0',
-  lg: 'relative w-32 h-32 sm:w-40 sm:h-40 lg:w-48 lg:h-48 transition-all duration-500 group-hover:scale-110 group-hover:rotate-3 group-hover:drop-shadow-2xl flex-shrink-0',
+  sm: baseClasses.sm + ' flex-shrink-0',
+  md: baseClasses.md + ' flex-shrink-0',
+  lg: baseClasses.lg + ' flex-shrink-0',
 } as const
 
 // Type guard function to ensure size is always valid - defined outside component for consistency
@@ -39,21 +46,33 @@ export function Logo({ showText = false, size = 'md', href = '/', className = ''
   
   // Step 2: Direct property access with explicit type safety and fallback
   // Use 'md' as fallback if lookup fails (should never happen, but defensive)
-  const baseClassName = containerClassNames[normalizedSize] ?? containerClassNames.md
-  
-  // Step 4: Defensive check - ensure flex-shrink-0 is always present
-  // This is a safety measure to guarantee consistency
-  const logoContainerClassName = baseClassName.includes('flex-shrink-0')
-    ? baseClassName
-    : `${baseClassName} flex-shrink-0`
+  // CRITICAL: Use the pre-computed className directly - no string manipulation
+  // This ensures the exact same string is used on server and client, preventing
+  // browser-specific class stripping issues in Opera/Edge
+  const logoContainerClassName = containerClassNames[normalizedSize] ?? containerClassNames.md
 
   // Now we can safely use hooks for client-side state
   const { language, mounted: contextMounted } = useLanguage()
   const [isMounted, setIsMounted] = useState(false)
+  const logoRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     setIsMounted(true)
   }, [])
+
+  // Safeguard: Ensure flex-shrink-0 is always present (fixes Opera/Edge hydration issue in development)
+  // This runs after the component mounts to fix any browser-specific class stripping
+  useEffect(() => {
+    if (logoRef.current) {
+      const element = logoRef.current
+      // Use requestAnimationFrame to ensure DOM is fully ready (helps with Opera/Edge)
+      requestAnimationFrame(() => {
+        if (element && !element.classList.contains('flex-shrink-0')) {
+          element.classList.add('flex-shrink-0')
+        }
+      })
+    }
+  }, []) // Only run once on mount
 
   // Ensure className is identical on server and initial client render
   // Always use static className during initial render to prevent hydration mismatch
@@ -85,6 +104,7 @@ export function Logo({ showText = false, size = 'md', href = '/', className = ''
       className={`flex items-center gap-1.5 sm:gap-2 md:gap-3 flex-shrink-0 group ${className}`}
     >
       <div 
+        ref={logoRef}
         className={logoContainerClassName}
         suppressHydrationWarning
       >

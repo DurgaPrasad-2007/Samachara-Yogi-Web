@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react'
 import { usePathname } from 'next/navigation'
+import Link from 'next/link'
 import { useLanguage } from '@/contexts/LanguageContext'
 import { Language as LanguageType } from '@/types/language'
 import { X, Megaphone } from 'lucide-react'
@@ -35,10 +36,12 @@ export function ScrollingBanner() {
 
   const content = {
     TELUGU: {
-      message: 'సమాచార యోగి వార్తా పత్రిక - తెలుగు వార్తలు, ఈ-పేపర్ మరియు మ్యాగజీన్ ఆన్‌లైన్‌లో చదవండి',
+      message: '🎯 మేము న్యూస్ రిపోర్టర్లను నియమిస్తున్నాము!',
+      clickHere: 'ఇక్కడ క్లిక్ చేయండి',
     },
     ENGLISH: {
-      message: 'Samachara Yogi News - Read Telugu news, E-paper and Magazine online',
+      message: '🎯 We are hiring News Reporters!',
+      clickHere: 'Click Here',
     },
   }
 
@@ -60,14 +63,36 @@ export function ScrollingBanner() {
         
         <div className="flex-1 overflow-hidden">
           <div 
-            className={`whitespace-nowrap animate-scroll-left ${language === LanguageType.TELUGU ? 'telugu' : ''}`}
+            className={`whitespace-nowrap animate-scroll-left flex items-center gap-4 ${language === LanguageType.TELUGU ? 'telugu' : ''}`}
             style={{ 
               color: 'white',
               fontSize: '0.875rem',
               fontWeight: 500,
             }}
           >
-            {t.message} &nbsp;&nbsp;&nbsp;•&nbsp;&nbsp;&nbsp; {t.message} &nbsp;&nbsp;&nbsp;•&nbsp;&nbsp;&nbsp; {t.message}
+            <span>{t.message}</span>
+            <Link 
+              href="/contact" 
+              className="inline-flex items-center px-3 py-1 bg-white text-red-600 rounded-full text-xs font-bold hover:bg-yellow-100 transition-colors duration-200 shadow-sm"
+            >
+              {t.clickHere}
+            </Link>
+            <span>&nbsp;&nbsp;&nbsp;•&nbsp;&nbsp;&nbsp;</span>
+            <span>{t.message}</span>
+            <Link 
+              href="/contact" 
+              className="inline-flex items-center px-3 py-1 bg-white text-red-600 rounded-full text-xs font-bold hover:bg-yellow-100 transition-colors duration-200 shadow-sm"
+            >
+              {t.clickHere}
+            </Link>
+            <span>&nbsp;&nbsp;&nbsp;•&nbsp;&nbsp;&nbsp;</span>
+            <span>{t.message}</span>
+            <Link 
+              href="/contact" 
+              className="inline-flex items-center px-3 py-1 bg-white text-red-600 rounded-full text-xs font-bold hover:bg-yellow-100 transition-colors duration-200 shadow-sm"
+            >
+              {t.clickHere}
+            </Link>
           </div>
         </div>
 

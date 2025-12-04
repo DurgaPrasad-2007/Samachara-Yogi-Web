@@ -4,6 +4,9 @@ const globalForPrisma = globalThis as unknown as {
   prisma: PrismaClient | undefined
 }
 
+// Check if we're in build environment without DATABASE_URL
+const isBuildTime = process.env.NODE_ENV === 'production' && !process.env.DATABASE_URL
+
 // Validate DATABASE_URL before creating client
 if (!process.env.DATABASE_URL && process.env.NODE_ENV === 'development') {
   // Only show error in development
@@ -24,9 +27,30 @@ if (databaseUrl && !databaseUrl.includes('pgbouncer=true') && databaseUrl.includ
   finalDatabaseUrl = `${databaseUrl}${separator}pgbouncer=true`
 }
 
-export const prisma =
-  globalForPrisma.prisma ??
-  new PrismaClient({
+// Create a mock client for build time when DATABASE_URL is not available
+const createPrismaClient = () => {
+  if (isBuildTime || !finalDatabaseUrl) {
+    // Return a proxy that throws meaningful errors for build-time access
+    // This allows the build to succeed while preventing actual DB calls
+    return new Proxy({} as PrismaClient, {
+      get(target, prop) {
+        if (prop === '$connect' || prop === '$disconnect') {
+          return () => Promise.resolve()
+        }
+        if (prop === '$queryRaw' || prop === '$executeRaw') {
+          return () => Promise.reject(new Error('Database not available during build'))
+        }
+        // For model properties, return a mock that rejects
+        return new Proxy({}, {
+          get() {
+            return () => Promise.reject(new Error('Database not available during build'))
+          }
+        })
+      }
+    }) as PrismaClient
+  }
+
+  return new PrismaClient({
     log: process.env.NODE_ENV === 'development' ? ['error', 'warn'] : ['error'],
     datasources: {
       db: {
@@ -34,6 +58,9 @@ export const prisma =
       },
     },
   })
+}
+
+export const prisma = globalForPrisma.prisma ?? createPrismaClient()
 
 // Don't connect immediately - let Prisma connect on first query
 // This prevents errors on app startup if DATABASE_URL is missing

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { toast } from 'react-hot-toast'
@@ -41,11 +41,7 @@ export default function EditNewspaperPage({ params }: { params: { id: string } }
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
   const [showArchiveConfirm, setShowArchiveConfirm] = useState(false)
 
-  useEffect(() => {
-    fetchIssue()
-  }, [params.id])
-
-  const fetchIssue = async () => {
+  const fetchIssue = useCallback(async () => {
     try {
       const res = await fetch(`/api/admin/newspaper/${params.id}`)
       if (!res.ok) throw new Error('Failed to fetch issue')
@@ -64,7 +60,11 @@ export default function EditNewspaperPage({ params }: { params: { id: string } }
     } finally {
       setLoading(false)
     }
-  }
+  }, [params.id, router])
+
+  useEffect(() => {
+    fetchIssue()
+  }, [fetchIssue])
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     accept: {

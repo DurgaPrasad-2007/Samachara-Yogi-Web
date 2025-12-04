@@ -5,12 +5,23 @@ import { prisma } from './prisma'
 import { RoleType } from '@prisma/client'
 import { withPrismaRetry } from './prisma-helper'
 
-const JWT_SECRET = process.env.JWT_SECRET!
-const JWT_REFRESH_SECRET = process.env.JWT_REFRESH_SECRET!
-
-if (!JWT_SECRET || !JWT_REFRESH_SECRET) {
-  throw new Error('JWT_SECRET and JWT_REFRESH_SECRET must be set in environment variables')
+// Lazy load JWT secrets to avoid build-time errors
+const getJwtSecret = () => {
+  const secret = process.env.JWT_SECRET
+  if (!secret) {
+    throw new Error('JWT_SECRET must be set in environment variables')
+  }
+  return secret
 }
+
+const getJwtRefreshSecret = () => {
+  const secret = process.env.JWT_REFRESH_SECRET
+  if (!secret) {
+    throw new Error('JWT_REFRESH_SECRET must be set in environment variables')
+  }
+  return secret
+}
+
 const SESSION_TIMEOUT = parseInt(process.env.SESSION_TIMEOUT_MINUTES || '30') * 60 * 1000
 const REFRESH_EXPIRY = 7 * 24 * 60 * 60 * 1000 // 7 days
 
@@ -29,14 +40,14 @@ export async function verifyPassword(password: string, hash: string): Promise<bo
 }
 
 export function generateTokens(payload: JWTPayload) {
-  const accessToken = jwt.sign(payload, JWT_SECRET, { expiresIn: '15m' })
-  const refreshToken = jwt.sign({ userId: payload.userId }, JWT_REFRESH_SECRET, { expiresIn: '7d' })
+  const accessToken = jwt.sign(payload, getJwtSecret(), { expiresIn: '15m' })
+  const refreshToken = jwt.sign({ userId: payload.userId }, getJwtRefreshSecret(), { expiresIn: '7d' })
   return { accessToken, refreshToken }
 }
 
-export function verifyToken(token: string, secret: string = JWT_SECRET!): JWTPayload | null {
+export function verifyToken(token: string, secret?: string): JWTPayload | null {
   try {
-    return jwt.verify(token, secret) as JWTPayload
+    return jwt.verify(token, secret ?? getJwtSecret()) as JWTPayload
   } catch {
     return null
   }

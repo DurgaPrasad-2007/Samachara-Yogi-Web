@@ -144,6 +144,9 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
+        {/* Preload critical resources */}
+        <link rel="preload" href="/Main Title.jpeg" as="image" type="image/jpeg" />
+
         {/* Resource Hints for Performance - Optimized */}
         {supabaseDomain && (
           <>
@@ -155,9 +158,9 @@ export default function RootLayout({
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link rel="dns-prefetch" href="https://fonts.googleapis.com" />
         <link rel="dns-prefetch" href="https://fonts.gstatic.com" />
-        
+
         {/* Note: Font preloading removed - fonts are loaded via CSS @import which handles optimization automatically */}
-        
+
         {/* Structured Data for SEO - Organization & Website */}
         <script
           type="application/ld+json"
@@ -167,7 +170,7 @@ export default function RootLayout({
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteSchema) }}
         />
-        
+
         {/* Additional SEO Meta Tags */}
         <meta name="geo.region" content="IN-AP" />
         <meta name="geo.placename" content="India" />
@@ -177,16 +180,16 @@ export default function RootLayout({
         <meta name="rating" content="General" />
         <meta name="revisit-after" content="1 day" />
         <meta name="format-detection" content="telephone=no" />
-        
+
         {/* Site Logo for Search Engines */}
         <link rel="logo" type="image/png" href={`${siteUrl}/Samachara%20Yogi%20Logo%20copy.png`} />
         <link rel="image_src" href={`${siteUrl}/Samachara%20Yogi%20Logo%20copy.png`} />
-        
+
         {/* IndexNow Protocol Support */}
         {process.env.INDEXNOW_KEY && (
           <link rel="indexnow" href={`${siteUrl}/api/indexnow/key.txt`} />
         )}
-        
+
         {/* Global error handler for webpack chunk loading errors (Opera/Edge fix) */}
         <script
           dangerouslySetInnerHTML={{
@@ -259,13 +262,21 @@ export default function RootLayout({
         />
       </head>
       <body className="min-h-screen flex flex-col" style={{ background: 'var(--background)' }}>
+        {/* Skip to main content link for accessibility (WCAG) */}
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-[9999] focus:px-4 focus:py-2 focus:bg-white focus:rounded-lg focus:shadow-lg focus:outline-2 focus:outline-offset-2"
+          style={{ color: 'var(--accent-red)' }}
+        >
+          Skip to main content
+        </a>
         <ErrorBoundary>
           <ThemeProvider>
             <LanguageProvider>
               <>
                 <Header />
                 <ScrollingBanner />
-                <main className="flex-1 w-full">
+                <main id="main-content" className="flex-1 w-full" role="main" aria-label="Main content">
                   <div className="editorial-container section-padding">
                     {children}
                   </div>

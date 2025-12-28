@@ -40,7 +40,11 @@ export function generateOrganizationSchema(baseUrl: string) {
       description: 'Your trusted source for Telugu news and magazines. Read today\'s Telugu e-paper and monthly magazines online.',
       foundingDate: '2024',
       sameAs: [
-        // Add social media profiles when available
+        'https://www.facebook.com/people/సమాచార-యోగి-జాతీయ-రాజకీయ-సామాజిక-దినపత్రిక/61580305437905',
+        'https://twitter.com/samacharayogi',
+        'https://www.instagram.com/samacharayogi',
+        'https://www.youtube.com/@samacharayogi',
+        'https://www.linkedin.com/in/samachara-yogi',
       ],
       contactPoint: {
         '@type': 'ContactPoint',
@@ -65,6 +69,7 @@ export function generateOrganizationSchema(baseUrl: string) {
 
 /**
  * Generate NewsArticle structured data with enhanced E-A-T signals
+ * Updated for 2025 SEO best practices including Speakable schema
  */
 export function generateNewsArticleSchema(
   headline: string,
@@ -76,7 +81,7 @@ export function generateNewsArticleSchema(
   description?: string
 ) {
   const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.samacharayogi.in'
-  
+
   return generateStructuredData({
     type: 'NewsArticle',
     data: {
@@ -113,6 +118,19 @@ export function generateNewsArticleSchema(
       description: description || `${headline} - Telugu newspaper e-paper`,
       articleSection: 'News',
       keywords: 'Telugu news, e-paper, newspaper, Samachara Yogi',
+      // 2025 SEO: Accessibility and monetization signals
+      isAccessibleForFree: true,
+      // 2025 SEO: Speakable schema for voice search (Google beta feature)
+      speakable: {
+        '@type': 'SpeakableSpecification',
+        cssSelector: ['h1', '.article-headline', '.article-summary'],
+      },
+      // 2025 SEO: Copyright information for E-A-T
+      copyrightYear: datePublished.getFullYear(),
+      copyrightHolder: {
+        '@type': 'Organization',
+        name: 'Samachara Yogi',
+      },
       // E-A-T signals
       about: {
         '@type': 'Thing',

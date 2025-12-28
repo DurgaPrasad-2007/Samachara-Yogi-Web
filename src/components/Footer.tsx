@@ -35,7 +35,7 @@ export function Footer() {
   ]
 
   return (
-    <footer className="mt-auto animate-fade-in" style={{ background: 'var(--warm-100)', borderTop: '1px solid var(--warm-200)' }}>
+    <footer className="mt-auto animate-fade-in" style={{ background: 'var(--warm-100)', borderTop: '1px solid var(--warm-200)' }} role="contentinfo">
       {/* Decorative gradient top border */}
       <div className="h-1" style={{ background: 'linear-gradient(90deg, var(--accent-red), var(--accent-orange), var(--accent-red))' }} />
       <div className="editorial-container py-12 sm:py-16">
@@ -45,7 +45,7 @@ export function Footer() {
             <div className="flex flex-col items-start">
               <Logo size="sm" showText={true} className="mb-5 hover:scale-105 transition-transform duration-300" />
               <p className="text-sm leading-relaxed max-w-xs mb-6 font-sans" style={{ color: 'var(--warm-600)' }}>
-                {language === LanguageType.TELUGU 
+                {language === LanguageType.TELUGU
                   ? 'తెలుగు ఈ-పేపర్ మరియు నెలవారీ మాగజైన్లను ఆన్‌లైన్‌లో చదవండి'
                   : 'Read today\'s Telugu e-paper and monthly magazines online'}
               </p>
@@ -61,8 +61,8 @@ export function Footer() {
                       rel="noopener noreferrer"
                       aria-label={social.ariaLabel}
                       className="p-2.5 rounded-lg transition-all duration-300 hover:scale-110 touch-manipulation min-h-[44px] min-w-[44px] flex items-center justify-center social-link"
-                      style={{ 
-                        background: 'var(--surface)', 
+                      style={{
+                        background: 'var(--surface)',
                         color: 'var(--warm-500)',
                         border: '1px solid var(--warm-200)'
                       }}
@@ -136,7 +136,7 @@ export function Footer() {
                 </a>
               </li>
               <li className="text-sm leading-relaxed font-sans" style={{ color: 'var(--warm-600)' }}>
-                {language === LanguageType.TELUGU 
+                {language === LanguageType.TELUGU
                   ? 'మాకు ఇమెయిల్ పంపండి మరియు మేము త్వరలో మీకు స్పందిస్తాము.'
                   : 'Send us an email and we\'ll get back to you soon.'}
               </li>
@@ -148,7 +148,7 @@ export function Footer() {
         <div className="mt-12 pt-8" style={{ borderTop: '1px solid var(--warm-200)' }}>
           <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
             <p className="text-xs text-center sm:text-left font-sans" style={{ color: 'var(--warm-500)' }}>
-              {language === LanguageType.TELUGU 
+              {language === LanguageType.TELUGU
                 ? `© ${currentYear} సమాచార యోగి. అన్ని హక్కులు రక్షించబడ్డాయి.`
                 : `© ${currentYear} Samachara Yogi. All rights reserved.`}
             </p>

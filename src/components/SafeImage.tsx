@@ -1,8 +1,7 @@
 'use client'
 
-import { useState, useMemo } from 'react'
+import { useState } from 'react'
 import Image from 'next/image'
-import { getMaskedMediaUrl, isSupabaseUrl } from '@/lib/media-url-client'
 
 interface SafeImageProps {
   src: string
@@ -32,15 +31,7 @@ export function SafeImage({
   priority = false,
   fill = false
 }: SafeImageProps) {
-  // Mask Supabase URLs to hide storage provider
-  const maskedSrc = useMemo(() => {
-    if (isSupabaseUrl(src)) {
-      return getMaskedMediaUrl(src) || src
-    }
-    return src
-  }, [src])
-  
-  const [imgSrc, setImgSrc] = useState(maskedSrc)
+  const [imgSrc, setImgSrc] = useState(src)
   const [hasError, setHasError] = useState(false)
 
   const handleError = () => {
@@ -52,9 +43,8 @@ export function SafeImage({
 
   // Use next/image for optimized loading (default behavior)
   if (useNextImage) {
-    // Check if it's an external URL - our proxied URLs start with /api/media/
+    // Check if it's an external URL (Supabase storage)
     const isExternal = imgSrc.startsWith('http://') || imgSrc.startsWith('https://')
-    const isProxied = imgSrc.startsWith('/api/media/')
     
     if (fill) {
       return (
@@ -66,7 +56,7 @@ export function SafeImage({
           onError={handleError}
           sizes={sizes || '(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw'}
           priority={priority}
-          unoptimized={isExternal || isProxied} // Don't optimize external or proxied images
+          unoptimized={isExternal} // Don't optimize external images to avoid domain config issues
         />
       )
     }
@@ -81,7 +71,7 @@ export function SafeImage({
         onError={handleError}
         sizes={sizes || '(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw'}
         priority={priority}
-        unoptimized={isExternal || isProxied} // Don't optimize external or proxied images
+        unoptimized={isExternal} // Don't optimize external images to avoid domain config issues
       />
     )
   }

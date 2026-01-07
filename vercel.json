@@ -7,6 +7,7 @@
   "regions": [
     "bom1"
   ],
+  "ignoreCommand": "git diff --quiet HEAD^ HEAD ./",
   "env": {
     "NODE_ENV": "production"
   },

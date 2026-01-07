@@ -33,98 +33,59 @@ const nextConfig = {
   // which causes hydration mismatches in Opera/Edge
   reactStrictMode: false,
 
-  // Production optimizations
-  ...(process.env.NODE_ENV === 'production' && {
-    // Enable compression
-    compress: true,
+  // Optimization and Webpack Config
+  compress: true,
+  poweredByHeader: false,
 
-    // Disable x-powered-by header
-    poweredByHeader: false,
-
-      // Optimize chunks
-      webpack: (config, { buildId, dev, isServer, defaultLoaders, webpack }) => {
-        // Optimize bundle splitting
-        if (!dev && !isServer) {
-          config.optimization.splitChunks.chunks = 'all';
-          config.optimization.splitChunks.cacheGroups = {
-            ...config.optimization.splitChunks.cacheGroups,
-            vendor: {
-              test: /[\\/]node_modules[\\/]/,
-              name: 'vendors',
-              chunks: 'all',
-              priority: 10,
-            },
-            react: {
-              test: /[\\/]node_modules[\\/](react|react-dom)[\\/]/,
-              name: 'react',
-              chunks: 'all',
-              priority: 20,
-            },
-          };
-          
-          // Improve browser compatibility for Opera/Edge
-          // Ensure proper error handling for chunk loading
-          config.optimization.moduleIds = 'deterministic';
-          config.optimization.chunkIds = 'deterministic';
-        }
-        
-        // Add error handling for dynamic imports (fixes Opera/Edge module loading issues)
-        if (!isServer) {
-          // Ensure webpack handles module loading errors gracefully
-          // Use 'self' for better browser compatibility (especially Opera/Edge)
-          config.output.globalObject = 'self';
-          
-          // Add fallback for failed chunk loads
-          config.resolve.fallback = {
-            ...config.resolve.fallback,
-            fs: false,
-            net: false,
-            tls: false,
-          };
-        }
-
-      // Add bundle analyzer in development
-      if (dev && !isServer) {
-        const { BundleAnalyzerPlugin } = require('webpack-bundle-analyzer');
-        if (process.env.ANALYZE === 'true') {
-          config.plugins.push(
-            new BundleAnalyzerPlugin({
-              analyzerMode: 'server',
-              openAnalyzer: true,
-            })
-          );
-        }
-      }
-
-      return config;
-    },
-  }),
-
-  // Development-specific webpack configuration for Opera/Edge compatibility
-  webpack: (config, { buildId, dev, isServer, defaultLoaders, webpack }) => {
-    // Apply browser compatibility fixes in development
-    if (dev && !isServer) {
-      // Ensure webpack handles module loading errors gracefully
-      // Use 'self' for better browser compatibility (especially Opera/Edge)
+  webpack: (config, { dev, isServer, webpack }) => {
+    // 1. Common Client-side Polyfills (for Opera/Edge/Compat)
+    if (!isServer) {
       config.output.globalObject = 'self';
-      
-      // Add fallback for failed chunk loads
       config.resolve.fallback = {
         ...config.resolve.fallback,
         fs: false,
         net: false,
         tls: false,
       };
+    }
 
-      // Improve HMR (Hot Module Reload) compatibility for Opera/Edge
+    // 2. Production Optimizations
+    if (!dev) {
+      if (!isServer) {
+        // Optimize bundle splitting
+        config.optimization.splitChunks.chunks = 'all';
+        config.optimization.splitChunks.cacheGroups = {
+          ...config.optimization.splitChunks.cacheGroups,
+          vendor: {
+            test: /[\\/]node_modules[\\/]/,
+            name: 'vendors',
+            chunks: 'all',
+            priority: 10,
+          },
+          react: {
+            test: /[\\/]node_modules[\\/](react|react-dom)[\\/]/,
+            name: 'react',
+            chunks: 'all',
+            priority: 20,
+          },
+        };
+
+        // Deterministic IDs for caching
+        config.optimization.moduleIds = 'deterministic';
+        config.optimization.chunkIds = 'deterministic';
+      }
+    }
+
+    // 3. Development Optimizations
+    if (dev && !isServer) {
       config.optimization.moduleIds = 'named';
       config.optimization.chunkIds = 'named';
-      
-      // Add error handling for HMR failures
+
+      // HMR handling
       if (config.plugins) {
         config.plugins.push(
           new webpack.DefinePlugin({
-            'process.env.NODE_ENV': JSON.stringify(dev ? 'development' : 'production'),
+            'process.env.NODE_ENV': JSON.stringify('development'),
           })
         );
       }

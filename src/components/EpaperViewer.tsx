@@ -1,8 +1,9 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import { ChevronLeft, ChevronRight, ZoomIn, ZoomOut, Download, Share2, Bookmark, Maximize } from 'lucide-react'
 import { ErrorBoundary } from './ErrorBoundary'
+import { getMaskedMediaUrl } from '@/lib/media-url-client'
 
 interface Page {
   id: string
@@ -23,6 +24,14 @@ export function EpaperViewer({ issue, pages }: { issue: Issue; pages: Page[] }) 
   const [zoom, setZoom] = useState(1)
   const [isFullscreen, setIsFullscreen] = useState(false)
   const [showThumbnails, setShowThumbnails] = useState(false)
+
+  // Mask Supabase URLs to hide storage provider
+  const maskedPages = useMemo(() => pages.map(page => ({
+    ...page,
+    imageUrl: getMaskedMediaUrl(page.imageUrl) || page.imageUrl,
+    thumbnailUrl: getMaskedMediaUrl(page.thumbnailUrl),
+    pdfUrl: getMaskedMediaUrl(page.pdfUrl),
+  })), [pages])
 
   const goToPage = (page: number) => {
     if (page >= 0 && page < pages.length) {
@@ -73,7 +82,7 @@ export function EpaperViewer({ issue, pages }: { issue: Issue; pages: Page[] }) 
     }
   }
 
-  const currentPageData = pages[currentPage]
+  const currentPageData = maskedPages[currentPage]
   const isPdf = currentPageData?.pdfUrl !== null
 
   return (
@@ -91,11 +100,11 @@ export function EpaperViewer({ issue, pages }: { issue: Issue; pages: Page[] }) 
             <ChevronLeft className="w-5 h-5" />
           </button>
           <span className="px-2 sm:px-4 py-2 text-xs sm:text-sm font-medium text-center flex-1">
-            Page {currentPage + 1} of {pages.length}
+            Page {currentPage + 1} of {maskedPages.length}
           </span>
           <button
             onClick={() => goToPage(currentPage + 1)}
-            disabled={currentPage === pages.length - 1}
+            disabled={currentPage === maskedPages.length - 1}
             className="p-2 sm:p-2 rounded-lg hover:bg-gray-200 disabled:opacity-50 disabled:cursor-not-allowed touch-manipulation min-h-[44px] min-w-[44px] flex items-center justify-center"
             aria-label="Next page"
           >
@@ -166,12 +175,12 @@ export function EpaperViewer({ issue, pages }: { issue: Issue; pages: Page[] }) 
           onClick={() => setShowThumbnails(!showThumbnails)}
           className="sm:hidden w-full p-2 bg-gray-100 border-b border-gray-200 text-sm font-medium"
         >
-          {showThumbnails ? 'Hide' : 'Show'} Thumbnails ({pages.length})
+          {showThumbnails ? 'Hide' : 'Show'} Thumbnails ({maskedPages.length})
         </button>
         
         {/* Thumbnails sidebar */}
         <div className={`${showThumbnails ? 'flex' : 'hidden'} sm:flex w-full sm:w-32 bg-gray-100 p-2 overflow-x-auto sm:overflow-y-auto sm:overflow-x-hidden max-h-[200px] sm:max-h-[calc(100vh-200px)] flex-row sm:flex-col gap-2`}>
-          {pages.map((page, index) => (
+          {maskedPages.map((page, index) => (
             <button
               key={page.id}
               onClick={() => {

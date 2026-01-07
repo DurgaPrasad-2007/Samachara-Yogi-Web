@@ -1,6 +1,7 @@
 import { getLanguage } from '@/lib/get-language'
 import { Language as LanguageType } from '@/types/language'
 import { Mail, MessageSquare, Send, MapPin, Phone } from 'lucide-react'
+import { ContactForm } from '@/components/ContactForm'
 
 export default async function ContactPage() {
   const lang = await getLanguage()
@@ -61,52 +62,7 @@ export default async function ContactPage() {
 
       <div className="grid md:grid-cols-2 gap-6 sm:gap-8">
         {/* Contact Form */}
-        <div className="bg-white rounded-2xl shadow-xl p-6 sm:p-8 animate-slide-up" style={{ animationDelay: '100ms' }}>
-          <h2 className={`text-2xl font-semibold mb-6 text-gray-800 ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
-            {t.form.message}
-          </h2>
-          <form className="space-y-4">
-            <div>
-              <label className="block text-sm font-medium mb-2">{t.form.name}</label>
-              <input
-                type="text"
-                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent transition-all duration-300"
-                placeholder={t.form.name}
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium mb-2">{t.form.email}</label>
-              <input
-                type="email"
-                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent transition-all duration-300"
-                placeholder={t.form.email}
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium mb-2">{t.form.subject}</label>
-              <input
-                type="text"
-                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent transition-all duration-300"
-                placeholder={t.form.subject}
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium mb-2">{t.form.message}</label>
-              <textarea
-                rows={5}
-                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent transition-all duration-300 resize-none"
-                placeholder={t.form.message}
-              />
-            </div>
-            <button
-              type="submit"
-              className="w-full flex items-center justify-center gap-2 px-6 py-3 bg-red-600 text-white rounded-lg hover:bg-red-700 hover:shadow-lg transition-all duration-300 hover:scale-105 font-semibold"
-            >
-              <Send className="w-5 h-5" />
-              <span>{t.form.send}</span>
-            </button>
-          </form>
-        </div>
+        <ContactForm content={t.form} />
 
         {/* Contact Information */}
         <div className="space-y-6 sm:space-y-8">
@@ -133,14 +89,14 @@ export default async function ContactPage() {
               {lang === LanguageType.TELUGU ? 'మాకు సంప్రదించండి' : 'Get in Touch'}
             </h2>
             <p className={`text-gray-600 leading-relaxed mb-4 ${lang === LanguageType.TELUGU ? 'telugu' : ''}`}>
-              {lang === LanguageType.TELUGU 
+              {lang === LanguageType.TELUGU
                 ? 'మీరు మాకు ఇమెయిల్ ద్వారా సంప్రదించవచ్చు. మేము 24-48 గంటలలో మీకు స్పందిస్తాము.'
                 : 'You can contact us via email. We will respond to you within 24-48 hours.'}
             </p>
             <div className="flex items-center gap-3 mt-6">
               <MessageSquare className="w-6 h-6 text-red-600" />
               <p className="text-sm text-gray-600">
-                {lang === LanguageType.TELUGU 
+                {lang === LanguageType.TELUGU
                   ? 'మీ ప్రశ్నలు మరియు సూచనలను స్వాగతం చేస్తాము'
                   : 'We welcome your questions and suggestions'}
               </p>

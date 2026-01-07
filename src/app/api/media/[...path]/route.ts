@@ -16,45 +16,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getSupabaseAdminClient } from '@/lib/supabase-storage'
 import { rateLimit, getClientIdentifier } from '@/lib/rate-limit'
-import crypto from 'crypto'
-
-// Signed URL secret - should be set in environment
-const getSigningSecret = () => {
-  const secret = process.env.MEDIA_URL_SECRET || process.env.JWT_SECRET
-  if (!secret) {
-    throw new Error('MEDIA_URL_SECRET or JWT_SECRET must be set')
-  }
-  return secret
-}
-
-// Default expiration: 1 hour (in seconds)
-const DEFAULT_EXPIRY_SECONDS = 3600
-// Maximum expiration: 24 hours
-const MAX_EXPIRY_SECONDS = 86400
-
-/**
- * Generate a signed token for a media path
- */
-export function generateMediaToken(path: string, expiresAt: number): string {
-  const secret = getSigningSecret()
-  const data = `${path}:${expiresAt}`
-  return crypto
-    .createHmac('sha256', secret)
-    .update(data)
-    .digest('hex')
-    .slice(0, 32) // Shorter token for URL friendliness
-}
-
-/**
- * Verify a signed token
- */
-function verifyMediaToken(path: string, token: string, expiresAt: number): boolean {
-  const expectedToken = generateMediaToken(path, expiresAt)
-  return crypto.timingSafeEqual(
-    Buffer.from(token),
-    Buffer.from(expectedToken)
-  )
-}
+import { verifyMediaToken } from '@/lib/media-token'
 
 /**
  * GET /api/media/[...path]
@@ -62,6 +24,8 @@ function verifyMediaToken(path: string, token: string, expiresAt: number): boole
  * Proxies media files from Supabase Storage through your domain
  * Supports both public and signed URL access
  */
+
+
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ path: string[] }> }
@@ -77,7 +41,7 @@ export async function GET(
     if (!rateLimitResult.allowed) {
       return NextResponse.json(
         { error: 'Too many requests' },
-        { 
+        {
           status: 429,
           headers: {
             'Retry-After': rateLimitResult.retryAfter?.toString() || '900',
@@ -113,7 +77,7 @@ export async function GET(
       }
 
       const expiresAt = parseInt(expiresParam, 10)
-      
+
       // Check expiration
       if (Date.now() > expiresAt * 1000) {
         return NextResponse.json(
@@ -177,7 +141,7 @@ export async function GET(
 
     // Fetch the file from Supabase using signed URL
     const response = await fetch(signedUrlData.signedUrl)
-    
+
     if (!response.ok) {
       return NextResponse.json(
         { error: 'File not found' },
@@ -191,7 +155,7 @@ export async function GET(
     const buffer = await response.arrayBuffer()
 
     // Determine cache duration based on whether it's a signed request
-    const cacheControl = token 
+    const cacheControl = token
       ? 'private, max-age=3600' // 1 hour for signed URLs
       : 'public, max-age=31536000, immutable' // 1 year for public
 

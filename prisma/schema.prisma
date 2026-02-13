@@ -347,3 +347,40 @@ enum Language {
   TELUGU
   ENGLISH
 }
+
+model IdCard {
+  id              String       @id @default(cuid())
+  fullName        String
+  designation     String
+  idNumber        String       @unique
+  licenseNumber   String       @unique
+  bloodGroup      String?
+  joiningDate     DateTime
+  validUntil      DateTime
+  mobile          String
+  email           String
+  address         String
+  state           String
+  photoUrl        String?
+  logoUrl         String?
+  stampUrl        String?
+  signatureUrl    String?
+  qrData          String?
+  status          IdCardStatus @default(ACTIVE)
+  createdBy       String
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+  revokedAt       DateTime?
+  revokedBy       String?
+
+  @@index([licenseNumber])
+  @@index([idNumber])
+  @@index([status])
+  @@index([fullName])
+}
+
+enum IdCardStatus {
+  ACTIVE
+  REVOKED
+  EXPIRED
+}

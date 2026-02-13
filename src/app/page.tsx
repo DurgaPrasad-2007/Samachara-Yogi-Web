@@ -3,13 +3,14 @@ import { getTodaysNewspaper, getThisMonthsMagazine, getRecentNewspapers } from '
 import { Language as LanguageType } from '@/types/language'
 import { Language as PrismaLanguage } from '@prisma/client'
 import { getLanguage } from '@/lib/get-language'
-import { Calendar, BookOpen, Download, Eye, Search, TrendingUp, Info, Users, Target, ArrowRight } from 'lucide-react'
+import { Calendar, BookOpen, Download, Eye, Search, TrendingUp, Info, Users, Target, ArrowRight, ShieldCheck } from 'lucide-react'
 import { format } from 'date-fns'
 import { getImageWithFallback } from '@/lib/image-utils'
 import { prisma } from '@/lib/prisma'
 import { SafeImage } from '@/components/SafeImage'
 import { logger } from '@/lib/logger'
 import { TextAd } from '@/components/TextAd'
+import { HomeVerification } from '@/components/HomeVerification'
 
 function toPrismaLanguage(lang: LanguageType): PrismaLanguage {
   return lang === LanguageType.TELUGU ? PrismaLanguage.TELUGU : PrismaLanguage.ENGLISH
@@ -101,6 +102,11 @@ export default async function HomePage() {
       aboutUsSubtitle: 'తెలుగు సమాచారం యొక్క విశ్వసనీయ మూలం',
       aboutUsDesc: 'మేము తెలుగు ప్రజలకు అత్యుత్తమమైన ఈ-పేపర్ మరియు మాగజైన్ కంటెంట్‌ను అందిస్తాము. మా లక్ష్యం, విలువలు మరియు సంస్థ గురించి తెలుసుకోండి.',
       learnMore: 'మరింత తెలుసుకోండి',
+      verifyId: 'ఐడి కార్డు ధృవీకరణ',
+      verifyIdDesc: 'మీడియా ప్రతినిధి ఐడి కార్డు యొక్క స్థితిని ధృవీకరించండి',
+      verifyNow: 'ఇప్పుడే ధృవీకరించండి',
+      verifyInput: 'లైసెన్స్ నంబర్ నమోదు చేయండి',
+      verifying: 'ధృవీకరిస్తోంది...',
     },
     ENGLISH: {
       title: 'Samachara Yogi',
@@ -122,6 +128,11 @@ export default async function HomePage() {
       aboutUsSubtitle: 'Your trusted source for Telugu news and information',
       aboutUsDesc: 'We provide the best e-paper and magazine content to Telugu people. Learn about our mission, values, and organization.',
       learnMore: 'Learn More',
+      verifyId: 'ID Card Verification',
+      verifyIdDesc: 'Verify the status of a Media Representative ID Card',
+      verifyNow: 'Verify Now',
+      verifyInput: 'Enter License Number',
+      verifying: 'Verifying...',
     },
   }
 
@@ -377,6 +388,17 @@ export default async function HomePage() {
             </Link>
           </div>
         </section>
+
+        {/* Verification Section - Interactive */}
+        <HomeVerification
+          translations={{
+            title: t.verifyId,
+            subtitle: t.verifyIdDesc,
+            inputPlaceholder: t.verifyInput,
+            buttonText: t.verifyNow,
+            verifying: t.verifying
+          }}
+        />
 
         {/* Recent Issues */}
         {recentIssues && recentIssues.length > 0 && (

@@ -22,6 +22,7 @@ import {
   Home,
   Search,
   ExternalLink,
+  IdCard,
 } from 'lucide-react'
 
 export function AdminSidebar() {
@@ -36,6 +37,7 @@ export function AdminSidebar() {
     { href: '/admin/magazine', labelKey: 'admin.magazineManagement' as const, icon: BookOpen },
     { href: '/admin/content', labelKey: 'admin.manageContent' as const, icon: FileText },
     { href: '/admin/users', labelKey: 'admin.usersRoles' as const, icon: Users },
+    { href: '/admin/id-cards', labelKey: 'admin.idCards' as const, icon: IdCard },
     { href: '/admin/audit', labelKey: 'admin.auditLogs' as const, icon: FileCheck },
     { href: '/admin/settings', labelKey: 'admin.settings' as const, icon: Settings },
     { href: '/admin/cookies', labelKey: 'admin.cookiePreferences' as const, icon: Cookie },
@@ -70,9 +72,8 @@ export function AdminSidebar() {
 
       {/* Sidebar */}
       <aside
-        className={`fixed left-0 top-0 h-full w-64 bg-white border-r border-gray-200 shadow-lg z-[55] transform transition-transform duration-300 ease-in-out ${
-          isOpen ? 'translate-x-0' : '-translate-x-full'
-        } sm:translate-x-0`}
+        className={`fixed left-0 top-0 h-full w-64 bg-white border-r border-gray-200 shadow-lg z-[55] transform transition-transform duration-300 ease-in-out ${isOpen ? 'translate-x-0' : '-translate-x-full'
+          } sm:translate-x-0`}
       >
         <div className="p-4 sm:p-5 md:p-6 border-b border-gray-200">
           <div className="flex items-center justify-between">
@@ -101,18 +102,17 @@ export function AdminSidebar() {
                 key={item.href}
                 href={item.href}
                 onClick={() => setIsOpen(false)}
-                className={`flex items-center gap-3 px-3 sm:px-4 py-2.5 sm:py-3 rounded-lg transition-colors touch-manipulation min-h-[44px] ${
-                  isActive
-                    ? 'bg-red-600 text-white'
-                    : 'text-gray-700 hover:bg-gray-100'
-                }`}
+                className={`flex items-center gap-3 px-3 sm:px-4 py-2.5 sm:py-3 rounded-lg transition-colors touch-manipulation min-h-[44px] ${isActive
+                  ? 'bg-red-600 text-white'
+                  : 'text-gray-700 hover:bg-gray-100'
+                  }`}
               >
                 <Icon className="w-5 h-5 flex-shrink-0" />
                 <span className="text-sm sm:text-base">{t(item.labelKey, lang)}</span>
               </Link>
             )
           })}
-          
+
           {/* Divider */}
           <div className="pt-2 mt-2 border-t border-gray-200">
             <div className="px-3 sm:px-4 py-2">
@@ -120,7 +120,7 @@ export function AdminSidebar() {
                 {language === LanguageType.TELUGU ? 'సైట్‌ను చూడండి' : 'View Site'}
               </p>
             </div>
-            
+
             {/* Public Navigation Links */}
             {publicNavItems.map(item => {
               const Icon = item.icon
@@ -131,11 +131,10 @@ export function AdminSidebar() {
                   href={item.href}
                   onClick={() => setIsOpen(false)}
                   target={item.href.startsWith('/') ? undefined : '_blank'}
-                  className={`flex items-center gap-3 px-3 sm:px-4 py-2.5 sm:py-3 rounded-lg transition-colors touch-manipulation min-h-[44px] ${
-                    isActive
-                      ? 'bg-blue-50 text-blue-700 border border-blue-200'
-                      : 'text-gray-600 hover:bg-gray-50'
-                  }`}
+                  className={`flex items-center gap-3 px-3 sm:px-4 py-2.5 sm:py-3 rounded-lg transition-colors touch-manipulation min-h-[44px] ${isActive
+                    ? 'bg-blue-50 text-blue-700 border border-blue-200'
+                    : 'text-gray-600 hover:bg-gray-50'
+                    }`}
                 >
                   <Icon className="w-5 h-5 flex-shrink-0" />
                   <span className="text-sm sm:text-base">{item.label}</span>

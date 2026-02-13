@@ -1,6 +1,6 @@
 import { Language } from '@prisma/client'
 
-export type TranslationKey = 
+export type TranslationKey =
   | 'home.title'
   | 'home.todaysEpaper'
   | 'home.monthlyMagazine'
@@ -48,6 +48,7 @@ export type TranslationKey =
   | 'admin.usersRoles'
   | 'admin.auditLogs'
   | 'admin.settings'
+  | 'admin.idCards'
   | 'admin.cookiePreferences'
   | 'admin.noUploads'
   | 'admin.uploadFirst'
@@ -112,6 +113,7 @@ const translations: Record<Language, Record<TranslationKey, string>> = {
     'admin.usersRoles': 'వినియోగదారులు & పాత్రలు',
     'admin.auditLogs': 'ఆడిట్ లాగ్‌లు',
     'admin.settings': 'సెట్టింగ్‌లు',
+    'admin.idCards': 'ఐడి కార్డులు',
     'admin.cookiePreferences': 'కుకీ ప్రాధాన్యతలు',
     'admin.noUploads': 'ఇంకా అప్‌లోడ్‌లు లేవు',
     'admin.uploadFirst': 'మీ మొదటి సంచికను అప్‌లోడ్ చేయండి',
@@ -175,6 +177,7 @@ const translations: Record<Language, Record<TranslationKey, string>> = {
     'admin.usersRoles': 'Users & Roles',
     'admin.auditLogs': 'Audit Logs',
     'admin.settings': 'Settings',
+    'admin.idCards': 'ID Cards',
     'admin.cookiePreferences': 'Cookie Preferences',
     'admin.noUploads': 'No uploads yet',
     'admin.uploadFirst': 'Upload your first issue',

@@ -70,7 +70,7 @@ export async function POST(request: NextRequest) {
     //       action: 'PASSWORD_RESET',
     //       resource: 'user',
     //       resourceId: user.id,
-    //       ipAddress: request.headers.get('x-forwarded-for') || request.ip || 'unknown',
+    //       ipAddress: request.headers.get('x-forwarded-for') || 'unknown',
     //       userAgent: request.headers.get('user-agent') || 'unknown',
     //     },
     //   })
@@ -84,7 +84,7 @@ export async function POST(request: NextRequest) {
   } catch (error: any) {
     if (error.name === 'ZodError') {
       return NextResponse.json(
-        { error: error.errors[0]?.message || 'Invalid input' },
+        { error: error.issues[0]?.message || 'Invalid input' },
         { status: 400 }
       )
     }

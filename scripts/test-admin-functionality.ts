@@ -5,7 +5,8 @@
  * Run with: npx tsx scripts/test-admin-functionality.ts
  */
 
-import { PrismaClient } from '@prisma/client'
+import { PrismaClient } from '../src/generated/prisma/client'
+import { PrismaPg } from '@prisma/adapter-pg'
 import { readFileSync } from 'fs'
 import { resolve } from 'path'
 
@@ -33,7 +34,8 @@ function loadEnv() {
 
 loadEnv()
 
-const prisma = new PrismaClient()
+const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL! })
+const prisma = new PrismaClient({ adapter })
 
 interface TestResult {
   name: string

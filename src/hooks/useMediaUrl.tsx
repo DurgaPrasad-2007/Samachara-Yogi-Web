@@ -111,7 +111,7 @@ export function useSignedMediaUrl(
 
 /**
  * Component wrapper that automatically masks image URLs
- * 
+ *
  * @example
  * <MaskedImage src={supabaseUrl} alt="..." className="..." />
  */
@@ -120,9 +120,9 @@ export function MaskedImage({
   alt,
   ...props
 }: React.ImgHTMLAttributes<HTMLImageElement>) {
-  const maskedSrc = useMaskedUrl(src)
-  
+  const maskedSrc = useMaskedUrl(typeof src === 'string' ? src : typeof src === 'object' && src instanceof Blob ? URL.createObjectURL(src) : undefined)
+
   if (!maskedSrc) return null
-  
+
   return <img src={maskedSrc} alt={alt} {...props} />
 }

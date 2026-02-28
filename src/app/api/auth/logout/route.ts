@@ -32,7 +32,7 @@ export async function POST(request: NextRequest) {
               action: 'USER_LOGOUT',
               resource: 'user',
               resourceId: payload.userId,
-              ipAddress: request.headers.get('x-forwarded-for') || request.ip || 'unknown',
+              ipAddress: request.headers.get('x-forwarded-for') || 'unknown',
               userAgent: request.headers.get('user-agent') || 'unknown',
             },
           })

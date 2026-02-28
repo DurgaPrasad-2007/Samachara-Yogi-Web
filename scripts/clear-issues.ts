@@ -3,9 +3,13 @@
  * This script deletes all issues, pages, and related data but preserves user accounts
  */
 
-import { PrismaClient } from '@prisma/client'
+import { PrismaClient } from '../src/generated/prisma/client'
+import { PrismaPg } from '@prisma/adapter-pg'
+import dotenv from 'dotenv'
+dotenv.config()
 
-const prisma = new PrismaClient()
+const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL! })
+const prisma = new PrismaClient({ adapter })
 
 async function clearIssues() {
   try {

@@ -84,7 +84,7 @@ export async function POST(request: NextRequest) {
             action: 'PASSWORD_RESET_REQUESTED',
             resource: 'user',
             resourceId: user.id,
-            ipAddress: request.headers.get('x-forwarded-for') || request.ip || 'unknown',
+            ipAddress: request.headers.get('x-forwarded-for') || 'unknown',
             userAgent: request.headers.get('user-agent') || 'unknown',
             metadata: { email, tokenCreated: true },
           },

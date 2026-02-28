@@ -2,7 +2,7 @@ import jwt from 'jsonwebtoken'
 import bcrypt from 'bcryptjs'
 import { cookies } from 'next/headers'
 import { prisma } from './prisma'
-import { RoleType } from '@prisma/client'
+import { RoleType } from '@/generated/prisma/client'
 import { withPrismaRetry } from './prisma-helper'
 
 // Lazy load JWT secrets to avoid build-time errors

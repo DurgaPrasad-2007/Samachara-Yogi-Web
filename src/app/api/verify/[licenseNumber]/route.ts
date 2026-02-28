@@ -7,18 +7,19 @@ export const dynamic = 'force-dynamic'
 // GET /api/verify/[licenseNumber] - Public verification endpoint
 export async function GET(
     request: NextRequest,
-    { params }: { params: { licenseNumber: string } }
+    { params }: { params: Promise<{ licenseNumber: string }> }
 ) {
     try {
-        const licenseNumber = decodeURIComponent(params.licenseNumber).toUpperCase()
+        const { licenseNumber } = await params
+        const licenseNumberDecoded = decodeURIComponent(licenseNumber).toUpperCase()
 
-        if (!licenseNumber || licenseNumber.length < 3) {
+        if (!licenseNumberDecoded || licenseNumberDecoded.length < 3) {
             return NextResponse.json({ error: 'Invalid license number' }, { status: 400 })
         }
 
         const card = await withPrismaRetry(() =>
             prisma.idCard.findUnique({
-                where: { licenseNumber },
+                where: { licenseNumber: licenseNumberDecoded },
                 select: {
                     id: true,
                     fullName: true,

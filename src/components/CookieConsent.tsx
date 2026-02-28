@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import { X, Cookie, Settings } from 'lucide-react'
-import { ConsentCategory } from '@prisma/client'
+import { ConsentCategory } from '@/generated/prisma/browser'
 
 export function CookieConsent() {
   const [showBanner, setShowBanner] = useState(false)

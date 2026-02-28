@@ -2,7 +2,8 @@
  * Script to check database connection and help set up DATABASE_URL
  */
 
-import { PrismaClient } from '@prisma/client'
+import { PrismaClient } from '../src/generated/prisma/client'
+import { PrismaPg } from '@prisma/adapter-pg'
 import * as dotenv from 'dotenv'
 import { readFileSync, existsSync } from 'fs'
 import { join } from 'path'
@@ -51,7 +52,8 @@ async function checkConnection() {
   }
 
   // Test connection
-  const prisma = new PrismaClient()
+  const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL! })
+  const prisma = new PrismaClient({ adapter })
   
   try {
     console.log('🔄 Attempting to connect...')

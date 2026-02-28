@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation'
 import { getCurrentUser, hasPermission } from '@/lib/auth'
 import { AdminSidebar } from '@/components/AdminSidebar'
-import { RoleType } from '@prisma/client'
+import { RoleType } from '@/generated/prisma/client'
 
 export default async function AdminLayout({
   children,

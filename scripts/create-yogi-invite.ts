@@ -3,7 +3,8 @@
  * Run this with: npx tsx scripts/create-yogi-invite.ts
  */
 
-import { PrismaClient, RoleType } from '@prisma/client'
+import { PrismaClient, RoleType } from '../src/generated/prisma/client'
+import { PrismaPg } from '@prisma/adapter-pg'
 import * as dotenv from 'dotenv'
 import { readFileSync, existsSync } from 'fs'
 import { join } from 'path'
@@ -22,7 +23,8 @@ if (existsSync(envPath)) {
   })
 }
 
-const prisma = new PrismaClient()
+const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL! })
+const prisma = new PrismaClient({ adapter })
 
 async function createYogiInvite() {
   console.log('🔑 Creating YOGI invite code...\n')

@@ -8,9 +8,10 @@ export const dynamic = 'force-dynamic'
 // GET /api/admin/id-cards/[id] - Get single ID card
 export async function GET(
     request: NextRequest,
-    { params }: { params: { id: string } }
+    { params }: { params: Promise<{ id: string }> }
 ) {
     try {
+        const { id } = await params
         const user = await getCurrentUser()
         if (!user) {
             return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
@@ -18,7 +19,7 @@ export async function GET(
 
         const card = await withPrismaRetry(() =>
             prisma.idCard.findUnique({
-                where: { id: params.id },
+                where: { id },
             })
         )
 
@@ -36,9 +37,10 @@ export async function GET(
 // PUT /api/admin/id-cards/[id] - Update ID card status
 export async function PUT(
     request: NextRequest,
-    { params }: { params: { id: string } }
+    { params }: { params: Promise<{ id: string }> }
 ) {
     try {
+        const { id } = await params
         const user = await getCurrentUser()
         if (!user) {
             return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
@@ -53,7 +55,7 @@ export async function PUT(
 
         const existing = await withPrismaRetry(() =>
             prisma.idCard.findUnique({
-                where: { id: params.id },
+                where: { id },
             })
         )
 
@@ -72,7 +74,7 @@ export async function PUT(
 
         const card = await withPrismaRetry(() =>
             prisma.idCard.update({
-                where: { id: params.id },
+                where: { id },
                 data: updateData,
             })
         )

@@ -3,7 +3,7 @@
  */
 
 import { prisma } from './prisma'
-import { Language, IssueStatus } from '@/generated/prisma/client'
+import { Language, IssueStatus } from '@prisma/client'
 import { withPrismaRetry } from './prisma-helper'
 
 /**

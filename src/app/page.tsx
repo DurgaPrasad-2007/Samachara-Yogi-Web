@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { getTodaysNewspaper, getThisMonthsMagazine, getRecentNewspapers } from '@/lib/queries'
 import { Language as LanguageType } from '@/types/language'
-import { Language as PrismaLanguage } from '@/generated/prisma/client'
+import { Language as PrismaLanguage } from '@prisma/client'
 import { getLanguage } from '@/lib/get-language'
 import { Calendar, BookOpen, Download, Eye, Search, TrendingUp, Info, Users, Target, ArrowRight, ShieldCheck } from 'lucide-react'
 import { format } from 'date-fns'

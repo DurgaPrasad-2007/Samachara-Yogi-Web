@@ -1,4 +1,4 @@
-import { Language } from '@/generated/prisma/browser'
+import { Language } from '@prisma/client'
 
 export type TranslationKey =
   | 'home.title'

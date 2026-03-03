@@ -3,8 +3,7 @@
  * Run with: npx tsx scripts/check-upload-status.ts
  */
 
-import { PrismaClient } from '../src/generated/prisma/client'
-import { PrismaPg } from '@prisma/adapter-pg'
+import { PrismaClient } from '@prisma/client'
 import * as dotenv from 'dotenv'
 import { readFileSync, existsSync } from 'fs'
 import { join } from 'path'
@@ -23,8 +22,7 @@ if (existsSync(envPath)) {
   })
 }
 
-const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL! })
-const prisma = new PrismaClient({ adapter })
+const prisma = new PrismaClient()
 
 async function checkUploadStatus() {
   console.log('🔍 Checking Upload Status...\n')

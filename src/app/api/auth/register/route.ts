@@ -4,7 +4,7 @@ import { prisma } from '@/lib/prisma'
 import { hashPassword, generateTokens } from '@/lib/auth'
 import { rateLimit, getClientIdentifier } from '@/lib/rate-limit'
 import { isValidInviteCode, sanitizeInput } from '@/lib/security'
-import { RoleType } from '@/generated/prisma/client'
+import { RoleType } from '@prisma/client'
 import { withPrismaRetry } from '@/lib/prisma-helper'
 import { logger } from '@/lib/logger'
 
@@ -183,7 +183,7 @@ export async function POST(request: NextRequest) {
           userId: user.id,
           token: accessToken,
           refreshToken,
-          ipAddress: request.headers.get('x-forwarded-for') || 'unknown',
+          ipAddress: request.headers.get('x-forwarded-for') || request.ip || 'unknown',
           userAgent: request.headers.get('user-agent') || 'unknown',
           expiresAt: new Date(Date.now() + 15 * 60 * 1000),
           refreshExpiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
@@ -232,7 +232,7 @@ export async function POST(request: NextRequest) {
           action: 'USER_REGISTERED',
           resource: 'user',
           resourceId: user.id,
-          ipAddress: request.headers.get('x-forwarded-for') || 'unknown',
+          ipAddress: request.headers.get('x-forwarded-for') || request.ip || 'unknown',
           userAgent: request.headers.get('user-agent') || 'unknown',
         },
       })
@@ -255,7 +255,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         { 
           error: 'Invalid input. Please check your information and try again.',
-          ...(isDevelopment && { details: error.issues })
+          ...(isDevelopment && { details: error.errors })
         },
         { status: 400 }
       )

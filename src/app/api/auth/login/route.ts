@@ -104,7 +104,7 @@ export async function POST(request: NextRequest) {
           action: 'LOGIN_FAILED',
           resource: 'user',
           resourceId: user.id,
-          ipAddress: request.headers.get('x-forwarded-for') || 'unknown',
+          ipAddress: request.headers.get('x-forwarded-for') || request.ip || 'unknown',
           userAgent: request.headers.get('user-agent') || 'unknown',
           metadata: { failedAttempts },
         },
@@ -116,7 +116,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Reset failed attempts on successful login
-    const ipAddress = request.headers.get('x-forwarded-for') || 'unknown'
+    const ipAddress = request.headers.get('x-forwarded-for') || request.ip || 'unknown'
     const userAgent = request.headers.get('user-agent') || 'unknown'
 
     await withPrismaRetry(() =>
@@ -231,7 +231,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         { 
           error: 'Invalid input. Please check your information and try again.',
-          ...(isDevelopment && { details: error.issues })
+          ...(isDevelopment && { details: error.errors })
         },
         { status: 400 }
       )

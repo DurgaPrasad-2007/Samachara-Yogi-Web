@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
-import { Language } from '@/generated/prisma/client'
+import { Language } from '@prisma/client'
 import { rateLimit, getClientIdentifier, RateLimitPresets } from '@/lib/rate-limit'
 import { validateSearch, validatePagination } from '@/lib/validation'
 import { createPaginationResponse, normalizePagination } from '@/lib/pagination'

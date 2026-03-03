@@ -33,9 +33,6 @@ const nextConfig = {
   // which causes hydration mismatches in Opera/Edge
   reactStrictMode: false,
 
-  // Turbopack configuration for Next.js 16+
-  turbopack: {},
-
   // Optimization and Webpack Config
   compress: true,
   poweredByHeader: false,

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { getCurrentUser } from '@/lib/auth'
-import { ConsentCategory } from '@/generated/prisma/client'
+import { ConsentCategory } from '@prisma/client'
 import { z } from 'zod'
 import { rateLimit, getClientIdentifier, RateLimitPresets } from '@/lib/rate-limit'
 
@@ -35,7 +35,7 @@ export async function POST(request: NextRequest) {
 
     const user = await getCurrentUser()
     const sessionId = request.cookies.get('sessionId')?.value || `anon-${Date.now()}`
-    const ipAddress = request.headers.get('x-forwarded-for') || 'unknown'
+    const ipAddress = request.headers.get('x-forwarded-for') || request.ip || 'unknown'
     const userAgent = request.headers.get('user-agent') || 'unknown'
 
     const consentVersion = process.env.CONSENT_VERSION || '1.0'

@@ -6,7 +6,7 @@ import { usePathname } from 'next/navigation'
 import { useLanguage } from '@/contexts/LanguageContext'
 import { Language as LanguageType } from '@/types/language'
 import { t } from '@/lib/i18n'
-import { Language } from '@/generated/prisma/browser'
+import { Language } from '@prisma/client'
 import {
   LayoutDashboard,
   Newspaper,

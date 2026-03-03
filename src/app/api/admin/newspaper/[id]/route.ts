@@ -1,16 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getCurrentUser } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
-import { Language, IssueStatus } from '@/generated/prisma/client'
+import { Language, IssueStatus } from '@prisma/client'
 import { uploadToSupabaseStorage, deleteFromSupabaseStorage, deleteManyFromSupabaseStorage } from '@/lib/supabase-storage'
 import { withPrismaRetry } from '@/lib/prisma-helper'
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
+  { params }: { params: { id: string } }
 ) {
   try {
-    const { id } = await params
     const user = await getCurrentUser()
     
     if (!user) {
@@ -29,7 +28,7 @@ export async function GET(
     }
 
     const issue = await prisma.newspaperIssue.findUnique({
-      where: { id: id },
+      where: { id: params.id },
       select: {
         id: true,
         date: true,
@@ -75,10 +74,9 @@ export async function GET(
 
 export async function PATCH(
   request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
+  { params }: { params: { id: string } }
 ) {
   try {
-    const { id } = await params
     const user = await getCurrentUser()
     
     if (!user) {
@@ -115,7 +113,7 @@ export async function PATCH(
 
     // Check if issue exists
     const existingIssue = await prisma.newspaperIssue.findUnique({
-      where: { id: id },
+      where: { id: params.id },
       select: {
         id: true,
         date: true,
@@ -147,7 +145,7 @@ export async function PATCH(
       where: {
         date: new Date(date),
         language,
-        id: { not: id },
+        id: { not: params.id },
       },
     })
 
@@ -187,7 +185,7 @@ export async function PATCH(
 
       // Delete old page records
       await prisma.page.deleteMany({
-        where: { issueId: id },
+        where: { issueId: params.id },
       })
 
       // Upload new page files
@@ -250,7 +248,7 @@ export async function PATCH(
     }
 
     const issue = await prisma.newspaperIssue.update({
-      where: { id: id },
+      where: { id: params.id },
       data: updateData,
       select: {
         id: true,
@@ -273,7 +271,7 @@ export async function PATCH(
     // Update upload batch record
     if (replacePages) {
       await prisma.uploadBatch.upsert({
-        where: { issueId: id },
+        where: { issueId: params.id },
         update: {
           fileName: `${title}-${date}`,
           fileSize: newPages.reduce((sum, p) => sum + (p.fileSize || 0), 0),
@@ -299,7 +297,7 @@ export async function PATCH(
           action: 'NEWSPAPER_UPDATED',
           resource: 'newspaper',
           resourceId: issue.id,
-          ipAddress: request.headers.get('x-forwarded-for') || 'unknown',
+          ipAddress: request.headers.get('x-forwarded-for') || request.ip || 'unknown',
           userAgent: request.headers.get('user-agent') || 'unknown',
           metadata: {
             replacedPages: replacePages,
@@ -332,10 +330,9 @@ export async function PATCH(
 
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
+  { params }: { params: { id: string } }
 ) {
   try {
-    const { id } = await params
     const user = await getCurrentUser()
     
     if (!user) {
@@ -364,7 +361,7 @@ export async function DELETE(
     }
 
     const issue = await prisma.newspaperIssue.findUnique({
-      where: { id: id },
+      where: { id: params.id },
       select: {
         id: true,
         title: true,
@@ -389,7 +386,7 @@ export async function DELETE(
       // Archive: just update status
       await withPrismaRetry(() =>
         prisma.newspaperIssue.update({
-          where: { id: id },
+          where: { id: params.id },
           data: {
             status: 'ARCHIVED',
             archivedAt: new Date(),
@@ -405,7 +402,7 @@ export async function DELETE(
             action: 'NEWSPAPER_ARCHIVED',
             resource: 'newspaper',
             resourceId: issue.id,
-            ipAddress: request.headers.get('x-forwarded-for') || 'unknown',
+            ipAddress: request.headers.get('x-forwarded-for') || request.ip || 'unknown',
             userAgent: request.headers.get('user-agent') || 'unknown',
           },
         })
@@ -433,7 +430,7 @@ export async function DELETE(
       // Using deleteMany to avoid schema validation issues with previewImage
       await withPrismaRetry(() =>
         prisma.newspaperIssue.deleteMany({
-          where: { id: id },
+          where: { id: params.id },
         })
       )
 
@@ -444,7 +441,7 @@ export async function DELETE(
             action: 'NEWSPAPER_DELETED',
             resource: 'newspaper',
             resourceId: issue.id,
-            ipAddress: request.headers.get('x-forwarded-for') || 'unknown',
+            ipAddress: request.headers.get('x-forwarded-for') || request.ip || 'unknown',
             userAgent: request.headers.get('user-agent') || 'unknown',
             metadata: {
               filesDeleted: keysToDelete.length,

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getCurrentUser } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
-import { Language, IssueStatus } from '@/generated/prisma/client'
+import { Language, IssueStatus } from '@prisma/client'
 import { uploadToSupabaseStorage } from '@/lib/supabase-storage'
 import { withPrismaRetry } from '@/lib/prisma-helper'
 
@@ -172,7 +172,7 @@ export async function POST(request: NextRequest) {
           action: 'NEWSPAPER_UPLOADED',
           resource: 'newspaper',
           resourceId: issue.id,
-          ipAddress: request.headers.get('x-forwarded-for') || 'unknown',
+          ipAddress: request.headers.get('x-forwarded-for') || request.ip || 'unknown',
           userAgent: request.headers.get('user-agent') || 'unknown',
         },
       })

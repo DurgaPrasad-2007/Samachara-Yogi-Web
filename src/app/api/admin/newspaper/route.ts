@@ -12,7 +12,7 @@ export const maxDuration = 60
 export async function POST(request: NextRequest) {
   try {
     const user = await getCurrentUser()
-    
+
     if (!user) {
       return NextResponse.json(
         { error: 'Unauthorized' },
@@ -30,13 +30,12 @@ export async function POST(request: NextRequest) {
     }
 
     const formData = await request.formData()
-    
+
     const date = formData.get('date') as string
     const title = formData.get('title') as string
     const edition = formData.get('edition') as string | null
     const language = formData.get('language') as Language
     const status = formData.get('status') as IssueStatus
-    // const previewImageFile = formData.get('previewImage') as File | null // Will be enabled after migration
 
     if (!date || !title || !language) {
       return NextResponse.json(
@@ -64,7 +63,7 @@ export async function POST(request: NextRequest) {
 
     // Get page files
     const pageFiles = formData.getAll('pages') as File[]
-    
+
     if (pageFiles.length === 0) {
       return NextResponse.json(
         { error: 'At least one page is required' },
@@ -75,10 +74,10 @@ export async function POST(request: NextRequest) {
     // Check Supabase storage configuration
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL
     const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY
-    
+
     if (!supabaseUrl || !supabaseServiceKey) {
       return NextResponse.json(
-        { 
+        {
           error: 'Storage bucket not configured',
           message: 'Please set NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in your .env file.'
         },
@@ -88,15 +87,15 @@ export async function POST(request: NextRequest) {
 
     // Upload files to bucket and create page records
     const pages = []
-    
+
     for (let index = 0; index < pageFiles.length; index++) {
       const file = pageFiles[index]
       const isPdf = file.type === 'application/pdf'
-      
+
       // Convert file to buffer
       const bytes = await file.arrayBuffer()
       const buffer = Buffer.from(bytes)
-      
+
       // Upload main file to Supabase Storage
       const uploadResult = await uploadToSupabaseStorage(
         buffer,
@@ -104,7 +103,7 @@ export async function POST(request: NextRequest) {
         'pages',
         'samachara-files'
       )
-      
+
       // Upload thumbnail for images (for now, use same file - in production, generate actual thumbnail)
       let thumbnailResult = null
       if (!isPdf) {
@@ -120,7 +119,7 @@ export async function POST(request: NextRequest) {
           // Silently continue - thumbnail is optional
         }
       }
-      
+
       pages.push({
         pageNumber: index + 1,
         imageUrl: uploadResult.url,
@@ -190,7 +189,7 @@ export async function POST(request: NextRequest) {
   } catch (error: any) {
     // Newspaper upload error
     return NextResponse.json(
-      { 
+      {
         error: 'Failed to upload newspaper',
         details: process.env.NODE_ENV === 'development' ? error?.message : undefined
       },

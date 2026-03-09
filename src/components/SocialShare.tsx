@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Facebook, Twitter, MessageCircle, Send, Share2, Check } from 'lucide-react'
 import { useLanguage } from '@/contexts/LanguageContext'
 import { Language as LanguageType } from '@/types/language'
@@ -18,11 +18,16 @@ interface SocialShareProps {
 export function SocialShare({ url, title, description }: SocialShareProps) {
   const { language } = useLanguage()
   const [copied, setCopied] = useState(false)
+  const [hasNativeShare, setHasNativeShare] = useState(false)
+
+  // Detect native share API after mount to avoid hydration mismatch
+  useEffect(() => {
+    setHasNativeShare(typeof navigator !== 'undefined' && typeof navigator.share === 'function')
+  }, [])
 
   const shareText = description || title
   const encodedUrl = encodeURIComponent(url)
   const encodedTitle = encodeURIComponent(title)
-  const encodedText = encodeURIComponent(shareText)
 
   const translations = {
     TELUGU: {
@@ -83,8 +88,8 @@ export function SocialShare({ url, title, description }: SocialShareProps) {
     <div className="flex items-center gap-2 flex-wrap">
       <span className="text-sm text-gray-600 mr-2">{t.share}:</span>
 
-      {/* Native Share (Mobile) */}
-      {typeof navigator !== 'undefined' && typeof navigator.share === 'function' && (
+      {/* Native Share (Mobile) - only rendered after mount to avoid hydration mismatch */}
+      {hasNativeShare && (
         <button
           onClick={handleNativeShare}
           className="flex items-center gap-2 px-3 py-2 rounded-lg bg-gray-100 hover:bg-gray-200 transition-colors touch-manipulation min-h-[44px]"
@@ -134,11 +139,10 @@ export function SocialShare({ url, title, description }: SocialShareProps) {
       {/* Copy Link */}
       <button
         onClick={handleCopyLink}
-        className={`flex items-center gap-2 px-3 py-2 rounded-lg transition-all touch-manipulation min-h-[44px] ${
-          copied
+        className={`flex items-center gap-2 px-3 py-2 rounded-lg transition-all touch-manipulation min-h-[44px] ${copied
             ? 'bg-green-100 text-green-700'
             : 'bg-gray-100 hover:bg-gray-200 text-gray-700'
-        }`}
+          }`}
         aria-label="Copy link to clipboard"
       >
         {copied ? (
@@ -153,4 +157,3 @@ export function SocialShare({ url, title, description }: SocialShareProps) {
     </div>
   )
 }
-

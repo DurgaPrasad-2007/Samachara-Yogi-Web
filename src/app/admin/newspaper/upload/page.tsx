@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { toast } from 'react-hot-toast'
-import { Upload, Calendar, FileText, X, ArrowLeft, Image as ImageIcon } from 'lucide-react'
+import { Upload, Calendar, FileText, X, ArrowLeft } from 'lucide-react'
 import { useDropzone } from 'react-dropzone'
 
 export default function UploadNewspaperPage() {
@@ -18,7 +18,6 @@ export default function UploadNewspaperPage() {
     status: 'DRAFT',
   })
   const [files, setFiles] = useState<File[]>([])
-  const [previewImage, setPreviewImage] = useState<File | null>(null)
 
   const { getRootProps: getPagesRootProps, getInputProps: getPagesInputProps, isDragActive: isPagesDragActive } = useDropzone({
     accept: {
@@ -40,18 +39,6 @@ export default function UploadNewspaperPage() {
     multiple: true,
   })
 
-  const { getRootProps: getPreviewRootProps, getInputProps: getPreviewInputProps, isDragActive: isPreviewDragActive } = useDropzone({
-    accept: {
-      'image/*': ['.png', '.jpg', '.jpeg'],
-    },
-    onDrop: (acceptedFiles) => {
-      if (acceptedFiles[0]) {
-        setPreviewImage(acceptedFiles[0])
-      }
-    },
-    multiple: false,
-  })
-
   const removeFile = (index: number) => {
     setFiles(prev => prev.filter((_, i) => i !== index))
   }
@@ -66,7 +53,7 @@ export default function UploadNewspaperPage() {
 
     // Check total file size (Vercel has 4.5MB limit, so we'll use 4MB as safe limit)
     const MAX_TOTAL_SIZE = 4 * 1024 * 1024 // 4MB
-    const totalSize = files.reduce((sum, file) => sum + file.size, 0) + (previewImage?.size || 0)
+    const totalSize = files.reduce((sum, file) => sum + file.size, 0)
     
     if (totalSize > MAX_TOTAL_SIZE) {
       toast.error(`Total file size (${(totalSize / 1024 / 1024).toFixed(2)}MB) exceeds 4MB limit. Please upload fewer files at once or compress your images.`)
@@ -83,11 +70,7 @@ export default function UploadNewspaperPage() {
       uploadFormData.append('language', formData.language)
       uploadFormData.append('status', formData.status)
 
-      if (previewImage) {
-        uploadFormData.append('previewImage', previewImage)
-      }
-
-      files.forEach((file, index) => {
+      files.forEach((file) => {
         uploadFormData.append(`pages`, file)
       })
 
@@ -216,55 +199,11 @@ export default function UploadNewspaperPage() {
 
         <div className="bg-white rounded-lg sm:rounded-xl shadow-lg p-4 sm:p-6">
           <label className="block text-sm font-medium mb-3 sm:mb-4">
-            Preview Image (Optional)
-          </label>
-          <p className="text-xs sm:text-sm text-gray-500 mb-3 sm:mb-4">
-            Upload a preview/thumbnail image for the newspaper. This will be shown on the homepage and listing pages.
-          </p>
-          
-          <div
-            {...getPreviewRootProps()}
-            className={`border-2 border-dashed rounded-lg p-6 sm:p-8 text-center cursor-pointer transition-colors touch-manipulation min-h-[120px] sm:min-h-[160px] flex flex-col items-center justify-center ${
-              isPreviewDragActive
-                ? 'border-red-500 bg-red-50'
-                : 'border-gray-300 hover:border-gray-400'
-            }`}
-          >
-            <input {...getPreviewInputProps()} />
-            <ImageIcon className="w-12 h-12 mx-auto mb-4 text-gray-400" />
-            {previewImage ? (
-              <div>
-                <p className="text-gray-600 mb-2">{previewImage.name}</p>
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    setPreviewImage(null)
-                  }}
-                  className="text-sm text-red-600 hover:text-red-700"
-                >
-                  Remove
-                </button>
-              </div>
-            ) : isPreviewDragActive ? (
-              <p className="text-gray-600">Drop the image here...</p>
-            ) : (
-              <>
-                <p className="text-gray-600 mb-2">
-                  Drag & drop preview image here, or click to select
-                </p>
-                <p className="text-sm text-gray-500">
-                  Supports PNG, JPG, JPEG
-                </p>
-              </>
-            )}
-          </div>
-        </div>
-
-        <div className="bg-white rounded-lg sm:rounded-xl shadow-lg p-4 sm:p-6">
-          <label className="block text-sm font-medium mb-3 sm:mb-4">
             Pages <span className="text-red-500">*</span>
           </label>
+          <p className="text-xs sm:text-sm text-gray-500 mb-3 sm:mb-4">
+            The first page will automatically be used as the cover image.
+          </p>
           
           <div
             {...getPagesRootProps()}
@@ -281,7 +220,7 @@ export default function UploadNewspaperPage() {
             ) : (
               <>
                 <p className="text-gray-600 mb-2">
-                  Drag & drop page images here, or click to select
+                  Drag &amp; drop page images here, or click to select
                 </p>
                 <p className="text-sm text-gray-500">
                   Supports PNG, JPG, JPEG, PDF (Max 2MB per file, 4MB total)
@@ -300,7 +239,12 @@ export default function UploadNewspaperPage() {
                   <div className="flex items-center gap-3">
                     <FileText className="w-5 h-5 text-gray-400" />
                     <div>
-                      <p className="text-sm font-medium">{file.name}</p>
+                      <p className="text-sm font-medium">
+                        {file.name}
+                        {index === 0 && (
+                          <span className="ml-2 text-xs text-red-600 font-semibold">(Cover)</span>
+                        )}
+                      </p>
                       <p className="text-xs text-gray-500">
                         {(file.size / 1024 / 1024).toFixed(2)} MB
                       </p>
@@ -338,4 +282,3 @@ export default function UploadNewspaperPage() {
     </div>
   )
 }
-

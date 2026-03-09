@@ -104,27 +104,24 @@ model AdminProfile {
 }
 
 model NewspaperIssue {
-  id                 String        @id @default(cuid())
-  date               DateTime
-  language           Language
-  title              String
-  edition            String?
-  previewImage       String?
-  previewImageKey    String?
-  previewImageMimeType String?
-  status             IssueStatus   @default(DRAFT)
-  publishedAt        DateTime?
-  publishedBy        String?
-  archivedAt         DateTime?
-  archivedBy         String?
-  metadata           Json?
-  sectionTags        String[]
-  createdAt          DateTime      @default(now())
-  updatedAt          DateTime      @updatedAt
-  bookmarks          Bookmark[]
-  pages              Page[]
-  uploadBatch        UploadBatch?
-  viewHistory        ViewHistory[]
+  id           String        @id @default(cuid())
+  date         DateTime
+  language     Language
+  title        String
+  edition      String?
+  status       IssueStatus   @default(DRAFT)
+  publishedAt  DateTime?
+  publishedBy  String?
+  archivedAt   DateTime?
+  archivedBy   String?
+  metadata     Json?
+  sectionTags  String[]
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  bookmarks    Bookmark[]
+  pages        Page[]
+  uploadBatch  UploadBatch?
+  viewHistory  ViewHistory[]
 
   @@unique([date, language])
   @@index([date])

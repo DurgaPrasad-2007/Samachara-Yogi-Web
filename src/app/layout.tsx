@@ -261,7 +261,7 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body className="min-h-screen flex flex-col" style={{ background: 'var(--background)' }}>
+      <body className="min-h-screen flex flex-col" style={{ background: 'var(--background)' }} suppressHydrationWarning>
         {/* Skip to main content link for accessibility (WCAG) */}
         <a
           href="#main-content"

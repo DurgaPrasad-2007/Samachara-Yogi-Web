@@ -9,7 +9,7 @@
 4. ✅ Content must be PUBLISHED (not DRAFT)
 
 ---
-
+   
 ## 🔍 Step 1: Verify Your Site is Deployed
 
 1. **Check if your site is live:**

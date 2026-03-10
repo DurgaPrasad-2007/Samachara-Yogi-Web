@@ -5,12 +5,13 @@ import { Language as PrismaLanguage } from '@prisma/client'
 import { getLanguage } from '@/lib/get-language'
 import { Calendar, BookOpen, Download, Eye, Search, TrendingUp, Info, Users, Target, ArrowRight, ShieldCheck } from 'lucide-react'
 import { format } from 'date-fns'
-import { getImageWithFallback } from '@/lib/image-utils'
+
 import { prisma } from '@/lib/prisma'
 import { SafeImage } from '@/components/SafeImage'
 import { logger } from '@/lib/logger'
 import { TextAd } from '@/components/TextAd'
 import { HomeVerification } from '@/components/HomeVerification'
+import { getImageWithFallback } from '@/lib/image-utils'
 
 function toPrismaLanguage(lang: LanguageType): PrismaLanguage {
   return lang === LanguageType.TELUGU ? PrismaLanguage.TELUGU : PrismaLanguage.ENGLISH
@@ -252,19 +253,24 @@ export default async function HomePage() {
                       {format(new Date(todaysEpaper.date), 'MMMM dd, yyyy')}
                     </p>
                   </div>
-                  {todaysEpaper.pages?.[0] && (
-                    <div className="mb-4 rounded-xl overflow-hidden aspect-[4/5] relative" style={{ background: 'var(--warm-100)', border: '1px solid var(--warm-200)' }}>
-                      <SafeImage
-                        src={getImageWithFallback(
-                          todaysEpaper.pages[0].imageUrl,
-                          todaysEpaper.pages[0].thumbnailUrl
-                        )}
-                        alt="E-paper preview"
-                        className="w-full h-full object-contain transition-transform duration-500 group-hover:scale-105"
-                        loading="lazy"
-                      />
-                    </div>
-                  )}
+                  {(() => {
+                    const page = todaysEpaper.pages?.[0]
+                    const thumbSrc = getImageWithFallback(
+                      page?.imageUrl,
+                      page?.thumbnailUrl,
+                      page ? `/api/media/thumbnail?id=${todaysEpaper.id}&type=newspaper` : '/placeholder-image.png'
+                    )
+                    return (
+                      <div className="mb-4 rounded-xl overflow-hidden aspect-[4/5] relative" style={{ background: 'var(--warm-100)', border: '1px solid var(--warm-200)' }}>
+                        <img
+                          src={thumbSrc}
+                          alt={`${todaysEpaper.title} - E-paper preview`}
+                          className="w-full h-full object-contain transition-transform duration-500 group-hover:scale-105"
+                          loading="eager"
+                        />
+                      </div>
+                    )
+                  })()}
                   <div className="flex flex-col sm:flex-row gap-2">
                     <Link
                       href={`/epaper/${todaysEpaper.id}`}
@@ -321,19 +327,24 @@ export default async function HomePage() {
                       {format(new Date(monthlyMagazine.year, monthlyMagazine.month - 1), 'MMMM yyyy')}
                     </p>
                   </div>
-                  {(monthlyMagazine.featuredImage || monthlyMagazine.pages?.[0]) && (
-                    <div className="mb-4 rounded-xl overflow-hidden aspect-[4/5] relative" style={{ background: 'var(--warm-100)', border: '1px solid var(--warm-200)' }}>
-                      <SafeImage
-                        src={getImageWithFallback(
-                          monthlyMagazine.featuredImage || monthlyMagazine.pages?.[0]?.imageUrl,
-                          monthlyMagazine.pages?.[0]?.thumbnailUrl
-                        )}
-                        alt="Magazine cover"
-                        className="w-full h-full object-contain transition-transform duration-500 group-hover:scale-105"
-                        loading="lazy"
-                      />
-                    </div>
-                  )}
+                  {(() => {
+                    const page = monthlyMagazine.pages?.[0]
+                    const thumbSrc = getImageWithFallback(
+                      page?.imageUrl,
+                      monthlyMagazine.featuredImage || page?.thumbnailUrl,
+                      (page || monthlyMagazine.featuredImage) ? `/api/media/thumbnail?id=${monthlyMagazine.id}&type=magazine` : '/placeholder-image.png'
+                    )
+                    return (
+                      <div className="mb-4 rounded-xl overflow-hidden aspect-[4/5] relative" style={{ background: 'var(--warm-100)', border: '1px solid var(--warm-200)' }}>
+                        <img
+                          src={thumbSrc}
+                          alt={`${monthlyMagazine.title} - Magazine cover`}
+                          className="w-full h-full object-contain transition-transform duration-500 group-hover:scale-105"
+                          loading="lazy"
+                        />
+                      </div>
+                    )
+                  })()}
                   <div className="flex flex-col sm:flex-row gap-2">
                     <Link
                       href={`/magazine/${monthlyMagazine.id}`}
@@ -417,19 +428,24 @@ export default async function HomePage() {
                   className="card-warm overflow-hidden animate-scale-in group"
                   style={{ animationDelay: `${600 + index * 50}ms` }}
                 >
-                  {issue.pages?.[0] && (
-                    <div className="aspect-[3/4] overflow-hidden" style={{ background: 'var(--warm-100)' }}>
-                      <SafeImage
-                        src={getImageWithFallback(
-                          issue.pages[0].imageUrl,
-                          issue.pages[0].thumbnailUrl
-                        )}
-                        alt={issue.title}
-                        className="w-full h-full object-contain transition-transform duration-500 group-hover:scale-105"
-                        loading="lazy"
-                      />
-                    </div>
-                  )}
+                  {(() => {
+                    const page = issue.pages?.[0]
+                    const thumbSrc = getImageWithFallback(
+                      page?.imageUrl,
+                      page?.thumbnailUrl,
+                      page ? `/api/media/thumbnail?id=${issue.id}&type=newspaper` : '/placeholder-image.png'
+                    )
+                    return (
+                      <div className="aspect-[3/4] overflow-hidden" style={{ background: 'var(--warm-100)' }}>
+                        <img
+                          src={thumbSrc}
+                          alt={issue.title}
+                          className="w-full h-full object-contain transition-transform duration-500 group-hover:scale-105"
+                          loading="lazy"
+                        />
+                      </div>
+                    )
+                  })()}
                   <div className="p-3">
                     <h3 className="font-medium text-sm mb-1 line-clamp-2 font-sans group-hover:text-brand-red transition-colors" style={{ color: 'var(--heading)' }}>{issue.title}</h3>
                     <p className="text-xs font-sans" style={{ color: 'var(--warm-500)' }}>

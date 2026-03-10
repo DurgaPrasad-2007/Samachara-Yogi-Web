@@ -104,21 +104,39 @@ export async function POST(request: NextRequest) {
         'samachara-files'
       )
 
-      // Upload thumbnail for images (for now, use same file - in production, generate actual thumbnail)
+      // Generate a JPEG thumbnail for preview:
+      //  - If the file is an image, use it directly as the thumbnail source
+      //  - If it's a PDF, render page 1 to JPEG using pdfjs + canvas + sharp
       let thumbnailResult = null
-      if (!isPdf) {
-        try {
-          thumbnailResult = await uploadToSupabaseStorage(
-            buffer,
-            `thumb-${file.name}`,
-            'thumbnails',
-            'samachara-files'
-          )
-        } catch (error) {
-          // If thumbnail upload fails, continue without thumbnail
-          // Silently continue - thumbnail is optional
+      try {
+        let thumbBuffer: Buffer
+        let thumbFileName: string
+
+        if (isPdf) {
+          // Convert PDF page 1 → HIGH-QUALITY JPEG thumbnail
+          // 1800px width ensures crisp rendering for newspaper first pages
+          const { generatePdfThumbnail } = await import('@/lib/pdf-thumbnail')
+          const result = await generatePdfThumbnail(buffer, 1800)
+          thumbBuffer = result.buffer
+          thumbFileName = file.name.replace(/\.pdf$/i, '.jpg')
+        } else {
+          // For images, upload the same file as thumbnail
+          thumbBuffer = buffer
+          thumbFileName = `thumb-${file.name}`
         }
+
+        thumbnailResult = await uploadToSupabaseStorage(
+          thumbBuffer,
+          thumbFileName,
+          'thumbnails',
+          'samachara-files'
+        )
+      } catch (error) {
+        // Thumbnail generation failed — continue without thumbnail
+        // The viewer will still work via the main file; thumbnail is just for previews
+        console.error('Thumbnail generation failed for', file.name, error)
       }
+
 
       pages.push({
         pageNumber: index + 1,

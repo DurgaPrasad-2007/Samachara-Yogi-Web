@@ -39,19 +39,41 @@ export async function isImageAccessible(url: string): Promise<boolean> {
 }
 
 /**
- * Get image with error handling for Supabase URLs
+ * Check if a URL points to a PDF file (which cannot be displayed as an <img>)
+ */
+export function isPdfUrl(url: string | null | undefined): boolean {
+  if (!url) return false
+  const lower = url.toLowerCase().split('?')[0] // strip query params before checking extension
+  return lower.endsWith('.pdf')
+}
+
+/**
+ * Get the best displayable image URL for preview/thumbnail cards.
+ *
+ * Priority order:
+ *  1. thumbnailUrl  — always a proper raster image, preferred for previews
+ *  2. imageUrl      — only when it is NOT a PDF (PDFs can't render in <img> tags)
+ *  3. placeholder
+ *
+ * Rationale: when newspapers are uploaded as PDFs, the imageUrl stored in the
+ * database is the PDF file itself.  Passing a PDF URL to an <img> src causes
+ * ERR_BLOCKED_BY_ORB / broken-image in all major browsers.  The thumbnailUrl
+ * (when it exists) is the auto-generated JPEG thumbnail of the first page and
+ * is always safe to display.
  */
 export function getImageWithFallback(
   imageUrl: string | null | undefined,
   thumbnailUrl: string | null | undefined,
   placeholder: string = '/placeholder-image.png'
 ): string {
-  if (imageUrl) {
-    return getSafeImageUrl(imageUrl)
-  }
+  // 1. Thumbnail is always a proper image – use it first
   if (thumbnailUrl) {
     return getSafeImageUrl(thumbnailUrl)
   }
+  // 2. imageUrl is fine as long as it's not a PDF
+  if (imageUrl && !isPdfUrl(imageUrl)) {
+    return getSafeImageUrl(imageUrl)
+  }
+  // 3. Fall back to placeholder
   return placeholder
 }
-

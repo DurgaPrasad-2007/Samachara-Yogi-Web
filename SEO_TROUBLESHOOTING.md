@@ -8,7 +8,7 @@
 3. ⏳ Google needs to crawl and index (can take days to weeks)
 4. ✅ Content must be PUBLISHED (not DRAFT)
 
----
+---  
    
 ## 🔍 Step 1: Verify Your Site is Deployed
 

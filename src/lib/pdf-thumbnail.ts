@@ -10,7 +10,6 @@
 
 'use server'
 
-import sharp from 'sharp'
 import path from 'path'
 import os from 'os'
 import fs from 'fs'
@@ -167,6 +166,7 @@ export async function generatePdfThumbnail(
     }
 
     // 8. Post-process: sharpen text + compress to JPEG
+    const { default: sharp } = await import('sharp')
     const jpegBuffer = await sharp(canvas.toBuffer('image/png'))
         .ensureAlpha()
         .sharpen({ sigma: 0.8 })

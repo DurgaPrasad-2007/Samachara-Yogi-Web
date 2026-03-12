@@ -2,7 +2,7 @@
 
 ## Overview
 This guide documents the implementation of professional-grade PDF thumbnail generation for the Samachara Yogi newspaper platform. The system generates high-quality JPEG previews of PDF first pages for display on the homepage and search results.
-
+  
 ## Key Quality Improvements
 
 ### 1. **High-Resolution Rendering (1800px)**

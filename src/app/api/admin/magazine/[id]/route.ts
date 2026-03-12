@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { revalidatePath } from 'next/cache'
+// revalidates /, /magazine listing, and the specific magazine detail page
 import { getCurrentUser } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
 import { Language, IssueStatus } from '@prisma/client'
@@ -428,6 +430,10 @@ export async function DELETE(
         })
       )
 
+      // Invalidate home page cache so it shows updated magazine list
+      revalidatePath('/', 'layout')
+      revalidatePath('/magazine', 'page')
+
       return NextResponse.json({
         success: true,
         message: 'Issue archived successfully',
@@ -473,6 +479,10 @@ export async function DELETE(
           },
         })
       )
+
+      // Invalidate home page cache so it shows updated magazine list
+      revalidatePath('/', 'layout')
+      revalidatePath('/magazine', 'page')
 
       return NextResponse.json({
         success: true,

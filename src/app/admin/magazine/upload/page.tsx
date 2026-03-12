@@ -7,7 +7,7 @@ import Link from 'next/link'
 import { toast } from 'react-hot-toast'
 import { Upload, Calendar, FileText, X, ArrowLeft, Image as ImageIcon } from 'lucide-react'
 import { useDropzone } from 'react-dropzone'
-import { uploadFilesToSupabaseBatch } from '@/lib/supabase-client-upload'
+import { uploadFilesToSupabaseBatch, type ClientUploadResult } from '@/lib/supabase-client-upload'
 import { pdfToImages } from '@/lib/pdf-to-images'
 import { buildEditionFolder, buildEditionPdfPath, buildPageImagePath, sanitizePathSegment } from '@/lib/storage-paths'
 import { getSupabasePagesBucket } from '@/lib/supabase-buckets'
@@ -165,7 +165,13 @@ export default function UploadMagazinePage() {
               contentType: 'application/pdf',
             })
 
-            const pageBlobs = await pdfToImages(snapshot.pdfFile)
+            const pageBlobs = await pdfToImages(snapshot.pdfFile, undefined, (current, total) => {
+              update({
+                status: 'uploading',
+                progress: Math.round((current / total) * 25),
+                message: `Rendering page ${current} of ${total}...`,
+              })
+            })
             const totalFiles = pageBlobs.length + 1 + (snapshot.featuredImage ? 1 : 0)
             update({ totalFiles })
             const pageItems = await Promise.all(
@@ -227,13 +233,13 @@ export default function UploadMagazinePage() {
             (uploaded, total) => {
               update({
                 status: 'uploading',
-                progress: Math.round((uploaded / total) * 85),
-                message: `Uploading files ${uploaded}/${total}`,
+                progress: 25 + Math.round((uploaded / total) * 60),
+                message: `Uploading file ${uploaded} of ${total}...`,
               })
             }
           )
 
-          let featuredImageData = null
+          let featuredImageData: ClientUploadResult | null = null
           let pdfUrl: string | null = null
 
           uploadQueue.forEach((item, index) => {
@@ -262,6 +268,7 @@ export default function UploadMagazinePage() {
             }
           })
 
+          const finalFeaturedImage = featuredImageData as ClientUploadResult | null
           update({ status: 'saving', progress: 92, message: 'Saving issue to database...' })
           const response = await fetch('/api/admin/magazine', {
             method: 'POST',
@@ -274,11 +281,11 @@ export default function UploadMagazinePage() {
               volume: snapshot.formData.volume || null,
               language: snapshot.formData.language,
               status: snapshot.formData.status,
-              featuredImage: featuredImageData
+              featuredImage: finalFeaturedImage
                 ? {
-                    url: featuredImageData.url,
-                    key: featuredImageData.key,
-                    mimeType: featuredImageData.mimeType,
+                    url: finalFeaturedImage.url,
+                    key: finalFeaturedImage.key,
+                    mimeType: finalFeaturedImage.mimeType,
                   }
                 : null,
               pages,

@@ -5,6 +5,9 @@ import { GlobalViewer } from '@/components/GlobalViewer'
 import { prisma } from '@/lib/prisma'
 import { withPrismaRetry } from '@/lib/prisma-helper'
 
+export const dynamic = 'force-dynamic'
+export const revalidate = 0
+
 async function getNewspaper(id: string) {
     return await withPrismaRetry(() =>
         prisma.newspaperIssue.findUnique({

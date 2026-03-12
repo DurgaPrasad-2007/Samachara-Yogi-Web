@@ -11,7 +11,6 @@ import { SafeImage } from '@/components/SafeImage'
 import { logger } from '@/lib/logger'
 import { TextAd } from '@/components/TextAd'
 import { HomeVerification } from '@/components/HomeVerification'
-import { getImageWithFallback } from '@/lib/image-utils'
 
 function toPrismaLanguage(lang: LanguageType): PrismaLanguage {
   return lang === LanguageType.TELUGU ? PrismaLanguage.TELUGU : PrismaLanguage.ENGLISH
@@ -281,24 +280,22 @@ export default async function HomePage() {
                       {format(new Date(todaysEpaper.date), 'MMMM dd, yyyy')}
                     </p>
                   </div>
+
                   {(() => {
                     const page = todaysEpaper.pages?.[0]
-                    const thumbSrc = getImageWithFallback(
-                      page?.imageUrl,
-                      page?.thumbnailUrl,
-                      page ? `/api/media/thumbnail?id=${todaysEpaper.id}&type=newspaper` : '/placeholder-image.png'
-                    )
-                    return (
-                      <div className="mb-4 rounded-xl overflow-hidden aspect-[4/5] relative" style={{ background: 'var(--warm-100)', border: '1px solid var(--warm-200)' }}>
+                    const thumbSrc = page?.thumbnailUrl
+                    return thumbSrc ? (
+                      <div className="mb-4 rounded-xl overflow-hidden aspect-[3/4] relative" style={{ background: 'var(--warm-100)', border: '1px solid var(--warm-200)' }}>
                         <img
                           src={thumbSrc}
-                          alt={`${todaysEpaper.title} - E-paper preview`}
+                          alt={`${todaysEpaper.title} - E-paper cover`}
                           className="w-full h-full object-contain transition-transform duration-500 group-hover:scale-105"
-                          loading="eager"
+                          loading="lazy"
                         />
                       </div>
-                    )
+                    ) : null
                   })()}
+
                   <div className="flex flex-col sm:flex-row gap-2">
                     <Link
                       href={`/epaper/${todaysEpaper.id}`}
@@ -357,12 +354,8 @@ export default async function HomePage() {
                   </div>
                   {(() => {
                     const page = monthlyMagazine.pages?.[0]
-                    const thumbSrc = getImageWithFallback(
-                      page?.imageUrl,
-                      monthlyMagazine.featuredImage || page?.thumbnailUrl,
-                      (page || monthlyMagazine.featuredImage) ? `/api/media/thumbnail?id=${monthlyMagazine.id}&type=magazine` : '/placeholder-image.png'
-                    )
-                    return (
+                    const thumbSrc = monthlyMagazine.featuredImage || page?.thumbnailUrl || (page?.imageUrl && !page.imageUrl.toLowerCase().endsWith('.pdf') ? page.imageUrl : null)
+                    return thumbSrc ? (
                       <div className="mb-4 rounded-xl overflow-hidden aspect-[4/5] relative" style={{ background: 'var(--warm-100)', border: '1px solid var(--warm-200)' }}>
                         <img
                           src={thumbSrc}
@@ -371,7 +364,7 @@ export default async function HomePage() {
                           loading="lazy"
                         />
                       </div>
-                    )
+                    ) : null
                   })()}
                   <div className="flex flex-col sm:flex-row gap-2">
                     <Link
@@ -458,12 +451,8 @@ export default async function HomePage() {
                 >
                   {(() => {
                     const page = issue.pages?.[0]
-                    const thumbSrc = getImageWithFallback(
-                      page?.imageUrl,
-                      page?.thumbnailUrl,
-                      page ? `/api/media/thumbnail?id=${issue.id}&type=newspaper` : '/placeholder-image.png'
-                    )
-                    return (
+                    const thumbSrc = page?.thumbnailUrl || (page?.imageUrl && !page.imageUrl.toLowerCase().endsWith('.pdf') ? page.imageUrl : null)
+                    return thumbSrc ? (
                       <div className="aspect-[3/4] overflow-hidden" style={{ background: 'var(--warm-100)' }}>
                         <img
                           src={thumbSrc}
@@ -472,7 +461,7 @@ export default async function HomePage() {
                           loading="lazy"
                         />
                       </div>
-                    )
+                    ) : null
                   })()}
                   <div className="p-3">
                     <h3 className="font-medium text-sm mb-1 line-clamp-2 font-sans group-hover:text-brand-red transition-colors" style={{ color: 'var(--heading)' }}>{issue.title}</h3>

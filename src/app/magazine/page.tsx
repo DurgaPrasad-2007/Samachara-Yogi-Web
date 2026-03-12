@@ -19,7 +19,8 @@ async function getMagazines(lang: LanguageType) {
   try {
     const prismaLang = toPrismaLanguage(lang)
     
-    return await withPrismaRetry(() =>
+    // First try to fetch magazines in the selected language
+    let magazines = await withPrismaRetry(() =>
       prisma.magazineIssue.findMany({
       where: {
         status: 'PUBLISHED',
@@ -50,6 +51,42 @@ async function getMagazines(lang: LanguageType) {
       take: 100,
     })
   )
+    
+    // If no magazines found in selected language, fallback to any available language
+    if (magazines.length === 0) {
+      magazines = await withPrismaRetry(() =>
+        prisma.magazineIssue.findMany({
+          where: {
+            status: 'PUBLISHED',
+          },
+          orderBy: [
+            { year: 'desc' },
+            { month: 'desc' },
+          ],
+          select: {
+            id: true,
+            title: true,
+            month: true,
+            year: true,
+            issueNumber: true,
+            featuredImage: true,
+            language: true,
+            status: true,
+            pages: {
+              take: 1,
+              orderBy: { pageNumber: 'asc' },
+              select: {
+                thumbnailUrl: true,
+                imageUrl: true,
+              },
+            },
+          },
+          take: 100,
+        })
+      )
+    }
+    
+    return magazines
   } catch (error: any) {
     // Return empty array on any error
     console.error('Error in getMagazines:', error)

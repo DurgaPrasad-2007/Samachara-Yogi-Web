@@ -115,6 +115,12 @@ export function AdminUploadProvider({ children }: { children: React.ReactNode })
   }, [activeTaskId, tasks, updateTask])
 
   const activeCount = tasks.filter(task => task.status === 'queued' || task.status === 'uploading' || task.status === 'saving').length
+  const activeTaskProgress = tasks.find(t => t.status === 'uploading' || t.status === 'saving')?.progress ?? 0
+
+  // Auto-open the panel when a new upload starts
+  useEffect(() => {
+    if (activeCount > 0) setPanelOpen(true)
+  }, [activeCount])
 
   const value = useMemo(
     () => ({
@@ -133,12 +139,29 @@ export function AdminUploadProvider({ children }: { children: React.ReactNode })
         <button
           type="button"
           onClick={() => setPanelOpen(prev => !prev)}
-          className="relative flex items-center justify-center w-12 h-12 rounded-full bg-white border border-gray-200 shadow-lg hover:shadow-xl transition-shadow"
+          className={`relative flex items-center justify-center w-12 h-12 rounded-full bg-white shadow-lg hover:shadow-xl transition-shadow ${activeCount === 0 ? 'border border-gray-200' : ''}`}
           aria-label="Upload progress"
         >
-          <UploadCloud className="w-6 h-6 text-gray-700" />
           {activeCount > 0 && (
-            <span className="absolute -top-1 -right-1 bg-red-600 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center">
+            <svg
+              className="absolute inset-0 w-12 h-12 -rotate-90"
+              viewBox="0 0 48 48"
+              aria-hidden="true"
+            >
+              <circle cx="24" cy="24" r="19" fill="none" stroke="#dbeafe" strokeWidth="3" />
+              <circle
+                cx="24" cy="24" r="19" fill="none"
+                stroke="#2563eb" strokeWidth="3"
+                strokeLinecap="round"
+                strokeDasharray="119.38"
+                strokeDashoffset={119.38 * (1 - activeTaskProgress / 100)}
+                style={{ transition: 'stroke-dashoffset 0.4s ease' }}
+              />
+            </svg>
+          )}
+          <UploadCloud className={`w-6 h-6 ${activeCount > 0 ? 'text-blue-600' : 'text-gray-700'}`} />
+          {activeCount > 0 && (
+            <span className="absolute -top-1 -right-1 bg-red-600 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center font-medium">
               {activeCount}
             </span>
           )}
@@ -174,7 +197,7 @@ export function AdminUploadProvider({ children }: { children: React.ReactNode })
                         className={`h-full ${
                           task.status === 'failed' ? 'bg-red-500' : task.status === 'completed' ? 'bg-green-500' : 'bg-blue-500'
                         }`}
-                        style={{ width: `${Math.min(100, Math.max(0, task.progress))}%` }}
+                        style={{ width: `${Math.min(100, Math.max(0, task.progress))}%`, transition: 'width 0.4s ease' }}
                       />
                     </div>
                     <div className="flex items-center justify-between mt-2 text-xs text-gray-500">

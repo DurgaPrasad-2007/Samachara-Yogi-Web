@@ -112,8 +112,10 @@ export async function generatePdfThumbnail(
     targetWidth = 1800
 ): Promise<PdfThumbnailResult> {
     // 1. Import canvas first — must be available before pdfjs initialises
+    // canvas is a CJS module; dynamic import() wraps its exports under .default
     const canvasModule = await import('canvas')
-    const { createCanvas, registerFont } = canvasModule
+    const canvasExports = (canvasModule as any).default ?? canvasModule
+    const { createCanvas, registerFont } = canvasExports
 
     // 2. Install shims so embedded-font data-URIs get registered with node-canvas
     installFontFacePolyfill(registerFont as any)

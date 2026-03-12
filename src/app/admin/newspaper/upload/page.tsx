@@ -117,7 +117,13 @@ export default function UploadNewspaperPage() {
 
           if (snapshot.uploadMode === 'pdf' && snapshot.pdfFile) {
             update({ status: 'uploading', progress: 0, message: 'Extracting pages from PDF...' })
-            const pageBlobs = await pdfToImages(snapshot.pdfFile)
+            const pageBlobs = await pdfToImages(snapshot.pdfFile, undefined, (current, total) => {
+              update({
+                status: 'uploading',
+                progress: Math.round((current / total) * 25),
+                message: `Rendering page ${current} of ${total}...`,
+              })
+            })
             const totalFiles = pageBlobs.length + 1
             update({ totalFiles })
 
@@ -157,8 +163,8 @@ export default function UploadNewspaperPage() {
               (uploaded, total) => {
                 update({
                   status: 'uploading',
-                  progress: Math.round((uploaded / total) * 85),
-                  message: `Uploading files ${uploaded}/${total}`,
+                  progress: 25 + Math.round((uploaded / total) * 60),
+                  message: `Uploading file ${uploaded} of ${total}...`,
                 })
               }
             )
@@ -197,7 +203,7 @@ export default function UploadNewspaperPage() {
             )
 
             const uploads = await uploadFilesToSupabaseBatch(
-              pageItems.map(item => ({
+              pageItems.map(item => ({  
                 file: item.file,
                 path: item.path,
                 contentType: item.file.type,
@@ -207,8 +213,8 @@ export default function UploadNewspaperPage() {
               (uploaded, total) => {
                 update({
                   status: 'uploading',
-                  progress: Math.round((uploaded / total) * 85),
-                  message: `Uploading files ${uploaded}/${total}`,
+                  progress: 25 + Math.round((uploaded / total) * 60),
+                  message: `Uploading file ${uploaded} of ${total}...`,
                 })
               }
             )

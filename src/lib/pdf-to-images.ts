@@ -1,22 +1,35 @@
 /**
  * Converts PDF pages to JPEG images using pdfjs-dist
  */
-import * as pdfjs from 'pdfjs-dist'
+let pdfjs: any = null
 
-// Set up worker in browser environment (local bundle, no CDN)
-if (typeof window !== 'undefined') {
-  pdfjs.GlobalWorkerOptions.workerSrc = new URL(
-    'pdfjs-dist/build/pdf.worker.min.mjs',
-    import.meta.url
-  ).toString()
+// Lazy-load pdfjs with worker configuration to avoid webpack bundling issues
+async function getPdfjsModule() {
+  if (pdfjs) return pdfjs
+  
+  const module = await import('pdfjs-dist')
+  pdfjs = module
+  
+  // Set up worker in browser environment.
+  // We reference a static public URL so webpack does NOT bundle the worker file
+  // (which would cause Terser to fail on its ES-module import/export syntax).
+  if (typeof window !== 'undefined') {
+    pdfjs.GlobalWorkerOptions.workerSrc = '/worker/pdf.worker.min.mjs'
+  }
+  
+  return pdfjs
 }
 
 export async function pdfToImages(
   file: File | Blob,
-  maxPages?: number
+  maxPages?: number,
+  onProgress?: (current: number, total: number) => void
 ): Promise<Blob[]> {
+  // Load pdfjs dynamically to avoid webpack bundling issues on the client side
+  const pdfjsModule = await getPdfjsModule()
+  
   const arrayBuffer = await file.arrayBuffer()
-  const pdf = await pdfjs.getDocument({ data: arrayBuffer }).promise
+  const pdf = await pdfjsModule.getDocument({ data: arrayBuffer }).promise
   const imageBlobs: Blob[] = []
 
   const pagesToProcess = maxPages ? Math.min(maxPages, pdf.numPages) : pdf.numPages
@@ -48,6 +61,7 @@ export async function pdfToImages(
     })
 
     imageBlobs.push(blob)
+    onProgress?.(pageNum, pagesToProcess)
   }
 
   return imageBlobs

@@ -28,11 +28,15 @@ const nextConfig = {
     // Enable webpack build worker
     webpackBuildWorker: true,
     // Prevent webpack from bundling these server-only packages.
-    // pdfjs-dist needs to load pdf.worker.mjs at runtime from node_modules;
-    // bundling it breaks the dynamic import that the fake-worker setup uses.
-    // (Next.js 14 uses experimental.serverComponentsExternalPackages;
-    //  Next.js 15 graduated this to the top-level serverExternalPackages.)
     serverComponentsExternalPackages: ['canvas', 'pdfjs-dist', 'sharp'],
+    // Disable the client-side Router Cache so navigating between pages
+    // always fetches fresh server-rendered HTML instead of serving a 30s
+    // stale snapshot. Without this, force-dynamic on the server is not
+    // enough — the browser still serves the cached page on back/forward.
+    staleTimes: {
+      dynamic: 0,
+      static: 0,
+    },
   },
 
   // Disable React Strict Mode in development to prevent double rendering

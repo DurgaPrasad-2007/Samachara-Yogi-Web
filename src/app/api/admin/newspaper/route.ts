@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { revalidatePath } from 'next/cache'
 import { getCurrentUser } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
 import { Language, IssueStatus } from '@prisma/client'
@@ -149,6 +150,11 @@ export async function POST(request: NextRequest) {
         },
       })
     )
+
+    // Invalidate all public-facing pages that list or display newspapers
+    revalidatePath('/', 'layout')
+    revalidatePath('/epaper', 'page')
+    revalidatePath(`/epaper/${issue.id}`, 'page')
 
     return NextResponse.json({
       success: true,

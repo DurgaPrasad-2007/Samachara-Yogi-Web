@@ -19,7 +19,8 @@ async function getEpapers(lang: LanguageType) {
   try {
     const prismaLang = toPrismaLanguage(lang)
     
-    return await withPrismaRetry(() =>
+    // First try to fetch epapers in the selected language
+    let epapers = await withPrismaRetry(() =>
       prisma.newspaperIssue.findMany({
       where: {
         status: 'PUBLISHED',
@@ -44,6 +45,36 @@ async function getEpapers(lang: LanguageType) {
       take: 100,
     })
   )
+    
+    // If no epapers found in selected language, fallback to any available language
+    if (epapers.length === 0) {
+      epapers = await withPrismaRetry(() =>
+        prisma.newspaperIssue.findMany({
+          where: {
+            status: 'PUBLISHED',
+          },
+          orderBy: { date: 'desc' },
+          select: {
+            id: true,
+            title: true,
+            date: true,
+            language: true,
+            status: true,
+            pages: {
+              take: 1,
+              orderBy: { pageNumber: 'asc' },
+              select: {
+                thumbnailUrl: true,
+                imageUrl: true,
+              },
+            },
+          },
+          take: 100,
+        })
+      )
+    }
+    
+    return epapers
   } catch (error: any) {
     // Return empty array on any error
     console.error('Error in getEpapers:', error)

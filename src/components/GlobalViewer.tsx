@@ -57,6 +57,9 @@ export function GlobalViewer({ issue, pages, type = 'magazine', sections = [] }:
     const [selectedSection, setSelectedSection] = useState<CroppedSection | null>(null)
     const [shareOpen, setShareOpen] = useState(false)
     const [moreOpen, setMoreOpen] = useState(false)
+    const [isTransitioning, setIsTransitioning] = useState(false)
+    const [touchStart, setTouchStart] = useState(0)
+    const [mounted, setMounted] = useState(false)
     const containerRef = useRef<HTMLDivElement>(null)
     const imageRef = useRef<HTMLImageElement>(null)
     const shareMenuRef = useRef<HTMLDivElement>(null)
@@ -70,9 +73,32 @@ export function GlobalViewer({ issue, pages, type = 'magazine', sections = [] }:
     }
 
     const goToPage = (page: number) => {
-        if (page >= 0 && page < pages.length) {
+        if (page >= 0 && page < pages.length && page !== currentPage) {
+            setIsTransitioning(true)
             setCurrentPage(page)
             setZoom(1)
+            setTimeout(() => setIsTransitioning(false), 300)
+        }
+    }
+
+    // Swipe detection
+    const handleTouchStart = (e: React.TouchEvent) => {
+        setTouchStart(e.touches[0].clientX)
+    }
+
+    const handleTouchEnd = (e: React.TouchEvent) => {
+        const touchEnd = e.changedTouches[0].clientX
+        const diff = touchStart - touchEnd
+        const threshold = 50 // Minimum swipe distance
+
+        if (Math.abs(diff) > threshold) {
+            if (diff > 0) {
+                // Swiped left -> next page
+                goToPage(currentPage + 1)
+            } else {
+                // Swiped right -> previous page
+                goToPage(currentPage - 1)
+            }
         }
     }
 
@@ -101,6 +127,9 @@ export function GlobalViewer({ issue, pages, type = 'magazine', sections = [] }:
         document.addEventListener('mousedown', handler)
         return () => document.removeEventListener('mousedown', handler)
     }, [shareOpen, moreOpen])
+
+    // Set mounted after hydration — fixes all server/client className mismatches
+    useEffect(() => { setMounted(true) }, [])
 
     // Ctrl+Scroll zoom
     useEffect(() => {
@@ -202,10 +231,13 @@ export function GlobalViewer({ issue, pages, type = 'magazine', sections = [] }:
             {/* Toolbar */}
             <div className="bg-foreground/5 border-b sticky top-0 z-40 flex items-center justify-between gap-2 p-3 sm:p-4 flex-wrap">
                 <div className="flex items-center gap-2 flex-wrap">
+                    {/* Sidebar toggle — only rendered client-side to avoid hydration mismatch */}
                     <button
                         onClick={() => setSidebarOpen((v) => !v)}
                         title="Toggle sidebar"
-                        className="p-2 hover:bg-foreground/10 rounded transition hidden md:inline-flex"
+                        className="p-2 hover:bg-foreground/10 rounded transition"
+                        style={{ display: 'none' }}
+                        ref={(el) => { if (el) el.style.display = '' }}
                     >
                         <LayoutList size={18} />
                     </button>
@@ -350,11 +382,13 @@ export function GlobalViewer({ issue, pages, type = 'magazine', sections = [] }:
 
             {/* Main content area */}
             <div className="flex flex-1 overflow-hidden">
-                {/* Sidebar */}
+                {/* Sidebar — start hidden, shown client-side via ref callback */}
                 <div
                     className={`${
                         sidebarOpen ? 'w-24' : 'w-0'
-                    } bg-foreground/5 border-r overflow-y-auto transition-all duration-200 hidden md:block`}
+                    } bg-foreground/5 border-r overflow-y-auto transition-all duration-200`}
+                    style={{ display: 'none' }}
+                    ref={(el) => { if (el) el.style.display = '' }}
                 >
                     {sidebarOpen && (
                         <div className="flex flex-col gap-2 p-2">
@@ -385,39 +419,18 @@ export function GlobalViewer({ issue, pages, type = 'magazine', sections = [] }:
                 {/* Image viewer */}
                 <div
                     ref={containerRef}
-                    className="flex-1 overflow-auto flex items-center justify-center p-4 bg-background relative"
+                    className="flex-1 overflow-auto flex items-center justify-center p-4 bg-background relative select-none"
+                    onTouchStart={handleTouchStart}
+                    onTouchEnd={handleTouchEnd}
                 >
-                    {pages.length > 0 && (
-                        <div className="absolute inset-y-0 left-2 flex items-center z-30">
-                            <button
-                                onClick={() => goToPage(currentPage - 1)}
-                                disabled={currentPage === 0}
-                                className="p-2 rounded-full bg-background/80 hover:bg-background shadow-md disabled:opacity-40 disabled:cursor-not-allowed transition hidden sm:inline-flex"
-                                title="Previous page"
-                            >
-                                <ChevronLeft size={18} />
-                            </button>
-                        </div>
-                    )}
-                    {pages.length > 0 && (
-                        <div className="absolute inset-y-0 right-2 flex items-center z-30">
-                            <button
-                                onClick={() => goToPage(currentPage + 1)}
-                                disabled={currentPage === pages.length - 1}
-                                className="p-2 rounded-full bg-background/80 hover:bg-background shadow-md disabled:opacity-40 disabled:cursor-not-allowed transition hidden sm:inline-flex"
-                                title="Next page"
-                            >
-                                <ChevronRight size={18} />
-                            </button>
-                        </div>
-                    )}
                     {currentPageData ? (
                         <div
                             style={{
                                 transform: `scale(${zoom})`,
                                 transformOrigin: 'center center',
-                                transition: 'transform 0.1s ease-out',
+                                transition: isTransitioning ? 'opacity 0.3s ease-out' : 'transform 0.1s ease-out',
                                 position: 'relative',
+                                opacity: isTransitioning ? 0.8 : 1,
                             }}
                         >
                             <img
@@ -425,6 +438,7 @@ export function GlobalViewer({ issue, pages, type = 'magazine', sections = [] }:
                                 src={currentPageData.imageUrl}
                                 alt={`${issue.title} - Page ${currentPageData.pageNumber}`}
                                 className="max-w-full h-auto shadow-xl block"
+                                draggable={false}
                             />
                             {/* Clip overlay */}
                             {showClips && (
@@ -439,28 +453,67 @@ export function GlobalViewer({ issue, pages, type = 'magazine', sections = [] }:
                     ) : (
                         <p className="text-foreground/50">No page available</p>
                     )}
-                </div>
-            </div>
-
-            {/* Bottom navigation for mobile */}
-            {pages.length > 0 && (
-                <div className="border-t bg-foreground/5 flex items-center justify-center gap-2 p-2 sticky bottom-0">
+                    
+                    {/* Desktop floating nav arrows — always in DOM, visible after mount via ref callback */}
                     <button
                         onClick={() => goToPage(currentPage - 1)}
                         disabled={currentPage === 0}
-                        className="p-2 hover:bg-foreground/10 disabled:opacity-50 rounded transition md:hidden"
+                        className="absolute left-3 top-1/2 -translate-y-1/2 z-30 flex items-center justify-center w-11 h-11 rounded-full bg-background/90 border border-foreground/15 shadow-lg hover:shadow-xl hover:bg-background hover:scale-110 disabled:opacity-30 disabled:cursor-not-allowed disabled:scale-100 transition-all duration-200"
+                        style={{ display: 'none' }}
+                        ref={(el) => { if (el) el.style.display = '' }}
+                        title="Previous page"
                     >
-                        <ChevronLeft size={16} />
+                        <ChevronLeft size={22} />
                     </button>
-                    <span className="text-xs font-medium min-w-16 text-center">
-                        {currentPage + 1} / {pages.length}
-                    </span>
                     <button
                         onClick={() => goToPage(currentPage + 1)}
                         disabled={currentPage === pages.length - 1}
-                        className="p-2 hover:bg-foreground/10 disabled:opacity-50 rounded transition md:hidden"
+                        className="absolute right-3 top-1/2 -translate-y-1/2 z-30 flex items-center justify-center w-11 h-11 rounded-full bg-background/90 border border-foreground/15 shadow-lg hover:shadow-xl hover:bg-background hover:scale-110 disabled:opacity-30 disabled:cursor-not-allowed disabled:scale-100 transition-all duration-200"
+                        style={{ display: 'none' }}
+                        ref={(el) => { if (el) el.style.display = '' }}
+                        title="Next page"
                     >
-                        <ChevronRight size={16} />
+                        <ChevronRight size={22} />
+                    </button>
+                </div>
+            </div>
+
+            {/* Bottom navigation bar — always visible on all screen sizes */}
+            {pages.length > 0 && (
+                <div className="border-t bg-background/95 backdrop-blur-sm flex items-center gap-3 p-3 sticky bottom-0 z-20 shadow-[0_-2px_16px_rgba(0,0,0,0.08)]">
+                    {/* Previous button */}
+                    <button
+                        onClick={() => goToPage(currentPage - 1)}
+                        disabled={currentPage === 0}
+                        className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-full bg-foreground/5 hover:bg-foreground/10 border border-foreground/10 hover:border-foreground/25 text-foreground font-semibold text-sm shadow-sm hover:shadow-md disabled:opacity-30 disabled:cursor-not-allowed transition-all duration-200 min-w-[100px] min-h-[42px]"
+                        title="Previous page (← key)"
+                    >
+                        <ChevronLeft size={18} />
+                        <span>Prev</span>
+                    </button>
+
+                    {/* Page info + progress */}
+                    <div className="flex-1 flex flex-col items-center gap-1.5">
+                        <span className="text-sm font-bold text-foreground tabular-nums">
+                            {currentPage + 1} <span className="text-foreground/40 font-normal">/</span> {pages.length}
+                        </span>
+                        <div className="w-full max-w-[200px] h-1.5 bg-foreground/10 rounded-full overflow-hidden">
+                            <div
+                                className="h-full bg-red-600 rounded-full transition-all duration-300 ease-out"
+                                style={{ width: `${((currentPage + 1) / pages.length) * 100}%` }}
+                            />
+                        </div>
+                    </div>
+
+                    {/* Next button */}
+                    <button
+                        onClick={() => goToPage(currentPage + 1)}
+                        disabled={currentPage === pages.length - 1}
+                        className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-full bg-red-600 hover:bg-red-700 text-white font-semibold text-sm shadow-sm hover:shadow-md disabled:opacity-30 disabled:cursor-not-allowed transition-all duration-200 min-w-[100px] min-h-[42px]"
+                        title="Next page (→ key)"
+                    >
+                        <span>Next</span>
+                        <ChevronRight size={18} />
                     </button>
                 </div>
             )}

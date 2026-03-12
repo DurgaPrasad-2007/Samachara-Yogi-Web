@@ -7,8 +7,8 @@ let pdfjs: any = null
 async function getPdfjsModule() {
   if (pdfjs) return pdfjs
   
-  const module = await import('pdfjs-dist')
-  pdfjs = module
+  const pdfjsModule = await import('pdfjs-dist')
+  pdfjs = pdfjsModule
   
   // Set up worker in browser environment.
   // We reference a static public URL so webpack does NOT bundle the worker file

@@ -7,6 +7,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getCurrentUser } from '@/lib/auth'
 import { uploadToSupabaseStorage } from '@/lib/supabase-storage'
+import { getSupabasePagesBucket } from '@/lib/supabase-buckets'
 
 export const runtime = 'nodejs'
 export const maxDuration = 60
@@ -36,7 +37,7 @@ export async function POST(request: NextRequest) {
     const formData = await request.formData()
     const file = formData.get('file') as File | null
     const folder = (formData.get('folder') as string) || 'pages'
-    const bucketName = (formData.get('bucketName') as string) || 'samachara-files'
+    const bucketName = getSupabasePagesBucket()
 
     if (!file) {
       return NextResponse.json(

@@ -177,6 +177,7 @@ model Page {
   bucketKey       String          @default("")
   thumbnailKey    String?
   bookmarks       Bookmark[]
+  croppedSections CroppedSection[]
   issue           NewspaperIssue? @relation(fields: [issueId], references: [id], onDelete: Cascade)
   magazineIssue   MagazineIssue?  @relation(fields: [magazineIssueId], references: [id], onDelete: Cascade)
   viewHistory     ViewHistory[]
@@ -231,6 +232,23 @@ model Bookmark {
   @@index([issueId])
   @@index([magazineIssueId])
   @@index([pageId])
+}
+
+model CroppedSection {
+  id          String   @id @default(cuid())
+  pageId      String
+  x           Int      // X coordinate in pixels
+  y           Int      // Y coordinate in pixels
+  width       Int      // Width in pixels
+  height      Int      // Height in pixels
+  label       String?  // Article label
+  shareSlug   String   @unique
+  imageUrl    String?  // Cached cropped image URL
+  createdAt   DateTime @default(now())
+  page        Page     @relation(fields: [pageId], references: [id], onDelete: Cascade)
+
+  @@index([pageId])
+  @@index([shareSlug])
 }
 
 model ViewHistory {

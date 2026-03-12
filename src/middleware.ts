@@ -32,20 +32,27 @@ export function middleware(request: NextRequest) {
   // Content Security Policy (2025 Best Practices with Supabase support)
   // Note: Some browsers (like Opera) may block Supabase domains via built-in ad blockers
   // Users may need to whitelist the domain in their browser settings
-  const csp = [
+  const cspDirectives = [
     "default-src 'self'",
-    "script-src 'self' 'unsafe-eval' 'unsafe-inline' blob: https://www.googletagmanager.com https://*.google-analytics.com", // Allow blob: for dynamic scripts and Google Analytics
+    "script-src 'self' 'unsafe-eval' 'unsafe-inline' blob: https://www.googletagmanager.com https://*.google-analytics.com https://unpkg.com", // Allow blob: for dynamic scripts and Google Analytics and unpkg
+    "worker-src 'self' blob: https://unpkg.com", // Allow worker from unpkg for PDF.js
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com", // Allow Google Fonts stylesheets
-    "img-src 'self' data: https: blob: http://localhost:*", // Allow images from any HTTPS source, blob URLs, and localhost for dev
+    "img-src 'self' data: https: blob: http://localhost:* http: 192.168.1.4:*", // Allow images from any HTTPS source, blob URLs, and localhost for dev
     "font-src 'self' data: https://fonts.gstatic.com", // Allow Google Fonts
-    "connect-src 'self' https://*.supabase.co https://*.supabase.in https://www.google-analytics.com https://*.google-analytics.com https://*.googletagmanager.com https://fonts.googleapis.com https://fonts.gstatic.com http://localhost:*", // Allow Supabase API connections, Google Analytics, and Google Fonts
-    "frame-src 'self' https://*.supabase.co https://*.supabase.in blob: data: http://localhost:*", // Allow Supabase iframes and blob PDFs
+    "connect-src 'self' https://*.supabase.co https://*.supabase.in https://www.google-analytics.com https://*.google-analytics.com https://*.googletagmanager.com https://fonts.googleapis.com https://fonts.gstatic.com http://localhost:* http: 192.168.1.4:*", // Allow Supabase API connections, Google Analytics, and Google Fonts
+    "frame-src 'self' https://*.supabase.co https://*.supabase.in blob: data: http://localhost:* http: 192.168.1.4:*", // Allow Supabase iframes and blob PDFs
     "object-src 'self' https://*.supabase.co https://*.supabase.in blob: data:", // Allow object tags for PDFs from Supabase
     "base-uri 'self'", // Restrict base tag URLs
     "form-action 'self'", // Restrict form submissions
     "frame-ancestors 'self'", // Prevent clickjacking
-    "upgrade-insecure-requests", // Upgrade HTTP to HTTPS (only in production)
-  ].join('; ')
+  ]
+  
+  // Only upgrade to HTTPS in production
+  if (process.env.NODE_ENV === 'production') {
+    cspDirectives.push("upgrade-insecure-requests")
+  }
+  
+  const csp = cspDirectives.join('; ')
   response.headers.set('Content-Security-Policy', csp)
   
   // HSTS (only in production)

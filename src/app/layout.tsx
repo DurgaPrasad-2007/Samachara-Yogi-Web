@@ -144,9 +144,6 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
-        {/* Preload critical resources */}
-        <link rel="preload" href="/Main Title.jpeg" as="image" type="image/jpeg" />
-
         {/* Resource Hints for Performance - Optimized */}
         {supabaseDomain && (
           <>

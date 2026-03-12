@@ -2,11 +2,12 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getCurrentUser } from '@/lib/auth'
 import { rateLimit, getClientIdentifier, RateLimitPresets } from '@/lib/rate-limit'
 import { uploadToSupabaseStorage } from '@/lib/supabase-storage'
+import { getSupabasePagesBucket } from '@/lib/supabase-buckets'
 import { sanitizeFilename } from '@/lib/validation'
 
 /**
- * Upload file to cloud storage bucket
- * This route handles the actual upload to S3/R2/etc.
+ * Upload file to Supabase Storage
+ * Uses service role key via server-side upload
  */
 export async function POST(request: NextRequest) {
   try {
@@ -92,7 +93,7 @@ export async function POST(request: NextRequest) {
     const sanitizedFileName = sanitizeFilename(file.name)
 
     // Upload to Supabase Storage
-    const bucketName = process.env.BUCKET_NAME || 'samachara-files'
+    const bucketName = getSupabasePagesBucket()
     const uploadResult = await uploadToSupabaseStorage(
       buffer,
       sanitizedFileName,
@@ -119,127 +120,5 @@ export async function POST(request: NextRequest) {
       { error: 'Failed to upload file' },
       { status: 500 }
     )
-  }
-}
-
-async function uploadToR2(
-  buffer: Buffer,
-  key: string,
-  mimeType: string,
-  bucketUrl: string,
-  bucketName: string,
-  accessKeyId?: string,
-  secretAccessKey?: string
-): Promise<string> {
-  // Use @aws-sdk/client-s3 for R2 (S3-compatible)
-  const { S3Client, PutObjectCommand } = await import('@aws-sdk/client-s3')
-  
-  const endpoint = bucketUrl.includes('r2.dev') 
-    ? `https://${bucketName}.r2.cloudflarestorage.com`
-    : bucketUrl
-
-  const s3Client = new S3Client({
-    region: 'auto',
-    endpoint,
-    credentials: accessKeyId && secretAccessKey ? {
-      accessKeyId,
-      secretAccessKey,
-    } : undefined,
-  })
-
-  await s3Client.send(
-    new PutObjectCommand({
-      Bucket: bucketName,
-      Key: key,
-      Body: buffer,
-      ContentType: mimeType,
-      CacheControl: 'public, max-age=31536000, immutable',
-    })
-  )
-
-  // Return public URL
-  return getBucketUrl(key)
-}
-
-async function uploadToS3(
-  buffer: Buffer,
-  key: string,
-  mimeType: string,
-  bucketUrl: string,
-  bucketName: string,
-  accessKeyId?: string,
-  secretAccessKey?: string
-): Promise<string> {
-  const { S3Client, PutObjectCommand } = await import('@aws-sdk/client-s3')
-  
-  const s3Client = new S3Client({
-    region: process.env.AWS_REGION || 'us-east-1',
-    credentials: accessKeyId && secretAccessKey ? {
-      accessKeyId,
-      secretAccessKey,
-    } : undefined,
-  })
-
-  await s3Client.send(
-    new PutObjectCommand({
-      Bucket: bucketName,
-      Key: key,
-      Body: buffer,
-      ContentType: mimeType,
-      CacheControl: 'public, max-age=31536000, immutable',
-    })
-  )
-
-  return getBucketUrl(key)
-}
-
-async function uploadToS3Compatible(
-  buffer: Buffer,
-  key: string,
-  mimeType: string,
-  bucketUrl: string,
-  bucketName: string,
-  accessKeyId?: string,
-  secretAccessKey?: string
-): Promise<string> {
-  // Generic S3-compatible upload
-  const { S3Client, PutObjectCommand } = await import('@aws-sdk/client-s3')
-  
-  const s3Client = new S3Client({
-    region: 'auto',
-    endpoint: bucketUrl,
-    forcePathStyle: true,
-    credentials: accessKeyId && secretAccessKey ? {
-      accessKeyId,
-      secretAccessKey,
-    } : undefined,
-  })
-
-  await s3Client.send(
-    new PutObjectCommand({
-      Bucket: bucketName,
-      Key: key,
-      Body: buffer,
-      ContentType: mimeType,
-      CacheControl: 'public, max-age=31536000, immutable',
-    })
-  )
-
-  return getBucketUrl(key)
-}
-
-function getBucketUrl(key: string): string {
-  const bucketUrl = process.env.BUCKET_URL
-  const bucketName = process.env.BUCKET_NAME
-  
-  if (bucketUrl?.includes('r2.dev')) {
-    return `https://${bucketName}.r2.dev/${key}`
-  } else if (bucketUrl?.includes('cloudflare')) {
-    return `${bucketUrl}/${key}`
-  } else if (bucketUrl?.includes('s3.') || bucketUrl?.includes('amazonaws.com')) {
-    const region = process.env.AWS_REGION || 'us-east-1'
-    return `https://${bucketName}.s3.${region}.amazonaws.com/${key}`
-  } else {
-    return `${bucketUrl}/${key}`
   }
 }

@@ -29,6 +29,7 @@ export default async function HomePage() {
   let todaysEpaper = null
   let monthlyMagazine = null
   let recentIssues: any[] = []
+  let todaysEpaperIsFallback = false
 
   try {
     // Use Promise.allSettled to handle individual failures gracefully
@@ -75,6 +76,27 @@ export default async function HomePage() {
       // Fetched recent issues
     } else if (results[2].status === 'rejected') {
       // Failed to fetch recent issues
+    }
+
+    if (!todaysEpaper) {
+      const anyLanguageIssue = await getTodaysNewspaper()
+      if (anyLanguageIssue) {
+        todaysEpaper = anyLanguageIssue
+        todaysEpaperIsFallback = true
+      }
+    }
+
+    if (recentIssues.length === 0) {
+      const anyLanguageRecent = await getRecentNewspapers(5)
+      if (anyLanguageRecent?.length) {
+        recentIssues = anyLanguageRecent
+      }
+    }
+
+    if (!todaysEpaper && recentIssues.length > 0) {
+      // Fallback to the most recent published issue to keep homepage fresh
+      todaysEpaper = recentIssues[0]
+      todaysEpaperIsFallback = true
     }
   } catch (error: any) {
     // Database connection error on homepage
@@ -239,7 +261,13 @@ export default async function HomePage() {
                   </div>
                 </div>
                 <span className="badge text-white text-xs px-2 py-1" style={{ background: 'rgba(255,255,255,0.2)', backdropFilter: 'blur(8px)' }}>
-                  {lang === LanguageType.TELUGU ? 'నేడు' : 'Today'}
+                  {todaysEpaperIsFallback
+                    ? lang === LanguageType.TELUGU
+                      ? 'ఇటీవలి'
+                      : 'Latest'
+                    : lang === LanguageType.TELUGU
+                      ? 'నేడు'
+                      : 'Today'}
                 </span>
               </div>
             </div>

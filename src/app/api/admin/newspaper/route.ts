@@ -2,8 +2,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getCurrentUser } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
 import { Language, IssueStatus } from '@prisma/client'
-import { uploadToSupabaseStorage } from '@/lib/supabase-storage'
 import { withPrismaRetry } from '@/lib/prisma-helper'
+import { rateLimit, getClientIdentifier, RateLimitPresets } from '@/lib/rate-limit'
 
 // Increase body size limit for file uploads
 export const runtime = 'nodejs'
@@ -11,6 +11,19 @@ export const maxDuration = 60
 
 export async function POST(request: NextRequest) {
   try {
+    const clientId = getClientIdentifier(request)
+    const rateLimitResult = rateLimit(clientId, {
+      ...RateLimitPresets.upload,
+      identifier: 'admin-newspaper-upload',
+    })
+
+    if (!rateLimitResult.allowed) {
+      return NextResponse.json(
+        { error: 'Too many upload requests. Please try again later.' },
+        { status: 429 }
+      )
+    }
+
     const user = await getCurrentUser()
 
     if (!user) {
@@ -29,13 +42,24 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    const formData = await request.formData()
-
-    const date = formData.get('date') as string
-    const title = formData.get('title') as string
-    const edition = formData.get('edition') as string | null
-    const language = formData.get('language') as Language
-    const status = formData.get('status') as IssueStatus
+    const body = await request.json()
+    const date = body.date as string
+    const title = body.title as string
+    const edition = (body.edition as string | null) || null
+    const language = body.language as Language
+    const status = body.status as IssueStatus
+    const pages = (body.pages || []) as Array<{
+      pageNumber: number
+      imageUrl: string
+      thumbnailUrl: string | null
+      pdfUrl: string | null
+      fileMimeType: string
+      fileName: string
+      bucketKey: string
+      thumbnailKey: string | null
+      width?: number
+      height?: number
+    }>
 
     if (!date || !title || !language) {
       return NextResponse.json(
@@ -61,112 +85,43 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    // Get page files
-    const pageFiles = formData.getAll('pages') as File[]
-
-    if (pageFiles.length === 0) {
+    if (!pages || pages.length === 0) {
       return NextResponse.json(
         { error: 'At least one page is required' },
         { status: 400 }
       )
     }
 
-    // Check Supabase storage configuration
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL
-    const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY
-
-    if (!supabaseUrl || !supabaseServiceKey) {
-      return NextResponse.json(
-        {
-          error: 'Storage bucket not configured',
-          message: 'Please set NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in your .env file.'
+    const issue = await prisma.$transaction(async (tx) => {
+      const created = await tx.newspaperIssue.create({
+        data: {
+          date: new Date(date),
+          title,
+          edition: edition || null,
+          language,
+          status: status || 'DRAFT',
+          publishedAt: status === 'PUBLISHED' ? new Date() : null,
+          publishedBy: status === 'PUBLISHED' ? user.userId : null,
         },
-        { status: 500 }
-      )
-    }
-
-    // Upload files to bucket and create page records
-    const pages = []
-
-    for (let index = 0; index < pageFiles.length; index++) {
-      const file = pageFiles[index]
-      const isPdf = file.type === 'application/pdf'
-
-      // Convert file to buffer
-      const bytes = await file.arrayBuffer()
-      const buffer = Buffer.from(bytes)
-
-      // Upload main file to Supabase Storage
-      const uploadResult = await uploadToSupabaseStorage(
-        buffer,
-        file.name,
-        'pages',
-        'samachara-files'
-      )
-
-      // Generate a JPEG thumbnail for preview:
-      //  - If the file is an image, use it directly as the thumbnail source
-      //  - If it's a PDF, render page 1 to JPEG using pdfjs + canvas + sharp
-      let thumbnailResult = null
-      try {
-        let thumbBuffer: Buffer
-        let thumbFileName: string
-
-        if (isPdf) {
-          // Convert PDF page 1 → HIGH-QUALITY JPEG thumbnail
-          // 1800px width ensures crisp rendering for newspaper first pages
-          const { generatePdfThumbnail } = await import('@/lib/pdf-thumbnail')
-          const result = await generatePdfThumbnail(buffer, 1800)
-          thumbBuffer = result.buffer
-          thumbFileName = file.name.replace(/\.pdf$/i, '.jpg')
-        } else {
-          // For images, upload the same file as thumbnail
-          thumbBuffer = buffer
-          thumbFileName = `thumb-${file.name}`
-        }
-
-        thumbnailResult = await uploadToSupabaseStorage(
-          thumbBuffer,
-          thumbFileName,
-          'thumbnails',
-          'samachara-files'
-        )
-      } catch (error) {
-        // Thumbnail generation failed — continue without thumbnail
-        // The viewer will still work via the main file; thumbnail is just for previews
-        console.error('Thumbnail generation failed for', file.name, error)
-      }
-
-
-      pages.push({
-        pageNumber: index + 1,
-        imageUrl: uploadResult.url,
-        thumbnailUrl: thumbnailResult?.url || null,
-        pdfUrl: isPdf ? uploadResult.url : null,
-        fileMimeType: uploadResult.mimeType,
-        fileName: file.name,
-        bucketKey: uploadResult.key,
-        thumbnailKey: thumbnailResult?.key || null,
       })
-    }
 
-    // Create the newspaper issue
-    const issue = await prisma.newspaperIssue.create({
-      data: {
-        date: new Date(date),
-        title,
-        edition: edition || null,
-        language,
-        status: status || 'DRAFT',
-        publishedAt: status === 'PUBLISHED' ? new Date() : null,
-        publishedBy: status === 'PUBLISHED' ? user.userId : null,
-        pages: {
-          create: pages,
-        },
-      },
-      include: {
-        pages: true,
-      },
+      await tx.page.createMany({
+        data: pages.map(page => ({
+          issueId: created.id,
+          pageNumber: page.pageNumber,
+          imageUrl: page.imageUrl,
+          thumbnailUrl: page.thumbnailUrl,
+          pdfUrl: page.pdfUrl,
+          width: page.width,
+          height: page.height,
+          fileMimeType: page.fileMimeType,
+          fileName: page.fileName,
+          bucketKey: page.bucketKey,
+          thumbnailKey: page.thumbnailKey,
+        })),
+      })
+
+      return created
     })
 
     // Create upload batch record
@@ -175,7 +130,7 @@ export async function POST(request: NextRequest) {
         issueId: issue.id,
         uploadedBy: user.userId,
         fileName: `${title}-${date}`,
-        fileSize: pageFiles.reduce((sum, file) => sum + file.size, 0),
+        fileSize: 0,
         fileType: 'newspaper',
         status: 'COMPLETED',
       },
@@ -201,7 +156,7 @@ export async function POST(request: NextRequest) {
         id: issue.id,
         title: issue.title,
         date: issue.date,
-        pages: issue.pages.length,
+        pages: pages.length,
       },
     })
   } catch (error: any) {

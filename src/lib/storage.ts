@@ -1,6 +1,6 @@
 /**
  * Cloud Storage Service
- * Supports S3, Cloudflare R2, and other S3-compatible storage
+ * Uses Supabase Storage through server API routes
  */
 
 export interface UploadResult {

@@ -6,6 +6,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getCurrentUser } from '@/lib/auth'
 import { getSupabaseAdminClient } from '@/lib/supabase-storage'
+import { getSupabaseCroppedBucket, getSupabasePagesBucket } from '@/lib/supabase-buckets'
+import { rateLimit, getClientIdentifier, RateLimitPresets } from '@/lib/rate-limit'
 
 export async function POST(request: NextRequest) {
   try {
@@ -28,8 +30,26 @@ export async function POST(request: NextRequest) {
       )
     }
 
+    const clientId = getClientIdentifier(request)
+    const rateLimitResult = rateLimit(clientId, {
+      ...RateLimitPresets.upload,
+      identifier: 'signed-upload',
+    })
+
+    if (!rateLimitResult.allowed) {
+      return NextResponse.json(
+        { error: 'Too many upload requests. Please try again later.' },
+        {
+          status: 429,
+          headers: {
+            'Retry-After': rateLimitResult.retryAfter?.toString() || '3600',
+          },
+        }
+      )
+    }
+
     const body = await request.json()
-    const { files, folder = 'pages', bucketName = 'samachara-files' } = body
+    const { files } = body
 
     if (!files || !Array.isArray(files) || files.length === 0) {
       return NextResponse.json(
@@ -39,11 +59,13 @@ export async function POST(request: NextRequest) {
     }
 
     const adminClient = getSupabaseAdminClient()
-    const uploadPaths: string[] = []
+    const defaultBucket = getSupabasePagesBucket()
+    const allowedBuckets = new Set([defaultBucket, getSupabaseCroppedBucket()])
+    const signed: Array<{ path: string; signedUrl: string; token: string; bucket: string }> = []
 
     // Generate file paths for each file
     for (const file of files) {
-      const { name, type, size } = file
+      const { name, type, size, path, upsert, bucket } = file
 
       // Validate file size (50MB max)
       const maxSize = 50 * 1024 * 1024
@@ -70,20 +92,51 @@ export async function POST(request: NextRequest) {
         .replace(/[^a-zA-Z0-9.-]/g, '_')
         .slice(0, 255)
 
-      // Generate unique file path
-      const timestamp = Date.now()
-      const randomSuffix = Math.random().toString(36).substring(2, 9)
-      const filePath = `${folder}/${timestamp}-${randomSuffix}-${sanitizedFileName}`
-      
-      uploadPaths.push(filePath)
+      const filePath = path || sanitizedFileName
+      if (
+        typeof filePath !== 'string' ||
+        filePath.includes('..') ||
+        filePath.startsWith('/') ||
+        filePath.includes('\\')
+      ) {
+        return NextResponse.json(
+          { error: `Invalid path for ${name}` },
+          { status: 400 }
+        )
+      }
+
+      let bucketName: string
+      try {
+        bucketName = resolveBucketName(bucket, defaultBucket, allowedBuckets, name)
+      } catch (bucketError: any) {
+        return NextResponse.json(
+          { error: bucketError.message || `Invalid bucket for ${name}` },
+          { status: 400 }
+        )
+      }
+
+      const { data, error } = await adminClient.storage
+        .from(bucketName)
+        .createSignedUploadUrl(filePath, { upsert: Boolean(upsert) })
+
+      if (error || !data?.signedUrl || !data?.token) {
+        return NextResponse.json(
+          { error: `Failed to create signed URL for ${name}` },
+          { status: 500 }
+        )
+      }
+
+      signed.push({
+        path: filePath,
+        signedUrl: data.signedUrl,
+        token: data.token,
+        bucket: bucketName,
+      })
     }
 
-    // Return upload paths - client will upload directly using these paths
-    // We'll use a workaround: upload server-side via API
     return NextResponse.json({
       success: true,
-      paths: uploadPaths,
-      message: 'Use /api/storage/upload-direct endpoint for actual uploads',
+      signed,
     })
   } catch (error: any) {
     console.error('Error generating upload paths:', error)
@@ -92,5 +145,18 @@ export async function POST(request: NextRequest) {
       { status: 500 }
     )
   }
+}
+
+function resolveBucketName(
+  bucket: string | undefined,
+  defaultBucket: string,
+  allowedBuckets: Set<string>,
+  fileName: string
+): string {
+  const resolved = bucket || defaultBucket
+  if (!allowedBuckets.has(resolved)) {
+    throw new Error(`Invalid bucket for ${fileName}`)
+  }
+  return resolved
 }
 

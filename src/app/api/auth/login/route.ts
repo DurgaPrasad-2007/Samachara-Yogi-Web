@@ -5,6 +5,7 @@ import { verifyPassword, generateTokens } from '@/lib/auth'
 import { rateLimit, getClientIdentifier } from '@/lib/rate-limit'
 import { withPrismaRetry } from '@/lib/prisma-helper'
 import { logger } from '@/lib/logger'
+import { updateUserLoginState } from '@/lib/user-login-tracking'
 
 const loginSchema = z.object({
   email: z.string().email().toLowerCase().trim(),
@@ -84,18 +85,28 @@ export async function POST(request: NextRequest) {
       const failedAttempts = user.failedLoginAttempts + 1
       const isLocked = failedAttempts >= MAX_ATTEMPTS
 
-      await withPrismaRetry(() =>
-        prisma.user.update({
-          where: { id: user.id },
-          data: {
-            failedLoginAttempts: failedAttempts,
-            isLocked: isLocked,
-            lockedUntil: isLocked
-              ? new Date(Date.now() + LOCKOUT_MINUTES * 60 * 1000)
-              : null,
-          },
+      try {
+        await withPrismaRetry(() =>
+          prisma.user.update({
+            where: { id: user.id },
+            data: {
+              failedLoginAttempts: failedAttempts,
+              isLocked: isLocked,
+              lockedUntil: isLocked
+                ? new Date(Date.now() + LOCKOUT_MINUTES * 60 * 1000)
+                : null,
+            },
+          })
+        )
+      } catch (error: any) {
+        await updateUserLoginState(user.id, {
+          failedLoginAttempts: failedAttempts,
+          isLocked: isLocked,
+          lockedUntil: isLocked
+            ? new Date(Date.now() + LOCKOUT_MINUTES * 60 * 1000)
+            : null,
         })
-      )
+      }
 
       // Audit log (non-blocking)
       prisma.auditLog.create({
@@ -119,19 +130,30 @@ export async function POST(request: NextRequest) {
     const ipAddress = request.headers.get('x-forwarded-for') || request.ip || 'unknown'
     const userAgent = request.headers.get('user-agent') || 'unknown'
 
-    await withPrismaRetry(() =>
-      prisma.user.update({
-        where: { id: user.id },
-        data: {
-          failedLoginAttempts: 0,
-          isLocked: false,
-          lockedUntil: null,
-          lastLoginAt: new Date(),
-          lastLoginIp: ipAddress,
-          lastLoginDevice: userAgent,
-        },
+    try {
+      await withPrismaRetry(() =>
+        prisma.user.update({
+          where: { id: user.id },
+          data: {
+            failedLoginAttempts: 0,
+            isLocked: false,
+            lockedUntil: null,
+            lastLoginAt: new Date(),
+            lastLoginIp: ipAddress,
+            lastLoginDevice: userAgent,
+          },
+        })
+      )
+    } catch (error: any) {
+      await updateUserLoginState(user.id, {
+        failedLoginAttempts: 0,
+        isLocked: false,
+        lockedUntil: null,
+        lastLoginAt: new Date(),
+        lastLoginIp: ipAddress,
+        lastLoginDevice: userAgent,
       })
-    )
+    }
 
     // Extract roles as array of RoleType enum values
     const roles = user.roles.map(ur => ur.role.name)

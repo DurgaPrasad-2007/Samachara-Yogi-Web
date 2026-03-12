@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getCurrentUser } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
-import { deleteFromBucket } from '@/lib/storage'
+import { deleteFromSupabaseStorage } from '@/lib/supabase-storage'
 
 /**
  * Cleanup old records (older than 1 year)
@@ -79,11 +79,11 @@ export async function POST(request: NextRequest) {
       for (const page of issue.pages) {
         try {
           if (page.bucketKey) {
-            await deleteFromBucket(page.bucketKey)
+            await deleteFromSupabaseStorage(page.bucketKey)
             deletedFiles++
           }
           if (page.thumbnailKey) {
-            await deleteFromBucket(page.thumbnailKey)
+            await deleteFromSupabaseStorage(page.thumbnailKey)
             deletedFiles++
           }
         } catch (error) {
@@ -115,7 +115,7 @@ export async function POST(request: NextRequest) {
       // Delete featured image if exists
       if (issue.featuredImageKey) {
         try {
-          await deleteFromBucket(issue.featuredImageKey)
+          await deleteFromSupabaseStorage(issue.featuredImageKey)
           deletedFiles++
         } catch (error) {
           // Continue even if file deletion fails
@@ -126,11 +126,11 @@ export async function POST(request: NextRequest) {
       for (const page of issue.pages) {
         try {
           if (page.bucketKey) {
-            await deleteFromBucket(page.bucketKey)
+            await deleteFromSupabaseStorage(page.bucketKey)
             deletedFiles++
           }
           if (page.thumbnailKey) {
-            await deleteFromBucket(page.thumbnailKey)
+            await deleteFromSupabaseStorage(page.thumbnailKey)
             deletedFiles++
           }
         } catch (error) {

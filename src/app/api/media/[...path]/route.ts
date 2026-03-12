@@ -15,6 +15,7 @@
 
 import { NextRequest, NextResponse } from 'next/server'
 import { getSupabaseAdminClient } from '@/lib/supabase-storage'
+import { getSupabasePagesBucket } from '@/lib/supabase-buckets'
 import { rateLimit, getClientIdentifier } from '@/lib/rate-limit'
 import { verifyMediaToken } from '@/lib/media-token'
 
@@ -97,7 +98,7 @@ export async function GET(
 
     // Get signed download URL from Supabase (server-side)
     const adminClient = getSupabaseAdminClient()
-    const bucketName = process.env.SUPABASE_BUCKET_NAME || 'samachara-files'
+    const bucketName = getSupabasePagesBucket()
 
     // Create a signed URL for Supabase (60 seconds is enough for proxy)
     const { data: signedUrlData, error: signedError } = await adminClient.storage

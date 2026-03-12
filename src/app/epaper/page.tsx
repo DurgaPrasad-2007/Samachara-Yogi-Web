@@ -19,8 +19,7 @@ async function getEpapers(lang: LanguageType) {
   try {
     const prismaLang = toPrismaLanguage(lang)
     
-    // First try PUBLISHED with current language
-    let published = await withPrismaRetry(() =>
+    return await withPrismaRetry(() =>
       prisma.newspaperIssue.findMany({
       where: {
         status: 'PUBLISHED',
@@ -45,96 +44,6 @@ async function getEpapers(lang: LanguageType) {
       take: 100,
     })
   )
-
-  // If no PUBLISHED in current language, try any language PUBLISHED
-  if (published.length === 0) {
-    published = await withPrismaRetry(() =>
-      prisma.newspaperIssue.findMany({
-        where: {
-          status: 'PUBLISHED',
-        },
-        orderBy: { date: 'desc' },
-        select: {
-          id: true,
-          title: true,
-          date: true,
-          language: true,
-          status: true,
-          pages: {
-            take: 1,
-            orderBy: { pageNumber: 'asc' },
-            select: {
-              thumbnailUrl: true,
-              imageUrl: true,
-            },
-          },
-        },
-        take: 100,
-      })
-    )
-  }
-
-  // If we have PUBLISHED, return them
-  if (published.length > 0) {
-    return published
-  }
-
-  // Fallback to DRAFT (current language first, then any language)
-  let drafts = await withPrismaRetry(() =>
-    prisma.newspaperIssue.findMany({
-      where: {
-        status: 'DRAFT',
-        language: prismaLang,
-      },
-      orderBy: { date: 'desc' },
-      select: {
-        id: true,
-        title: true,
-        date: true,
-        language: true,
-        status: true,
-        pages: {
-          take: 1,
-          orderBy: { pageNumber: 'asc' },
-          select: {
-            thumbnailUrl: true,
-            imageUrl: true,
-          },
-        },
-      },
-      take: 100,
-    })
-  )
-
-  // If no DRAFT in current language, try any language DRAFT
-  if (drafts.length === 0) {
-    drafts = await withPrismaRetry(() =>
-      prisma.newspaperIssue.findMany({
-        where: {
-          status: 'DRAFT',
-        },
-        orderBy: { date: 'desc' },
-        select: {
-          id: true,
-          title: true,
-          date: true,
-          language: true,
-          status: true,
-          pages: {
-            take: 1,
-            orderBy: { pageNumber: 'asc' },
-            select: {
-              thumbnailUrl: true,
-              imageUrl: true,
-            },
-          },
-        },
-        take: 100,
-      })
-    )
-  }
-
-    return drafts
   } catch (error: any) {
     // Return empty array on any error
     console.error('Error in getEpapers:', error)

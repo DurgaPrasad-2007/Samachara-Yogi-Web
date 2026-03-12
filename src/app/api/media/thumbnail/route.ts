@@ -92,8 +92,7 @@ export async function GET(request: NextRequest) {
     const uploadResult = await uploadToSupabaseStorage(
       thumbnail.buffer,
       `thumb-p${page.pageNumber}-${id.slice(-8)}.jpg`,
-      'thumbnails',
-      'samachara-files'
+      'thumbnails'
     )
 
     // 6. Persist to database so future requests skip generation

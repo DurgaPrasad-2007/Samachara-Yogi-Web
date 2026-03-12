@@ -1,15 +1,21 @@
 'use client'
 
+/* eslint-disable react/no-unescaped-entities */
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { toast } from 'react-hot-toast'
 import { Upload, Calendar, FileText, X, ArrowLeft, Image as ImageIcon } from 'lucide-react'
 import { useDropzone } from 'react-dropzone'
-import { uploadFileToSupabase, uploadFilesToSupabase } from '@/lib/supabase-client-upload'
+import { uploadFilesToSupabaseBatch } from '@/lib/supabase-client-upload'
+import { pdfToImages } from '@/lib/pdf-to-images'
+import { buildEditionFolder, buildEditionPdfPath, buildPageImagePath, sanitizePathSegment } from '@/lib/storage-paths'
+import { getSupabasePagesBucket } from '@/lib/supabase-buckets'
+import { useUploadQueue } from '@/components/AdminUploadProvider'
 
 export default function UploadMagazinePage() {
   const router = useRouter()
+  const { enqueueUpload } = useUploadQueue()
   const [loading, setLoading] = useState(false)
   const [formData, setFormData] = useState({
     month: new Date().getMonth() + 1,
@@ -18,18 +24,19 @@ export default function UploadMagazinePage() {
     issueNumber: '',
     volume: '',
     language: 'TELUGU',
-    status: 'DRAFT',
+    status: 'PUBLISHED',
   })
-  const [files, setFiles] = useState<File[]>([])
+  const [uploadMode, setUploadMode] = useState<'pdf' | 'images'>('pdf')
+  const [pdfFile, setPdfFile] = useState<File | null>(null)
+  const [imageFiles, setImageFiles] = useState<File[]>([])
   const [featuredImage, setFeaturedImage] = useState<File | null>(null)
 
   const { getRootProps: getPagesRootProps, getInputProps: getPagesInputProps, isDragActive: isPagesDragActive } = useDropzone({
-    accept: {
-      'image/*': ['.png', '.jpg', '.jpeg'],
-      'application/pdf': ['.pdf'],
-    },
+    accept: uploadMode === 'pdf'
+      ? { 'application/pdf': ['.pdf'] }
+      : { 'image/*': ['.png', '.jpg', '.jpeg'] },
+    multiple: uploadMode === 'images',
     onDrop: (acceptedFiles) => {
-      // Check individual file sizes (max 50MB per file - Supabase limit)
       const MAX_FILE_SIZE = 50 * 1024 * 1024 // 50MB per file
       const validFiles = acceptedFiles.filter(file => {
         if (file.size > MAX_FILE_SIZE) {
@@ -38,9 +45,17 @@ export default function UploadMagazinePage() {
         }
         return true
       })
-      setFiles(prev => [...prev, ...validFiles])
+
+      if (uploadMode === 'pdf') {
+        const pdf = validFiles[0]
+        if (!pdf) return
+        setPdfFile(pdf)
+        setImageFiles([])
+      } else {
+        setImageFiles(prev => [...prev, ...validFiles])
+        setPdfFile(null)
+      }
     },
-    multiple: true,
   })
 
   const { getRootProps: getFeaturedRootProps, getInputProps: getFeaturedInputProps, isDragActive: isFeaturedDragActive } = useDropzone({
@@ -61,100 +76,229 @@ export default function UploadMagazinePage() {
   })
 
   const removeFile = (index: number) => {
-    setFiles(prev => prev.filter((_, i) => i !== index))
+    setImageFiles(prev => prev.filter((_, i) => i !== index))
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    
-    if (files.length === 0) {
-      toast.error('Please upload at least one page')
+
+    if (uploadMode === 'pdf' && !pdfFile) {
+      toast.error('Please upload a PDF file')
+      return
+    }
+    if (uploadMode === 'images' && imageFiles.length === 0) {
+      toast.error('Please upload at least one page image')
       return
     }
 
     setLoading(true)
 
     try {
-      // Step 1: Upload files directly to Supabase Storage (bypasses Vercel's 4.5MB limit)
-      toast.loading('Uploading files to storage...', { id: 'upload-files' })
-      
-      // Upload featured image if provided
-      let featuredImageData = null
-      if (featuredImage) {
-        try {
-          featuredImageData = await uploadFileToSupabase(featuredImage, 'featured')
-          toast.success('Featured image uploaded', { id: 'upload-files' })
-        } catch (error: any) {
-          toast.error(`Failed to upload featured image: ${error.message}`, { id: 'upload-files' })
-          throw error
-        }
+      const snapshot = {
+        formData: { ...formData },
+        uploadMode,
+        pdfFile,
+        imageFiles: [...imageFiles],
+        featuredImage,
       }
 
-      // Upload page files
-      toast.loading(`Uploading ${files.length} page(s)...`, { id: 'upload-files' })
-      const pageUploads = await uploadFilesToSupabase(
-        files,
-        'pages',
-        'samachara-files',
-        (uploaded, total) => {
-          toast.loading(`Uploading ${uploaded}/${total} files...`, { id: 'upload-files' })
-        }
-      )
+      enqueueUpload({
+        label: `Magazine • ${snapshot.formData.month}/${snapshot.formData.year}`,
+        totalFiles: snapshot.uploadMode === 'images' ? snapshot.imageFiles.length : 1,
+        run: async (update) => {
+          const bucketName = getSupabasePagesBucket()
+          const publishDate = `${snapshot.formData.year}-${String(snapshot.formData.month).padStart(2, '0')}-01`
+          const editionKey = `magazine-${sanitizePathSegment(snapshot.formData.title || `${snapshot.formData.year}-${snapshot.formData.month}`)}`
 
-      toast.success('All files uploaded successfully!', { id: 'upload-files' })
+          const uploadQueue: Array<{
+            kind: 'featured' | 'pdf' | 'page'
+            file: File
+            path: string
+            contentType: string
+            pageNum?: number
+            size?: { width?: number; height?: number }
+          }> = []
 
-      // Step 2: Send metadata to API to create database records
-      toast.loading('Creating magazine issue...', { id: 'create-issue' })
+          if (snapshot.featuredImage) {
+            const coverExt = snapshot.featuredImage.name.split('.').pop() || 'jpg'
+            const coverPath = `${buildEditionFolder(editionKey, publishDate)}/cover.${coverExt}`
+            uploadQueue.push({
+              kind: 'featured',
+              file: snapshot.featuredImage,
+              path: coverPath,
+              contentType: snapshot.featuredImage.type,
+            })
+          }
 
-      const pages = pageUploads.map((upload, index) => {
-        const file = files[index]
-        const isPdf = file.type === 'application/pdf'
-        return {
-          pageNumber: index + 1,
-          imageUrl: upload.url,
-          thumbnailUrl: null, // Thumbnails can be generated later if needed
-          pdfUrl: isPdf ? upload.url : null,
-          fileMimeType: upload.mimeType,
-          fileName: file.name,
-          bucketKey: upload.key,
-          thumbnailKey: null,
-        }
-      })
+          const pages: Array<{
+            pageNumber: number
+            imageUrl: string
+            thumbnailUrl: string | null
+            pdfUrl: string | null
+            fileMimeType: string
+            fileName: string
+            bucketKey: string
+            thumbnailKey: string | null
+            width?: number
+            height?: number
+          }> = []
 
-      const response = await fetch('/api/admin/magazine', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
+          const getImageSize = async (blob: Blob) => {
+            try {
+              const bitmap = await createImageBitmap(blob)
+              const width = bitmap.width
+              const height = bitmap.height
+              bitmap.close()
+              return { width, height }
+            } catch {
+              return { width: undefined, height: undefined }
+            }
+          }
+
+          if (snapshot.uploadMode === 'pdf' && snapshot.pdfFile) {
+            update({ status: 'uploading', progress: 0, message: 'Extracting pages from PDF...' })
+            const pdfPath = buildEditionPdfPath(editionKey, publishDate)
+            uploadQueue.push({
+              kind: 'pdf',
+              file: snapshot.pdfFile,
+              path: pdfPath,
+              contentType: 'application/pdf',
+            })
+
+            const pageBlobs = await pdfToImages(snapshot.pdfFile)
+            const totalFiles = pageBlobs.length + 1 + (snapshot.featuredImage ? 1 : 0)
+            update({ totalFiles })
+            const pageItems = await Promise.all(
+              pageBlobs.map(async (blob, index) => {
+                const pageNum = index + 1
+                const pageFile = new File([blob], `page-${pageNum}.jpg`, { type: 'image/jpeg' })
+                const pagePath = buildPageImagePath(editionKey, publishDate, pageNum, 'jpg')
+                const size = await getImageSize(blob)
+                return { pageNum, file: pageFile, path: pagePath, size }
+              })
+            )
+
+            pageItems.forEach(item => {
+              uploadQueue.push({
+                kind: 'page',
+                file: item.file,
+                path: item.path,
+                contentType: 'image/jpeg',
+                pageNum: item.pageNum,
+                size: item.size,
+              })
+            })
+          }
+
+          if (snapshot.uploadMode === 'images') {
+            const sorted = [...snapshot.imageFiles].sort((a, b) => a.name.localeCompare(b.name))
+            const totalFiles = sorted.length + (snapshot.featuredImage ? 1 : 0)
+            update({ totalFiles })
+            const pageItems = await Promise.all(
+              sorted.map(async (file, index) => {
+                const pageNum = index + 1
+                const ext = file.name.split('.').pop() || 'jpg'
+                const pagePath = buildPageImagePath(editionKey, publishDate, pageNum, ext)
+                const size = await getImageSize(file)
+                return { pageNum, file, path: pagePath, size }
+              })
+            )
+
+            pageItems.forEach(item => {
+              uploadQueue.push({
+                kind: 'page',
+                file: item.file,
+                path: item.path,
+                contentType: item.file.type,
+                pageNum: item.pageNum,
+                size: item.size,
+              })
+            })
+          }
+
+          const uploads = await uploadFilesToSupabaseBatch(
+            uploadQueue.map(item => ({
+              file: item.file,
+              path: item.path,
+              contentType: item.contentType,
+              upsert: true,
+            })),
+            bucketName,
+            (uploaded, total) => {
+              update({
+                status: 'uploading',
+                progress: Math.round((uploaded / total) * 85),
+                message: `Uploading files ${uploaded}/${total}`,
+              })
+            }
+          )
+
+          let featuredImageData = null
+          let pdfUrl: string | null = null
+
+          uploadQueue.forEach((item, index) => {
+            const upload = uploads[index]
+            if (item.kind === 'featured') {
+              featuredImageData = upload
+              return
+            }
+            if (item.kind === 'pdf') {
+              pdfUrl = upload.url
+              return
+            }
+            if (item.kind === 'page') {
+              pages.push({
+                pageNumber: item.pageNum || 0,
+                imageUrl: upload.url,
+                thumbnailUrl: upload.url,
+                pdfUrl,
+                fileMimeType: item.contentType || 'image/jpeg',
+                fileName: item.file.name,
+                bucketKey: upload.key,
+                thumbnailKey: null,
+                width: item.size?.width,
+                height: item.size?.height,
+              })
+            }
+          })
+
+          update({ status: 'saving', progress: 92, message: 'Saving issue to database...' })
+          const response = await fetch('/api/admin/magazine', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              month: snapshot.formData.month,
+              year: snapshot.formData.year,
+              title: snapshot.formData.title,
+              issueNumber: snapshot.formData.issueNumber || null,
+              volume: snapshot.formData.volume || null,
+              language: snapshot.formData.language,
+              status: snapshot.formData.status,
+              featuredImage: featuredImageData
+                ? {
+                    url: featuredImageData.url,
+                    key: featuredImageData.key,
+                    mimeType: featuredImageData.mimeType,
+                  }
+                : null,
+              pages,
+            }),
+          })
+
+          const data = await response.json()
+          if (!response.ok) {
+            throw new Error(data.error || 'Failed to create magazine issue')
+          }
+
+          update({ status: 'saving', progress: 100, message: 'Finalized upload' })
         },
-        body: JSON.stringify({
-          month: formData.month,
-          year: formData.year,
-          title: formData.title,
-          issueNumber: formData.issueNumber || null,
-          volume: formData.volume || null,
-          language: formData.language,
-          status: formData.status,
-          featuredImage: featuredImageData ? {
-            url: featuredImageData.url,
-            key: featuredImageData.key,
-            mimeType: featuredImageData.mimeType,
-          } : null,
-          pages,
-        }),
       })
 
-      const data = await response.json()
-
-      if (!response.ok) {
-        throw new Error(data.error || 'Failed to create magazine issue')
-      }
-
-      toast.success('Magazine uploaded successfully!', { id: 'create-issue' })
+      toast.success('Upload started in background. Track progress from the top-right icon.')
       router.push('/admin/magazine')
       router.refresh()
     } catch (error: any) {
-      toast.error(error.message || 'Upload failed', { id: 'upload-files' })
-      toast.error(error.message || 'Upload failed', { id: 'create-issue' })
+      toast.error(error.message || 'Failed to start upload')
     } finally {
       setLoading(false)
     }
@@ -173,6 +317,7 @@ export default function UploadMagazinePage() {
           className="inline-flex items-center gap-2 text-sm sm:text-base text-gray-600 hover:text-gray-800 mb-3 sm:mb-4 touch-manipulation min-h-[44px]"
         >
           <ArrowLeft className="w-4 h-4" />
+          {/* eslint-disable react/no-unescaped-entities */}
           <span>Back to Magazines</span>
         </Link>
         <h1 className="text-2xl sm:text-3xl font-bold mb-1 sm:mb-2 text-gray-800 telugu">మాగజైన్ అప్‌లోడ్</h1>
@@ -351,6 +496,27 @@ export default function UploadMagazinePage() {
           <label className="block text-sm font-medium mb-3 sm:mb-4">
             Pages <span className="text-red-500">*</span>
           </label>
+
+          <div className="flex gap-2 mb-4">
+            <button
+              type="button"
+              onClick={() => { setUploadMode('pdf'); setImageFiles([]); }}
+              className={`px-3 py-2 rounded-lg border text-sm font-medium ${
+                uploadMode === 'pdf' ? 'bg-red-600 text-white border-red-600' : 'border-gray-300 text-gray-700'
+              }`}
+            >
+              <FileText className="inline-block w-4 h-4 mr-2" /> PDF
+            </button>
+            <button
+              type="button"
+              onClick={() => { setUploadMode('images'); setPdfFile(null); }}
+              className={`px-3 py-2 rounded-lg border text-sm font-medium ${
+                uploadMode === 'images' ? 'bg-red-600 text-white border-red-600' : 'border-gray-300 text-gray-700'
+              }`}
+            >
+              <ImageIcon className="inline-block w-4 h-4 mr-2" /> Images
+            </button>
+          </div>
           
           <div
             {...getPagesRootProps()}
@@ -367,18 +533,41 @@ export default function UploadMagazinePage() {
             ) : (
               <>
                 <p className="text-gray-600 mb-2">
-                  Drag & drop page images here, or click to select
+                  {uploadMode === 'pdf'
+                    ? 'Drag & drop a PDF here, or click to select'
+                    : 'Drag & drop page images here, or click to select'}
                 </p>
                 <p className="text-sm text-gray-500">
-                  Supports PNG, JPG, JPEG, PDF (Max 50MB per file)
+                  {uploadMode === 'pdf'
+                    ? 'PDF only (Max 50MB)'
+                    : 'Supports PNG, JPG, JPEG (Max 50MB per file)'}
                 </p>
               </>
             )}
           </div>
 
-          {files.length > 0 && (
+          {uploadMode === 'pdf' && pdfFile && (
+            <div className="mt-4 p-3 bg-gray-50 rounded-lg flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <FileText className="w-5 h-5 text-gray-400" />
+                <div>
+                  <p className="text-sm font-medium">{pdfFile.name}</p>
+                  <p className="text-xs text-gray-500">{(pdfFile.size / 1024 / 1024).toFixed(2)} MB</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPdfFile(null)}
+                className="p-1 hover:bg-gray-200 rounded"
+              >
+                <X className="w-5 h-5 text-gray-500" />
+              </button>
+            </div>
+          )}
+
+          {uploadMode === 'images' && imageFiles.length > 0 && (
             <div className="mt-4 space-y-2">
-              {files.map((file, index) => (
+              {imageFiles.map((file, index) => (
                 <div
                   key={index}
                   className="flex items-center justify-between p-3 bg-gray-50 rounded-lg"

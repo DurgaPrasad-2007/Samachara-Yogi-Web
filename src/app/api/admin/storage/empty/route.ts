@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getCurrentUser } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
-import { deleteFromBucket } from '@/lib/storage'
+import { deleteManyFromSupabaseStorage, getSupabaseAdminClient } from '@/lib/supabase-storage'
+import { getSupabaseCroppedBucket, getSupabasePagesBucket } from '@/lib/supabase-buckets'
 
 /**
  * Empty/wipe out the storage bucket
@@ -30,9 +31,14 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    let deletedFromDb = 0
     let deletedFromBucket = 0
     const errors: string[] = []
+    const bucketName = getSupabasePagesBucket()
+    const croppedBucket = getSupabaseCroppedBucket()
+    const adminClient = getSupabaseAdminClient()
+
+    const body = await request.json().catch(() => ({}))
+    const deleteOrphans = body?.deleteOrphans === true
 
     // Get all pages with bucket keys
     const pages = await prisma.page.findMany({
@@ -49,108 +55,72 @@ export async function POST(request: NextRequest) {
       },
     })
 
-    // Delete all files referenced in database
-    for (const page of pages) {
-      try {
-        if (page.bucketKey) {
-          await deleteFromBucket(page.bucketKey)
-          deletedFromBucket++
-        }
-        if (page.thumbnailKey) {
-          await deleteFromBucket(page.thumbnailKey)
-          deletedFromBucket++
-        }
-      } catch (error: any) {
-        errors.push(`Failed to delete ${page.bucketKey || page.thumbnailKey}: ${error.message}`)
+    const keys: string[] = []
+    pages.forEach(page => {
+      if (page.bucketKey) keys.push(page.bucketKey)
+      if (page.thumbnailKey) keys.push(page.thumbnailKey)
+    })
+    magazines.forEach(magazine => {
+      if (magazine.featuredImageKey) keys.push(magazine.featuredImageKey)
+    })
+
+    if (keys.length > 0) {
+      const result = await deleteManyFromSupabaseStorage(keys, bucketName)
+      deletedFromBucket += result.deleted.length
+      if (result.failed.length > 0) {
+        errors.push(`Failed to delete ${result.failed.length} referenced files`)
       }
     }
 
-    for (const magazine of magazines) {
-      try {
-        if (magazine.featuredImageKey) {
-          await deleteFromBucket(magazine.featuredImageKey)
-          deletedFromBucket++
+    // Best-effort: list and delete remaining files in the bucket
+    const listAllFiles = async (bucket: string, prefix: string = ''): Promise<string[]> => {
+      const { data, error } = await adminClient.storage
+        .from(bucket)
+        .list(prefix, { limit: 1000 })
+      if (error) {
+        errors.push(`Failed to list ${prefix || '/'}: ${error.message}`)
+        return []
+      }
+      const files: string[] = []
+      for (const item of data || []) {
+        const path = prefix ? `${prefix}/${item.name}` : item.name
+        if (item.metadata) {
+          files.push(path)
+        } else {
+          const nested = await listAllFiles(bucket, path)
+          files.push(...nested)
         }
-      } catch (error: any) {
-        errors.push(`Failed to delete ${magazine.featuredImageKey}: ${error.message}`)
+      }
+      return files
+    }
+
+    const remaining = await listAllFiles(bucketName)
+    if (remaining.length > 0) {
+      const result = await deleteManyFromSupabaseStorage(remaining, bucketName)
+      deletedFromBucket += result.deleted.length
+      if (result.failed.length > 0) {
+        errors.push(`Failed to delete ${result.failed.length} remaining files`)
       }
     }
 
-    // Now use S3 API to list and delete any remaining files
-    const bucketProvider = process.env.STORAGE_PROVIDER || 'r2'
-    const bucketUrl = process.env.BUCKET_URL
-    const bucketName = process.env.BUCKET_NAME
-    const accessKeyId = process.env.BUCKET_ACCESS_KEY_ID
-    const secretAccessKey = process.env.BUCKET_SECRET_ACCESS_KEY
-
-    if (bucketUrl && bucketName && accessKeyId && secretAccessKey) {
-      try {
-        // Use the exact same pattern as delete route
-        const { S3Client, ListObjectsV2Command, DeleteObjectsCommand } = await import('@aws-sdk/client-s3')
-        
-        const endpoint = bucketProvider === 'r2' || bucketProvider === 'cloudflare'
-          ? `https://${bucketName}.r2.cloudflarestorage.com`
-          : bucketUrl
-
-        const s3Client = new S3Client({
-          region: 'auto',
-          endpoint,
-          credentials: {
-            accessKeyId,
-            secretAccessKey,
-          },
-        })
-
-        let continuationToken: string | undefined
-        let totalListed = 0
-
-        // List and delete all remaining objects
-        do {
-          const listCommand = new ListObjectsV2Command({
-            Bucket: bucketName,
-            ContinuationToken: continuationToken,
-          })
-
-          const listResponse = await s3Client.send(listCommand)
-
-          if (!listResponse.Contents || listResponse.Contents.length === 0) {
-            break
-          }
-
-          totalListed += listResponse.Contents.length
-
-          // Delete in batches
-          for (let i = 0; i < listResponse.Contents.length; i += 1000) {
-            const batch = listResponse.Contents.slice(i, i + 1000).map(obj => ({
-              Key: obj.Key!,
-            }))
-            
-            const deleteCommand = new DeleteObjectsCommand({
-              Bucket: bucketName,
-              Delete: {
-                Objects: batch,
-                Quiet: false,
-              },
-            })
-
-            const deleteResponse = await s3Client.send(deleteCommand)
-            
-            if (deleteResponse.Deleted) {
-              deletedFromBucket += deleteResponse.Deleted.length
-            }
-
-            if (deleteResponse.Errors && deleteResponse.Errors.length > 0) {
-              deleteResponse.Errors.forEach(error => {
-                errors.push(`${error.Key}: ${error.Message}`)
-              })
-            }
-          }
-
-          continuationToken = listResponse.NextContinuationToken
-        } while (continuationToken)
-      } catch (error: any) {
-        errors.push(`S3 list/delete failed: ${error.message}`)
+    if (croppedBucket !== bucketName) {
+      const croppedFiles = await listAllFiles(croppedBucket)
+      if (croppedFiles.length > 0) {
+        const result = await deleteManyFromSupabaseStorage(croppedFiles, croppedBucket)
+        deletedFromBucket += result.deleted.length
+        if (result.failed.length > 0) {
+          errors.push(`Failed to delete ${result.failed.length} cropped files`)
+        }
       }
+    }
+
+    if (deleteOrphans) {
+      await prisma.page.deleteMany({
+        where: {
+          issueId: null,
+          magazineIssueId: null,
+        },
+      })
     }
 
     return NextResponse.json({

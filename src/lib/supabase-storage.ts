@@ -4,6 +4,7 @@
  */
 
 import { createClient, SupabaseClient } from '@supabase/supabase-js'
+import { getSupabasePagesBucket } from './supabase-buckets'
 
 // Lazy initialization to avoid throwing errors at module load time
 let supabaseClient: SupabaseClient | null = null
@@ -75,7 +76,9 @@ export async function uploadToSupabaseStorage(
   buffer: Buffer,
   fileName: string,
   folder: 'pages' | 'thumbnails' | 'featured' = 'pages',
-  bucketName: string = 'samachara-files'
+  bucketName: string = getSupabasePagesBucket(),
+  filePathOverride?: string,
+  options?: { upsert?: boolean; contentType?: string }
 ): Promise<UploadResult> {
   const adminClient = getSupabaseAdminClient()
 
@@ -92,13 +95,15 @@ export async function uploadToSupabaseStorage(
     .replace(/[^a-zA-Z0-9.-]/g, '_') // Only allow safe characters
     .slice(0, 255) // Max length
 
-  // Generate unique file key with timestamp and UUID-like suffix
+  // Generate unique file key with timestamp and UUID-like suffix (unless overridden)
   const timestamp = Date.now()
   const randomSuffix = Math.random().toString(36).substring(2, 9)
-  const filePath = `${folder}/${timestamp}-${randomSuffix}-${sanitizedFileName}`
+  const filePath = filePathOverride
+    ? sanitizeStoragePath(filePathOverride)
+    : `${folder}/${timestamp}-${randomSuffix}-${sanitizedFileName}`
 
   // Security: Determine and validate content type
-  const mimeType = getMimeType(fileName)
+  const mimeType = options?.contentType || getMimeType(fileName)
   const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'application/pdf']
   if (!allowedTypes.includes(mimeType)) {
     throw new Error(`Invalid file type: ${mimeType}. Allowed types: ${allowedTypes.join(', ')}`)
@@ -110,7 +115,7 @@ export async function uploadToSupabaseStorage(
     .upload(filePath, buffer, {
       contentType: mimeType,
       cacheControl: '3600',
-      upsert: false,
+      upsert: options?.upsert ?? false,
     })
 
   if (error) {
@@ -136,7 +141,7 @@ export async function uploadToSupabaseStorage(
  */
 export async function deleteFromSupabaseStorage(
   filePath: string,
-  bucketName: string = 'samachara-files'
+  bucketName: string = getSupabasePagesBucket()
 ): Promise<void> {
   const adminClient = getSupabaseAdminClient()
 
@@ -160,7 +165,7 @@ export async function deleteFromSupabaseStorage(
  */
 export async function deleteManyFromSupabaseStorage(
   filePaths: string[],
-  bucketName: string = 'samachara-files'
+  bucketName: string = getSupabasePagesBucket()
 ): Promise<{ deleted: string[]; failed: string[] }> {
   const adminClient = getSupabaseAdminClient()
 
@@ -219,7 +224,7 @@ export async function deleteManyFromSupabaseStorage(
  */
 export function getSupabaseStorageUrl(
   filePath: string,
-  bucketName: string = 'samachara-files'
+  bucketName: string = getSupabasePagesBucket()
 ): string {
   const client = getSupabaseClient()
   const { data } = client.storage
@@ -234,7 +239,7 @@ export function getSupabaseStorageUrl(
  */
 export async function listSupabaseStorageFiles(
   folder: string,
-  bucketName: string = 'samachara-files',
+  bucketName: string = getSupabasePagesBucket(),
   limit: number = 100
 ): Promise<Array<{ name: string; size: number; updated_at: string }>> {
   const adminClient = getSupabaseAdminClient()
@@ -273,5 +278,12 @@ function getMimeType(fileName: string): string {
     svg: 'image/svg+xml',
   }
   return mimeTypes[ext || ''] || 'application/octet-stream'
+}
+
+function sanitizeStoragePath(path: string): string {
+  if (path.includes('..') || path.startsWith('/') || path.includes('\\')) {
+    throw new Error('Invalid file path: path traversal detected')
+  }
+  return path.replace(/^\//, '')
 }
 

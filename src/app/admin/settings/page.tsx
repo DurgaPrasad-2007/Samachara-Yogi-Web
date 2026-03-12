@@ -51,7 +51,7 @@ export default async function SettingsPage() {
           <div className="space-y-2 text-sm">
             <div className="flex justify-between">
               <span className="text-gray-600">Provider:</span>
-              <span className="font-medium">{process.env.STORAGE_PROVIDER || 'R2'}</span>
+              <span className="font-medium">Supabase Storage</span>
             </div>
             <div className="flex justify-between">
               <span className="text-gray-600">Status:</span>

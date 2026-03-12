@@ -19,9 +19,8 @@ async function getMagazines(lang: LanguageType) {
   try {
     const prismaLang = toPrismaLanguage(lang)
     
-    // First try PUBLISHED with current language
-    let published = await withPrismaRetry(() =>
-    prisma.magazineIssue.findMany({
+    return await withPrismaRetry(() =>
+      prisma.magazineIssue.findMany({
       where: {
         status: 'PUBLISHED',
         language: prismaLang,
@@ -51,114 +50,6 @@ async function getMagazines(lang: LanguageType) {
       take: 100,
     })
   )
-
-  // If no PUBLISHED in current language, try any language PUBLISHED
-  if (published.length === 0) {
-    published = await withPrismaRetry(() =>
-      prisma.magazineIssue.findMany({
-        where: {
-          status: 'PUBLISHED',
-        },
-        orderBy: [
-          { year: 'desc' },
-          { month: 'desc' },
-        ],
-        select: {
-          id: true,
-          title: true,
-          month: true,
-          year: true,
-          issueNumber: true,
-          featuredImage: true,
-          language: true,
-          status: true,
-          pages: {
-            take: 1,
-            orderBy: { pageNumber: 'asc' },
-            select: {
-              thumbnailUrl: true,
-              imageUrl: true,
-            },
-          },
-        },
-        take: 100,
-      })
-    )
-  }
-
-  // If we have PUBLISHED, return them
-  if (published.length > 0) {
-    return published
-  }
-
-  // Fallback to DRAFT (current language first, then any language)
-  let drafts = await withPrismaRetry(() =>
-    prisma.magazineIssue.findMany({
-      where: {
-        status: 'DRAFT',
-        language: prismaLang,
-      },
-      orderBy: [
-        { year: 'desc' },
-        { month: 'desc' },
-      ],
-      select: {
-        id: true,
-        title: true,
-        month: true,
-        year: true,
-        issueNumber: true,
-        featuredImage: true,
-        language: true,
-        status: true,
-        pages: {
-          take: 1,
-          orderBy: { pageNumber: 'asc' },
-          select: {
-            thumbnailUrl: true,
-            imageUrl: true,
-          },
-        },
-      },
-      take: 100,
-    })
-  )
-
-  // If no DRAFT in current language, try any language DRAFT
-  if (drafts.length === 0) {
-    drafts = await withPrismaRetry(() =>
-      prisma.magazineIssue.findMany({
-        where: {
-          status: 'DRAFT',
-        },
-        orderBy: [
-          { year: 'desc' },
-          { month: 'desc' },
-        ],
-        select: {
-          id: true,
-          title: true,
-          month: true,
-          year: true,
-          issueNumber: true,
-          featuredImage: true,
-          language: true,
-          status: true,
-          pages: {
-            take: 1,
-            orderBy: { pageNumber: 'asc' },
-            select: {
-              thumbnailUrl: true,
-              imageUrl: true,
-            },
-          },
-        },
-        take: 100,
-      })
-    )
-  }
-
-    return drafts
   } catch (error: any) {
     // Return empty array on any error
     console.error('Error in getMagazines:', error)

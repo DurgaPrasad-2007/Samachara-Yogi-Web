@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getCurrentUser } from '@/lib/auth'
+import { deleteFromSupabaseStorage } from '@/lib/supabase-storage'
+import { getSupabasePagesBucket } from '@/lib/supabase-buckets'
 
 /**
  * Delete file from cloud storage bucket
@@ -33,40 +35,8 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    const bucketProvider = process.env.STORAGE_PROVIDER || 'r2'
-    const bucketUrl = process.env.BUCKET_URL
-    const bucketName = process.env.BUCKET_NAME
-    const accessKeyId = process.env.BUCKET_ACCESS_KEY_ID
-    const secretAccessKey = process.env.BUCKET_SECRET_ACCESS_KEY
-
-    if (!bucketUrl || !bucketName) {
-      return NextResponse.json(
-        { error: 'Bucket not configured' },
-        { status: 500 }
-      )
-    }
-
-    const { S3Client, DeleteObjectCommand } = await import('@aws-sdk/client-s3')
-    
-    const endpoint = bucketProvider === 'r2' || bucketProvider === 'cloudflare'
-      ? `https://${bucketName}.r2.cloudflarestorage.com`
-      : bucketUrl
-
-    const s3Client = new S3Client({
-      region: 'auto',
-      endpoint,
-      credentials: accessKeyId && secretAccessKey ? {
-        accessKeyId,
-        secretAccessKey,
-      } : undefined,
-    })
-
-    await s3Client.send(
-      new DeleteObjectCommand({
-        Bucket: bucketName,
-        Key: key,
-      })
-    )
+    const bucketName = getSupabasePagesBucket()
+    await deleteFromSupabaseStorage(key, bucketName)
 
     return NextResponse.json({
       success: true,

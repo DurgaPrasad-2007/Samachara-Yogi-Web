@@ -275,12 +275,6 @@ export async function PATCH(
       publishedBy: status === 'PUBLISHED' && existingIssue.status !== 'PUBLISHED' ? user.userId : existingIssue.publishedBy,
     }
 
-    if (replacePages && newPages.length > 0) {
-      updateData.pages = {
-        create: newPages,
-      }
-    }
-
     const issue = await withPrismaRetry(() =>
       prisma.magazineIssue.update({
         where: { id: resolvedParams.id },
@@ -291,25 +285,37 @@ export async function PATCH(
       })
     )
 
+    // Create new pages separately if replacing pages
+    if (replacePages && newPages.length > 0) {
+      await withPrismaRetry(() =>
+        prisma.page.createMany({
+          data: newPages.map(page => ({
+            ...page,
+            magazineIssueId: resolvedParams.id,
+          })),
+        })
+      )
+    }
+
     // Update upload batch record
     if (replacePages) {
       await withPrismaRetry(() =>
         prisma.uploadBatch.upsert({
           where: { magazineIssueId: resolvedParams.id },
-        update: {
-          fileName: `${title}-${year}-${month}`,
-          fileSize: newPages.reduce((sum, p) => sum + (p.fileSize || 0), 0) + (featuredImageFile?.size || 0),
-          status: 'COMPLETED',
-          updatedAt: new Date(),
-        },
-        create: {
-          magazineIssueId: issue.id,
-          uploadedBy: user.userId,
-          fileName: `${title}-${year}-${month}`,
-          fileSize: newPages.reduce((sum, p) => sum + (p.fileSize || 0), 0) + (featuredImageFile?.size || 0),
-          fileType: 'magazine',
-          status: 'COMPLETED',
-        },
+          update: {
+            fileName: `${title}-${year}-${month}`,
+            fileSize: newPages.reduce((sum, p) => sum + (p.fileSize || 0), 0) + (featuredImageFile?.size || 0),
+            status: 'COMPLETED',
+            updatedAt: new Date(),
+          },
+          create: {
+            magazineIssueId: issue.id,
+            uploadedBy: user.userId,
+            fileName: `${title}-${year}-${month}`,
+            fileSize: newPages.reduce((sum, p) => sum + (p.fileSize || 0), 0) + (featuredImageFile?.size || 0),
+            fileType: 'magazine',
+            status: 'COMPLETED',
+          },
         })
       )
     }

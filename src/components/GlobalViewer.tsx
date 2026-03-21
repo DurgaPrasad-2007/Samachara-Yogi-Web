@@ -52,7 +52,7 @@ interface GlobalViewerProps {
 export function GlobalViewer({ issue, pages, type = 'magazine', sections = [] }: GlobalViewerProps) {
     const [currentPage, setCurrentPage] = useState(0)
     const [zoom, setZoom] = useState(1)
-    const [sidebarOpen, setSidebarOpen] = useState(true)
+    const [sidebarOpen, setSidebarOpen] = useState(false) // Start closed, will be updated by useEffect
     const [showClips, setShowClips] = useState(false)
     const [selectedSection, setSelectedSection] = useState<CroppedSection | null>(null)
     const [shareOpen, setShareOpen] = useState(false)
@@ -130,6 +130,21 @@ export function GlobalViewer({ issue, pages, type = 'magazine', sections = [] }:
 
     // Set mounted after hydration — fixes all server/client className mismatches
     useEffect(() => { setMounted(true) }, [])
+
+    // Set sidebar state based on screen size — collapsed on mobile, open on desktop
+    useEffect(() => {
+        const handleResize = () => {
+            // Tailwind md: breakpoint is 768px
+            setSidebarOpen(window.innerWidth >= 768)
+        }
+        
+        // Set initial state
+        handleResize()
+        
+        // Listen to resize events
+        window.addEventListener('resize', handleResize)
+        return () => window.removeEventListener('resize', handleResize)
+    }, [])
 
     // Ctrl+Scroll zoom
     useEffect(() => {

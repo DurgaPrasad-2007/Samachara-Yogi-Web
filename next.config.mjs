@@ -33,9 +33,12 @@ const nextConfig = {
     // always fetches fresh server-rendered HTML instead of serving a 30s
     // stale snapshot. Without this, force-dynamic on the server is not
     // enough — the browser still serves the cached page on back/forward.
+    // Restored: do NOT zero out stale times — it caused every page navigation to
+    // re-fetch all server data, multiplying Supabase egress on every route change.
+    // 30s for dynamic data, 300s for static pages is the Next.js default.
     staleTimes: {
-      dynamic: 0,
-      static: 0,
+      dynamic: 30,
+      static: 300,
     },
   },
 
@@ -129,7 +132,11 @@ const nextConfig = {
         ],
       },
       {
-        source: '/api/(.*)',
+        // Apply no-cache to all API routes EXCEPT the media proxy/redirect route.
+        // The media route issues 302 redirects with their own Cache-Control headers;
+        // overriding them here would break browser-side caching of media assets
+        // and cause every image load to re-hit Supabase (= egress quota violation).
+        source: '/api/((?!media).*)',
         headers: [
           {
             key: 'Cache-Control',

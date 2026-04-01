@@ -11,6 +11,8 @@ import { SafeImage } from '@/components/SafeImage'
 import { logger } from '@/lib/logger'
 import { TextAd } from '@/components/TextAd'
 import { HomeVerification } from '@/components/HomeVerification'
+import { getMaskedMediaUrl } from '@/lib/media-url'
+import { CoverImage } from '@/components/CoverImage'
 
 function toPrismaLanguage(lang: LanguageType): PrismaLanguage {
   return lang === LanguageType.TELUGU ? PrismaLanguage.TELUGU : PrismaLanguage.ENGLISH
@@ -283,17 +285,17 @@ export default async function HomePage() {
 
                   {(() => {
                     const page = todaysEpaper.pages?.[0]
-                    const thumbSrc = page?.thumbnailUrl
-                    return thumbSrc ? (
+                    const rawSrc = page?.thumbnailUrl
+                    const thumbSrc = rawSrc ? getMaskedMediaUrl(rawSrc) : null
+                    return (
                       <div className="mb-4 rounded-xl overflow-hidden aspect-[3/4] relative" style={{ background: 'var(--warm-100)', border: '1px solid var(--warm-200)' }}>
-                        <img
+                        <CoverImage
                           src={thumbSrc}
                           alt={`${todaysEpaper.title} - E-paper cover`}
-                          className="w-full h-full object-contain transition-transform duration-500 group-hover:scale-105"
-                          loading="lazy"
+                          type="newspaper"
                         />
                       </div>
-                    ) : null
+                    )
                   })()}
 
                   <div className="flex flex-col sm:flex-row gap-2">
@@ -354,17 +356,17 @@ export default async function HomePage() {
                   </div>
                   {(() => {
                     const page = monthlyMagazine.pages?.[0]
-                    const thumbSrc = monthlyMagazine.featuredImage || page?.thumbnailUrl || (page?.imageUrl && !page.imageUrl.toLowerCase().endsWith('.pdf') ? page.imageUrl : null)
-                    return thumbSrc ? (
+                    const rawSrc = monthlyMagazine.featuredImage || page?.thumbnailUrl || (page?.imageUrl && !page.imageUrl.toLowerCase().endsWith('.pdf') ? page.imageUrl : null)
+                    const thumbSrc = rawSrc ? getMaskedMediaUrl(rawSrc) : null
+                    return (
                       <div className="mb-4 rounded-xl overflow-hidden aspect-[4/5] relative" style={{ background: 'var(--warm-100)', border: '1px solid var(--warm-200)' }}>
-                        <img
+                        <CoverImage
                           src={thumbSrc}
                           alt={`${monthlyMagazine.title} - Magazine cover`}
-                          className="w-full h-full object-contain transition-transform duration-500 group-hover:scale-105"
-                          loading="lazy"
+                          type="magazine"
                         />
                       </div>
-                    ) : null
+                    )
                   })()}
                   <div className="flex flex-col sm:flex-row gap-2">
                     <Link
@@ -451,17 +453,17 @@ export default async function HomePage() {
                 >
                   {(() => {
                     const page = issue.pages?.[0]
-                    const thumbSrc = page?.thumbnailUrl || (page?.imageUrl && !page.imageUrl.toLowerCase().endsWith('.pdf') ? page.imageUrl : null)
-                    return thumbSrc ? (
-                      <div className="aspect-[3/4] overflow-hidden" style={{ background: 'var(--warm-100)' }}>
-                        <img
+                    const rawSrc = page?.thumbnailUrl || (page?.imageUrl && !page.imageUrl.toLowerCase().endsWith('.pdf') ? page.imageUrl : null)
+                    const thumbSrc = rawSrc ? getMaskedMediaUrl(rawSrc) : null
+                    return (
+                      <div className="aspect-[3/4] overflow-hidden relative">
+                        <CoverImage
                           src={thumbSrc}
                           alt={issue.title}
-                          className="w-full h-full object-contain transition-transform duration-500 group-hover:scale-105"
-                          loading="lazy"
+                          type="newspaper"
                         />
                       </div>
-                    ) : null
+                    )
                   })()}
                   <div className="p-3">
                     <h3 className="font-medium text-sm mb-1 line-clamp-2 font-sans group-hover:text-brand-red transition-colors" style={{ color: 'var(--heading)' }}>{issue.title}</h3>

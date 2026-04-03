@@ -100,18 +100,16 @@ export async function GET(
       return NextResponse.redirect(publicData.publicUrl, {
         status: 302,
         headers: {
-          // Tell CDN/browser to cache this redirect so it stops hitting our server
-          'Cache-Control': 'public, max-age=86400, stale-while-revalidate=3600',
+          // Public objects are immutable versioned files, so a long cache is safe.
+          'Cache-Control': 'public, max-age=31536000, immutable',
         },
       })
     }
 
-    // ✅ KEY FIX: Issue a redirect instead of buffering and re-streaming the file.
-    // The browser follows the redirect and fetches directly from Supabase's CDN.
-    // No binary data passes through this server → zero server-side egress cost.
-    const cacheValue = token
-      ? 'private, max-age=600' // Signed URLs expire in 10 min; keep private
-      : 'public, max-age=86400, stale-while-revalidate=3600' // Public: cache 1 day
+    // Signed redirects must not be cached longer than the Supabase token lifetime.
+    // If a browser/CDN reuses an old 302, it will replay an expired signed URL and
+    // Supabase returns InvalidJWT ("exp" claim timestamp check failed).
+    const cacheValue = 'private, no-store'
 
     return NextResponse.redirect(signedUrlData.signedUrl, {
       status: 302,

@@ -50,6 +50,7 @@ export interface BatchUploadItem {
 
 const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'application/pdf']
 const MAX_FILE_SIZE = 50 * 1024 * 1024
+const IMMUTABLE_CACHE_CONTROL = 'public, max-age=31536000, immutable'
 
 /**
  * Upload file directly from browser to Supabase Storage
@@ -77,7 +78,23 @@ export async function uploadFileToSupabase(
     options?.upsert ?? false
   )
 
-  await uploadSignedFile(client, bucketName, signed, file, resolvedType, options?.upsert ?? false)
+  try {
+    await uploadSignedFile(client, bucketName, signed, file, resolvedType, options?.upsert ?? false)
+  } catch (error: any) {
+    if (!isExpiredSignedUploadError(error?.message)) {
+      throw error
+    }
+
+    const refreshedSigned = await requestSignedUploadUrl(
+      file,
+      bucketName,
+      filePath,
+      resolvedType,
+      options?.upsert ?? false,
+      true
+    )
+    await uploadSignedFile(client, bucketName, refreshedSigned, file, resolvedType, options?.upsert ?? false)
+  }
 
   // Get public URL
   const { data: urlData } = client.storage
@@ -166,14 +183,38 @@ export async function uploadFilesToSupabaseBatch(
         throw new Error(`Missing signed upload URL for ${item.file.name}`)
       }
 
-      await uploadSignedFile(
-        client,
-        bucketName,
-        signed,
-        item.file,
-        item.resolvedType,
-        item.upsert ?? false
-      )
+      try {
+        await uploadSignedFile(
+          client,
+          bucketName,
+          signed,
+          item.file,
+          item.resolvedType,
+          item.upsert ?? false
+        )
+      } catch (error: any) {
+        if (!isExpiredSignedUploadError(error?.message)) {
+          throw error
+        }
+
+        const refreshedSigned = await requestSignedUploadUrl(
+          item.file,
+          bucketName,
+          item.filePath,
+          item.resolvedType,
+          item.upsert ?? false,
+          true
+        )
+
+        await uploadSignedFile(
+          client,
+          bucketName,
+          refreshedSigned,
+          item.file,
+          item.resolvedType,
+          item.upsert ?? false
+        )
+      }
 
       const { data: urlData } = client.storage.from(bucketName).getPublicUrl(item.filePath)
       results[index] = {
@@ -327,12 +368,18 @@ async function uploadSignedFile(
     headers: {
       'Content-Type': mimeType,
       'x-upsert': upsert ? 'true' : 'false',
-      'cache-control': 'max-age=3600',
+      'cache-control': IMMUTABLE_CACHE_CONTROL,
     },
     body: file,
   })
   if (!uploadResponse.ok) {
-    throw new Error('Failed to upload file via signed URL')
+    const responseText = await uploadResponse.text().catch(() => '')
+    throw new Error(responseText || `Failed to upload file via signed URL (HTTP ${uploadResponse.status})`)
   }
+}
+
+function isExpiredSignedUploadError(message: string | undefined): boolean {
+  if (!message) return false
+  return /InvalidJWT|"exp" claim timestamp check failed|expired/i.test(message)
 }
 

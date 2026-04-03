@@ -68,6 +68,8 @@ export interface UploadResult {
   mimeType: string
 }
 
+const IMMUTABLE_CACHE_CONTROL = '31536000'
+
 /**
  * Upload file to Supabase Storage
  * Security: Validates file type, size, and sanitizes filename
@@ -114,7 +116,7 @@ export async function uploadToSupabaseStorage(
     .from(bucketName)
     .upload(filePath, buffer, {
       contentType: mimeType,
-      cacheControl: '3600',
+      cacheControl: IMMUTABLE_CACHE_CONTROL,
       upsert: options?.upsert ?? false,
     })
 

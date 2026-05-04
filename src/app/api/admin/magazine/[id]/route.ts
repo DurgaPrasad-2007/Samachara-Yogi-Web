@@ -164,7 +164,7 @@ export async function PATCH(
       // Delete old featured image from Supabase Storage
       if (existingIssue.featuredImageKey) {
         try {
-          await deleteFromSupabaseStorage(existingIssue.featuredImageKey, 'samachara-files')
+          await deleteFromSupabaseStorage(existingIssue.featuredImageKey, 'samachara-yogi-media')
         } catch (error: any) {
           // Failed to delete old featured image
         }
@@ -177,7 +177,7 @@ export async function PATCH(
         featuredBuffer,
         featuredImageFile.name,
         'featured',
-        'samachara-files'
+        'samachara-yogi-media'
       )
       featuredImageUrl = featuredResult.url
       featuredImageKey = featuredResult.key
@@ -204,7 +204,7 @@ export async function PATCH(
       })
 
       if (keysToDelete.length > 0) {
-        const { failed } = await deleteManyFromSupabaseStorage(keysToDelete, 'samachara-files')
+        const { failed } = await deleteManyFromSupabaseStorage(keysToDelete, 'samachara-yogi-media')
         if (failed.length > 0) {
           // Some files failed to delete from storage
         }
@@ -229,7 +229,7 @@ export async function PATCH(
           buffer,
           file.name,
           'pages',
-          'samachara-files'
+          'samachara-yogi-media'
         )
         
         let thumbnailResult = null
@@ -239,7 +239,7 @@ export async function PATCH(
               buffer,
               `thumb-${file.name}`,
               'thumbnails',
-              'samachara-files'
+              'samachara-yogi-media'
             )
           } catch (error) {
             // Thumbnail upload failed - continue without thumbnail
@@ -459,7 +459,7 @@ export async function DELETE(
 
       // Delete files from bucket
       if (keysToDelete.length > 0) {
-        const { deleted, failed } = await deleteManyFromSupabaseStorage(keysToDelete, 'samachara-files')
+        const { deleted, failed } = await deleteManyFromSupabaseStorage(keysToDelete, 'samachara-yogi-media')
         // Files deleted
       }
 

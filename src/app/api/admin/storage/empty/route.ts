@@ -1,142 +1,68 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getCurrentUser } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
-import { deleteManyFromSupabaseStorage, getSupabaseAdminClient } from '@/lib/supabase-storage'
-import { getSupabaseCroppedBucket, getSupabasePagesBucket } from '@/lib/supabase-buckets'
+import { deleteManyFromSupabaseStorage, listSupabaseStorageFiles } from '@/lib/supabase-storage'
+
+const R2_BUCKET = 'samachara-yogi-media'
 
 /**
- * Empty/wipe out the storage bucket
- * WARNING: This will permanently delete ALL files in the bucket!
- * 
- * This endpoint deletes all files that are referenced in the database,
- * then uses the S3 API to list and delete any remaining files.
+ * Empty R2 bucket — deletes all files referenced in DB then any orphans
  */
 export async function POST(request: NextRequest) {
   try {
     const user = await getCurrentUser()
-    
-    if (!user) {
-      return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 401 }
-      )
-    }
+    if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
-    // Check if user has admin role
     const hasAdminRole = user.roles?.includes('SUPER_ADMIN') || user.roles?.includes('ADMIN')
-    if (!hasAdminRole) {
-      return NextResponse.json(
-        { error: 'Forbidden - Admin access required' },
-        { status: 403 }
-      )
-    }
+    if (!hasAdminRole) return NextResponse.json({ error: 'Forbidden - Admin access required' }, { status: 403 })
 
     let deletedFromBucket = 0
     const errors: string[] = []
-    const bucketName = getSupabasePagesBucket()
-    const croppedBucket = getSupabaseCroppedBucket()
-    const adminClient = getSupabaseAdminClient()
 
     const body = await request.json().catch(() => ({}))
     const deleteOrphans = body?.deleteOrphans === true
 
-    // Get all pages with bucket keys
-    const pages = await prisma.page.findMany({
-      select: {
-        bucketKey: true,
-        thumbnailKey: true,
-      },
-    })
-
-    // Get all magazine issues with featured image keys
-    const magazines = await prisma.magazineIssue.findMany({
-      select: {
-        featuredImageKey: true,
-      },
-    })
+    // Collect all known keys from DB
+    const pages = await prisma.page.findMany({ select: { bucketKey: true, thumbnailKey: true } })
+    const magazines = await prisma.magazineIssue.findMany({ select: { featuredImageKey: true } })
 
     const keys: string[] = []
-    pages.forEach(page => {
-      if (page.bucketKey) keys.push(page.bucketKey)
-      if (page.thumbnailKey) keys.push(page.thumbnailKey)
+    pages.forEach(p => {
+      if (p.bucketKey) keys.push(p.bucketKey)
+      if (p.thumbnailKey) keys.push(p.thumbnailKey)
     })
-    magazines.forEach(magazine => {
-      if (magazine.featuredImageKey) keys.push(magazine.featuredImageKey)
-    })
+    magazines.forEach(m => { if (m.featuredImageKey) keys.push(m.featuredImageKey) })
 
     if (keys.length > 0) {
-      const result = await deleteManyFromSupabaseStorage(keys, bucketName)
+      const result = await deleteManyFromSupabaseStorage(keys, R2_BUCKET)
       deletedFromBucket += result.deleted.length
-      if (result.failed.length > 0) {
-        errors.push(`Failed to delete ${result.failed.length} referenced files`)
-      }
+      if (result.failed.length > 0) errors.push(`Failed to delete ${result.failed.length} referenced files`)
     }
 
-    // Best-effort: list and delete remaining files in the bucket
-    const listAllFiles = async (bucket: string, prefix: string = ''): Promise<string[]> => {
-      const { data, error } = await adminClient.storage
-        .from(bucket)
-        .list(prefix, { limit: 1000 })
-      if (error) {
-        errors.push(`Failed to list ${prefix || '/'}: ${error.message}`)
-        return []
-      }
-      const files: string[] = []
-      for (const item of data || []) {
-        const path = prefix ? `${prefix}/${item.name}` : item.name
-        if (item.metadata) {
-          files.push(path)
-        } else {
-          const nested = await listAllFiles(bucket, path)
-          files.push(...nested)
+    // List & delete any orphaned files in R2
+    for (const folder of ['pages', 'thumbnails', 'featured']) {
+      try {
+        const files = await listSupabaseStorageFiles(folder, R2_BUCKET, 1000)
+        const orphanKeys = files.map(f => `${folder}/${f.name}`)
+        if (orphanKeys.length > 0) {
+          const result = await deleteManyFromSupabaseStorage(orphanKeys, R2_BUCKET)
+          deletedFromBucket += result.deleted.length
         }
-      }
-      return files
-    }
-
-    const remaining = await listAllFiles(bucketName)
-    if (remaining.length > 0) {
-      const result = await deleteManyFromSupabaseStorage(remaining, bucketName)
-      deletedFromBucket += result.deleted.length
-      if (result.failed.length > 0) {
-        errors.push(`Failed to delete ${result.failed.length} remaining files`)
-      }
-    }
-
-    if (croppedBucket !== bucketName) {
-      const croppedFiles = await listAllFiles(croppedBucket)
-      if (croppedFiles.length > 0) {
-        const result = await deleteManyFromSupabaseStorage(croppedFiles, croppedBucket)
-        deletedFromBucket += result.deleted.length
-        if (result.failed.length > 0) {
-          errors.push(`Failed to delete ${result.failed.length} cropped files`)
-        }
+      } catch (e: any) {
+        errors.push(`Failed to list ${folder}: ${e.message}`)
       }
     }
 
     if (deleteOrphans) {
-      await prisma.page.deleteMany({
-        where: {
-          issueId: null,
-          magazineIssueId: null,
-        },
-      })
+      await prisma.page.deleteMany({ where: { issueId: null, magazineIssueId: null } })
     }
 
     return NextResponse.json({
       success: true,
       message: 'Bucket emptied successfully',
-      stats: {
-        deletedFromBucket,
-        errors: errors.length > 0 ? errors : undefined,
-      },
+      stats: { deletedFromBucket, errors: errors.length > 0 ? errors : undefined },
     })
   } catch (error: any) {
-    // Error emptying bucket
-    return NextResponse.json(
-      { error: error.message || 'Failed to empty bucket' },
-      { status: 500 }
-    )
+    return NextResponse.json({ error: error.message || 'Failed to empty bucket' }, { status: 500 })
   }
 }
-

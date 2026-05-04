@@ -102,7 +102,7 @@ export async function POST(request: NextRequest) {
                     thumbnail.buffer,
                     `thumb-page${page.pageNumber}.jpg`,
                     'thumbnails',
-                    'samachara-files'
+                    'samachara-yogi-media'
                 )
 
                 // 4. Persist the thumbnail URL in the database

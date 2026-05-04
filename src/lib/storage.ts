@@ -39,7 +39,10 @@ export async function uploadToBucket(
 
   if (!response.ok) {
     const error = await response.json()
-    throw new Error(error.error || 'Failed to upload to bucket')
+    if (error.error === 'STORAGE_LIMIT_REACHED') {
+      throw new Error('❌ STORAGE LIMIT REACHED (9.5GB limit). Upload blocked to prevent overage charges.')
+    }
+    throw new Error(error.error || error.message || 'Failed to upload to bucket')
   }
 
   return await response.json()

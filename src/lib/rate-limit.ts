@@ -142,7 +142,7 @@ export const RateLimitPresets = {
   auth: { maxRequests: 5, windowMs: 15 * 60 * 1000 },
   // API: 1000 requests per hour
   api: { maxRequests: 1000, windowMs: 60 * 60 * 1000 },
-  // Upload: 10 uploads per hour
-  upload: { maxRequests: 10, windowMs: 60 * 60 * 1000 },
+  // Upload: 500 batch requests per hour (each upload = multiple batches of presigned URLs)
+  upload: { maxRequests: 500, windowMs: 60 * 60 * 1000 },
 } as const
 

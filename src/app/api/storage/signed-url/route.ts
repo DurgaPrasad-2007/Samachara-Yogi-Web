@@ -1,162 +1,93 @@
 /**
- * Generate signed upload URLs for Supabase Storage
- * This bypasses RLS by using service role key on server
+ * Generate S3 signed upload URLs for Cloudflare R2
+ * This bypasses Vercel 4.5MB limit and uploads directly to R2 from the browser
  */
 
 import { NextRequest, NextResponse } from 'next/server'
 import { getCurrentUser } from '@/lib/auth'
-import { getSupabaseAdminClient } from '@/lib/supabase-storage'
-import { getSupabaseCroppedBucket, getSupabasePagesBucket } from '@/lib/supabase-buckets'
+import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3'
+import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
 import { rateLimit, getClientIdentifier, RateLimitPresets } from '@/lib/rate-limit'
+import { checkStorageLimit } from '@/lib/storage-limit'
+
+// Re-use the R2 client logic
+let s3Client: S3Client | null = null
+function getS3Client(): S3Client {
+  if (s3Client) return s3Client
+  s3Client = new S3Client({
+    region: 'auto',
+    endpoint: `https://${process.env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com`,
+    credentials: {
+      accessKeyId: process.env.R2_ACCESS_KEY_ID!,
+      secretAccessKey: process.env.R2_SECRET_ACCESS_KEY!,
+    },
+  })
+  return s3Client
+}
 
 export async function POST(request: NextRequest) {
   try {
-    // Authentication
+    // Authentication & Authorization (Admin only)
     const user = await getCurrentUser()
-    
-    if (!user) {
-      return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 401 }
-      )
-    }
-
-    // Authorization - Admin only
-    const hasAdminRole = user.roles?.includes('SUPER_ADMIN') || user.roles?.includes('ADMIN')
+    const hasAdminRole = user?.roles?.includes('SUPER_ADMIN') || user?.roles?.includes('ADMIN')
     if (!hasAdminRole) {
-      return NextResponse.json(
-        { error: 'Forbidden - Admin access required' },
-        { status: 403 }
-      )
+      return NextResponse.json({ error: 'Forbidden - Admin access required' }, { status: 403 })
     }
 
     const clientId = getClientIdentifier(request)
-    const rateLimitResult = rateLimit(clientId, {
-      ...RateLimitPresets.upload,
-      identifier: 'signed-upload',
-    })
-
+    const rateLimitResult = rateLimit(clientId, { ...RateLimitPresets.upload, identifier: 'signed-upload' })
     if (!rateLimitResult.allowed) {
-      return NextResponse.json(
-        { error: 'Too many upload requests. Please try again later.' },
-        {
-          status: 429,
-          headers: {
-            'Retry-After': rateLimitResult.retryAfter?.toString() || '3600',
-          },
-        }
-      )
+      return NextResponse.json({ error: 'Too many upload requests.' }, { status: 429 })
     }
 
     const body = await request.json()
     const { files } = body
 
     if (!files || !Array.isArray(files) || files.length === 0) {
-      return NextResponse.json(
-        { error: 'Missing files array' },
-        { status: 400 }
-      )
+      return NextResponse.json({ error: 'Missing files array' }, { status: 400 })
     }
 
-    const adminClient = getSupabaseAdminClient()
-    const defaultBucket = getSupabasePagesBucket()
-    const allowedBuckets = new Set([defaultBucket, getSupabaseCroppedBucket()])
+    const client = getS3Client()
+    const bucketName = 'samachara-yogi-media' // Hardcode to our R2 bucket
     const signed: Array<{ path: string; signedUrl: string; token: string; bucket: string }> = []
 
-    // Generate file paths for each file
     for (const file of files) {
-      const { name, type, size, path, upsert, bucket } = file
+      const { name, type, size, path } = file
 
-      // Validate file size (50MB max)
-      const maxSize = 50 * 1024 * 1024
-      if (size > maxSize) {
-        return NextResponse.json(
-          { error: `File ${name} is too large. Maximum size is 50MB` },
-          { status: 400 }
-        )
+      // Check the 9.5GB limit before generating URL
+      const isUnderLimit = await checkStorageLimit(size)
+      if (!isUnderLimit) {
+        return NextResponse.json({ error: 'STORAGE_LIMIT_REACHED' }, { status: 403 })
       }
 
-      // Validate file type
-      const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'application/pdf']
-      if (!allowedTypes.includes(type)) {
-        return NextResponse.json(
-          { error: `Invalid file type for ${name}: ${type}` },
-          { status: 400 }
-        )
+      if (size > 50 * 1024 * 1024) {
+        return NextResponse.json({ error: `File ${name} is too large. Max 50MB` }, { status: 400 })
       }
 
-      // Sanitize filename
-      const sanitizedFileName = name
-        .replace(/\.\./g, '')
-        .replace(/[\/\\]/g, '_')
-        .replace(/[^a-zA-Z0-9.-]/g, '_')
-        .slice(0, 255)
-
+      const sanitizedFileName = name.replace(/\.\./g, '').replace(/[\/\\]/g, '_').replace(/[^a-zA-Z0-9.-]/g, '_').slice(0, 255)
       const filePath = path || sanitizedFileName
-      if (
-        typeof filePath !== 'string' ||
-        filePath.includes('..') ||
-        filePath.startsWith('/') ||
-        filePath.includes('\\')
-      ) {
-        return NextResponse.json(
-          { error: `Invalid path for ${name}` },
-          { status: 400 }
-        )
-      }
 
-      let bucketName: string
-      try {
-        bucketName = resolveBucketName(bucket, defaultBucket, allowedBuckets, name)
-      } catch (bucketError: any) {
-        return NextResponse.json(
-          { error: bucketError.message || `Invalid bucket for ${name}` },
-          { status: 400 }
-        )
-      }
+      const command = new PutObjectCommand({
+        Bucket: bucketName,
+        Key: filePath,
+        ContentType: type,
+        CacheControl: 'public, max-age=31536000, immutable',
+      })
 
-      const { data, error } = await adminClient.storage
-        .from(bucketName)
-        .createSignedUploadUrl(filePath, { upsert: Boolean(upsert) })
-
-      if (error || !data?.signedUrl || !data?.token) {
-        return NextResponse.json(
-          { error: `Failed to create signed URL for ${name}` },
-          { status: 500 }
-        )
-      }
+      // Generate a signed URL valid for 15 minutes
+      const signedUrl = await getSignedUrl(client, command, { expiresIn: 900 })
 
       signed.push({
         path: filePath,
-        signedUrl: data.signedUrl,
-        token: data.token,
+        signedUrl,
+        token: 'r2-bypasses-token', // Dummy token for client compatibility
         bucket: bucketName,
       })
     }
 
-    return NextResponse.json({
-      success: true,
-      signed,
-    })
+    return NextResponse.json({ success: true, signed })
   } catch (error: any) {
-    console.error('Error generating upload paths:', error)
-    return NextResponse.json(
-      { error: 'Failed to generate upload paths', details: error.message },
-      { status: 500 }
-    )
+    console.error('Error generating presigned URLs:', error)
+    return NextResponse.json({ error: 'Failed to generate upload paths', details: error.message }, { status: 500 })
   }
 }
-
-function resolveBucketName(
-  bucket: string | undefined,
-  defaultBucket: string,
-  allowedBuckets: Set<string>,
-  fileName: string
-): string {
-  const resolved = bucket || defaultBucket
-  if (!allowedBuckets.has(resolved)) {
-    throw new Error(`Invalid bucket for ${fileName}`)
-  }
-  return resolved
-}
-

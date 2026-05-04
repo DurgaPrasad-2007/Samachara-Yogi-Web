@@ -29,19 +29,21 @@ export function middleware(request: NextRequest) {
   response.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin')
   response.headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()')
   
-  // Content Security Policy (2025 Best Practices with Supabase support)
-  // Note: Some browsers (like Opera) may block Supabase domains via built-in ad blockers
-  // Users may need to whitelist the domain in their browser settings
+  // Content Security Policy (2025 Best Practices with R2 and Supabase DB support)
+  // R2 storage and Auth use Supabase auth for database only, not storage
+  const r2PublicUrl = process.env.NEXT_PUBLIC_R2_URL || ''
+  const r2Domain = r2PublicUrl ? new URL(r2PublicUrl).hostname : '*.r2.cloudflarestorage.com'
+
   const cspDirectives = [
     "default-src 'self'",
     "script-src 'self' 'unsafe-eval' 'unsafe-inline' blob: https://www.googletagmanager.com https://*.google-analytics.com https://unpkg.com", // Allow blob: for dynamic scripts and Google Analytics and unpkg
     "worker-src 'self' blob: https://unpkg.com", // Allow worker from unpkg for PDF.js
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com", // Allow Google Fonts stylesheets
-    "img-src 'self' data: https: blob: http://localhost:* http: 192.168.1.4:*", // Allow images from any HTTPS source, blob URLs, and localhost for dev
+    `img-src 'self' data: https: blob: http://localhost:* http: 192.168.1.4:* https://${r2Domain}`, // Allow R2 CDN and images from HTTPS sources
     "font-src 'self' data: https://fonts.gstatic.com", // Allow Google Fonts
-    "connect-src 'self' https://*.supabase.co https://*.supabase.in https://www.google-analytics.com https://*.google-analytics.com https://*.googletagmanager.com https://fonts.googleapis.com https://fonts.gstatic.com http://localhost:* http: 192.168.1.4:*", // Allow Supabase API connections, Google Analytics, and Google Fonts
-    "frame-src 'self' https://*.supabase.co https://*.supabase.in blob: data: http://localhost:* http: 192.168.1.4:*", // Allow Supabase iframes and blob PDFs
-    "object-src 'self' https://*.supabase.co https://*.supabase.in blob: data:", // Allow object tags for PDFs from Supabase
+    "connect-src 'self' https://*.supabase.co https://*.supabase.in https://www.google-analytics.com https://*.google-analytics.com https://*.googletagmanager.com https://fonts.googleapis.com https://fonts.gstatic.com http://localhost:* http: 192.168.1.4:*", // Allow Supabase for auth/DB only
+    "frame-src 'self' blob: data: http://localhost:* http: 192.168.1.4:*", // Allow blob PDFs in frames
+    "object-src 'self' blob: data:", // Allow blob PDF objects
     "base-uri 'self'", // Restrict base tag URLs
     "form-action 'self'", // Restrict form submissions
     "frame-ancestors 'self'", // Prevent clickjacking

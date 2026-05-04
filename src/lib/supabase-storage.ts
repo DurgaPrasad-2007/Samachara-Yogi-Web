@@ -1,65 +1,28 @@
 /**
- * Supabase Storage Client Integration
- * Handles file uploads, downloads, and deletions using Supabase Storage API
+ * Cloudflare R2 Storage Client Integration
+ * Handles all file storage via S3-compatible R2.
+ * Supabase is used only for database operations.
  */
 
-import { createClient, SupabaseClient } from '@supabase/supabase-js'
-import { getSupabasePagesBucket } from './supabase-buckets'
+import { S3Client, PutObjectCommand, DeleteObjectCommand, DeleteObjectsCommand, ListObjectsV2Command } from '@aws-sdk/client-s3'
 
-// Lazy initialization to avoid throwing errors at module load time
-let supabaseClient: SupabaseClient | null = null
-let supabaseAdminClient: SupabaseClient | null = null
-
-function getSupabaseClient(): SupabaseClient {
-  if (supabaseClient) return supabaseClient
-
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL
-  const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || process.env.SUPABASE_ANON_KEY
-
-  if (!supabaseUrl || !supabaseAnonKey) {
-    throw new Error('Missing Supabase configuration. Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY in .env')
+// --- Cloudflare R2 Client ---
+let s3Client: S3Client | null = null
+function getS3Client(): S3Client {
+  if (s3Client) return s3Client
+  const accountId = process.env.R2_ACCOUNT_ID
+  const accessKeyId = process.env.R2_ACCESS_KEY_ID
+  const secretAccessKey = process.env.R2_SECRET_ACCESS_KEY
+  if (!accountId || !accessKeyId || !secretAccessKey) {
+    throw new Error('Missing R2 configuration. Set R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY in .env')
   }
-
-  supabaseClient = createClient(supabaseUrl, supabaseAnonKey)
-  return supabaseClient
-}
-
-export function getSupabaseAdminClient(): SupabaseClient {
-  if (supabaseAdminClient) return supabaseAdminClient
-
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL
-  const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY
-
-  if (!supabaseUrl || !supabaseServiceKey) {
-    throw new Error('Missing Supabase configuration. Set NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in .env')
-  }
-
-  supabaseAdminClient = createClient(supabaseUrl, supabaseServiceKey, {
-    auth: {
-      autoRefreshToken: false,
-      persistSession: false,
-    },
+  s3Client = new S3Client({
+    region: 'auto',
+    endpoint: `https://${accountId}.r2.cloudflarestorage.com`,
+    credentials: { accessKeyId, secretAccessKey },
   })
-  return supabaseAdminClient
+  return s3Client
 }
-
-// Export clients with proxy for backward compatibility
-// These will only initialize when actually used
-export const supabase = new Proxy({} as SupabaseClient, {
-  get(target, prop) {
-    const client = getSupabaseClient()
-    const value = (client as any)[prop]
-    return typeof value === 'function' ? value.bind(client) : value
-  },
-})
-
-export const supabaseAdmin = new Proxy({} as SupabaseClient, {
-  get(target, prop) {
-    const client = getSupabaseAdminClient()
-    const value = (client as any)[prop]
-    return typeof value === 'function' ? value.bind(client) : value
-  },
-})
 
 export interface UploadResult {
   url: string
@@ -68,69 +31,59 @@ export interface UploadResult {
   mimeType: string
 }
 
-const IMMUTABLE_CACHE_CONTROL = '31536000'
+const IMMUTABLE_CACHE_CONTROL = 'public, max-age=31536000, immutable'
 
 /**
- * Upload file to Supabase Storage
- * Security: Validates file type, size, and sanitizes filename
+ * Upload file to Cloudflare R2
  */
 export async function uploadToSupabaseStorage(
   buffer: Buffer,
   fileName: string,
   folder: 'pages' | 'thumbnails' | 'featured' = 'pages',
-  bucketName: string = getSupabasePagesBucket(),
+  bucketName: string = 'samachara-yogi-media', // default R2 bucket
   filePathOverride?: string,
   options?: { upsert?: boolean; contentType?: string }
 ): Promise<UploadResult> {
-  const adminClient = getSupabaseAdminClient()
+  const client = getS3Client()
 
-  // Security: Validate file size (50MB max)
   const maxSize = 50 * 1024 * 1024
   if (buffer.length > maxSize) {
     throw new Error('File size exceeds maximum limit of 50MB')
   }
 
-  // Security: Sanitize filename to prevent path traversal and injection
   const sanitizedFileName = fileName
-    .replace(/\.\./g, '') // Remove path traversal
-    .replace(/[\/\\]/g, '_') // Replace slashes
-    .replace(/[^a-zA-Z0-9.-]/g, '_') // Only allow safe characters
-    .slice(0, 255) // Max length
+    .replace(/\.\./g, '')
+    .replace(/[\/\\]/g, '_')
+    .replace(/[^a-zA-Z0-9.-]/g, '_')
+    .slice(0, 255)
 
-  // Generate unique file key with timestamp and UUID-like suffix (unless overridden)
   const timestamp = Date.now()
   const randomSuffix = Math.random().toString(36).substring(2, 9)
   const filePath = filePathOverride
     ? sanitizeStoragePath(filePathOverride)
     : `${folder}/${timestamp}-${randomSuffix}-${sanitizedFileName}`
 
-  // Security: Determine and validate content type
   const mimeType = options?.contentType || getMimeType(fileName)
   const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'application/pdf']
   if (!allowedTypes.includes(mimeType)) {
     throw new Error(`Invalid file type: ${mimeType}. Allowed types: ${allowedTypes.join(', ')}`)
   }
 
-  // Upload file
-  const { data, error } = await adminClient.storage
-    .from(bucketName)
-    .upload(filePath, buffer, {
-      contentType: mimeType,
-      cacheControl: IMMUTABLE_CACHE_CONTROL,
-      upsert: options?.upsert ?? false,
-    })
+  const command = new PutObjectCommand({
+    Bucket: bucketName,
+    Key: filePath,
+    Body: buffer,
+    ContentType: mimeType,
+    CacheControl: IMMUTABLE_CACHE_CONTROL,
+  })
 
-  if (error) {
-    throw new Error(`Failed to upload file: ${error.message}`)
-  }
+  await client.send(command)
 
-  // Get public URL
-  const { data: urlData } = adminClient.storage
-    .from(bucketName)
-    .getPublicUrl(filePath)
+  const r2PublicUrl = process.env.NEXT_PUBLIC_R2_URL
+  if (!r2PublicUrl) throw new Error('NEXT_PUBLIC_R2_URL not configured')
 
   return {
-    url: urlData.publicUrl,
+    url: `${r2PublicUrl}/${filePath}`,
     key: filePath,
     size: buffer.length,
     mimeType,
@@ -138,83 +91,55 @@ export async function uploadToSupabaseStorage(
 }
 
 /**
- * Delete file from Supabase Storage
- * Security: Validates file path to prevent directory traversal
+ * Delete file from Cloudflare R2
  */
 export async function deleteFromSupabaseStorage(
   filePath: string,
-  bucketName: string = getSupabasePagesBucket()
+  bucketName: string = 'samachara-yogi-media'
 ): Promise<void> {
-  const adminClient = getSupabaseAdminClient()
-
-  // Security: Sanitize file path to prevent directory traversal
+  const client = getS3Client()
   if (filePath.includes('..') || filePath.startsWith('/') || filePath.includes('\\')) {
     throw new Error('Invalid file path: path traversal detected')
   }
-
-  const { error } = await adminClient.storage
-    .from(bucketName)
-    .remove([filePath])
-
-  if (error) {
-    throw new Error(`Failed to delete file: ${error.message}`)
-  }
+  const command = new DeleteObjectCommand({ Bucket: bucketName, Key: filePath })
+  await client.send(command)
 }
 
 /**
- * Delete multiple files from Supabase Storage
- * Security: Validates all file paths before deletion
+ * Delete multiple files from Cloudflare R2
  */
 export async function deleteManyFromSupabaseStorage(
   filePaths: string[],
-  bucketName: string = getSupabasePagesBucket()
+  bucketName: string = 'samachara-yogi-media'
 ): Promise<{ deleted: string[]; failed: string[] }> {
-  const adminClient = getSupabaseAdminClient()
-
-  if (filePaths.length === 0) {
-    return { deleted: [], failed: [] }
-  }
-
-  // Security: Validate all paths before processing
-  const validPaths: string[] = []
-  const invalidPaths: string[] = []
+  if (filePaths.length === 0) return { deleted: [], failed: [] }
+  const client = getS3Client()
   
-  for (const path of filePaths) {
-    if (path.includes('..') || path.startsWith('/') || path.includes('\\')) {
-      invalidPaths.push(path)
-    } else {
-      validPaths.push(path)
-    }
+  const validPaths = filePaths.filter(p => !(p.includes('..') || p.startsWith('/') || p.includes('\\')))
+  if (validPaths.length !== filePaths.length) {
+    throw new Error('Invalid file paths detected')
   }
 
-  if (invalidPaths.length > 0) {
-    throw new Error(`Invalid file paths detected: ${invalidPaths.join(', ')}`)
-  }
-
-  // Limit batch size to prevent abuse
-  const batchSize = 100
+  const batchSize = 1000 // S3 allows up to 1000 in DeleteObjects
   const deleted: string[] = []
   const failed: string[] = []
 
   for (let i = 0; i < validPaths.length; i += batchSize) {
     const batch = validPaths.slice(i, i + batchSize)
-    
-    const { error } = await adminClient.storage
-      .from(bucketName)
-      .remove(batch)
-
-    if (error) {
-      // If batch delete fails, try individual deletes
-      for (const path of batch) {
-        try {
-          await deleteFromSupabaseStorage(path, bucketName)
-          deleted.push(path)
-        } catch {
-          failed.push(path)
-        }
+    try {
+      const command = new DeleteObjectsCommand({
+        Bucket: bucketName,
+        Delete: { Objects: batch.map(Key => ({ Key })) }
+      })
+      const result = await client.send(command)
+      if (result.Deleted) {
+        deleted.push(...result.Deleted.map(d => d.Key!).filter(Boolean))
       }
-    } else {
-      deleted.push(...batch)
+      if (result.Errors) {
+        failed.push(...result.Errors.map(e => e.Key!).filter(Boolean))
+      }
+    } catch (e) {
+      failed.push(...batch)
     }
   }
 
@@ -226,14 +151,11 @@ export async function deleteManyFromSupabaseStorage(
  */
 export function getSupabaseStorageUrl(
   filePath: string,
-  bucketName: string = getSupabasePagesBucket()
+  bucketName: string = 'samachara-yogi-media'
 ): string {
-  const client = getSupabaseClient()
-  const { data } = client.storage
-    .from(bucketName)
-    .getPublicUrl(filePath)
-
-  return data.publicUrl
+  const r2PublicUrl = process.env.NEXT_PUBLIC_R2_URL
+  if (!r2PublicUrl) return ''
+  return `${r2PublicUrl}/${filePath}`
 }
 
 /**
@@ -241,33 +163,24 @@ export function getSupabaseStorageUrl(
  */
 export async function listSupabaseStorageFiles(
   folder: string,
-  bucketName: string = getSupabasePagesBucket(),
+  bucketName: string = 'samachara-yogi-media',
   limit: number = 100
 ): Promise<Array<{ name: string; size: number; updated_at: string }>> {
-  const adminClient = getSupabaseAdminClient()
-
-  const { data, error } = await adminClient.storage
-    .from(bucketName)
-    .list(folder, {
-      limit,
-      sortBy: { column: 'created_at', order: 'desc' },
-    })
-
-  if (error) {
-    throw new Error(`Failed to list files: ${error.message}`)
-  }
-
-  // Map FileObject to our expected format
-  return (data || []).map(file => ({
-    name: file.name,
-    size: file.metadata?.size || 0,
-    updated_at: file.updated_at || file.created_at || new Date().toISOString(),
+  const client = getS3Client()
+  const command = new ListObjectsV2Command({
+    Bucket: bucketName,
+    Prefix: folder,
+    MaxKeys: limit,
+  })
+  const response = await client.send(command)
+  
+  return (response.Contents || []).map(file => ({
+    name: file.Key!.split('/').pop() || '',
+    size: file.Size || 0,
+    updated_at: file.LastModified?.toISOString() || new Date().toISOString(),
   }))
 }
 
-/**
- * Get MIME type from file name
- */
 function getMimeType(fileName: string): string {
   const ext = fileName.split('.').pop()?.toLowerCase()
   const mimeTypes: Record<string, string> = {
@@ -288,4 +201,3 @@ function sanitizeStoragePath(path: string): string {
   }
   return path.replace(/^\//, '')
 }
-

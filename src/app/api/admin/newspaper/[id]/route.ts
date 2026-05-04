@@ -179,7 +179,7 @@ export async function PATCH(
       })
 
       if (keysToDelete.length > 0) {
-        const { failed } = await deleteManyFromSupabaseStorage(keysToDelete, 'samachara-files')
+        const { failed } = await deleteManyFromSupabaseStorage(keysToDelete, 'samachara-yogi-media')
         if (failed.length > 0) {
           // Some files failed to delete from bucket
         }
@@ -202,7 +202,7 @@ export async function PATCH(
           buffer,
           file.name,
           'pages',
-          'samachara-files'
+          'samachara-yogi-media'
         )
         
         let thumbnailResult = null
@@ -212,7 +212,7 @@ export async function PATCH(
               buffer,
               `thumb-${file.name}`,
               'thumbnails',
-              'samachara-files'
+              'samachara-yogi-media'
             )
           } catch (error) {
             // Thumbnail upload failed - continue without thumbnail
@@ -428,7 +428,7 @@ export async function DELETE(
 
       // Delete files from bucket
       if (keysToDelete.length > 0) {
-        const { deleted, failed } = await deleteManyFromSupabaseStorage(keysToDelete, 'samachara-files')
+        const { deleted, failed } = await deleteManyFromSupabaseStorage(keysToDelete, 'samachara-yogi-media')
         // Files deleted
       }
 

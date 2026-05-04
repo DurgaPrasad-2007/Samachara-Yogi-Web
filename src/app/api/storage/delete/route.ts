@@ -1,52 +1,26 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getCurrentUser } from '@/lib/auth'
 import { deleteFromSupabaseStorage } from '@/lib/supabase-storage'
-import { getSupabasePagesBucket } from '@/lib/supabase-buckets'
 
 /**
- * Delete file from cloud storage bucket
+ * Delete file from Cloudflare R2 (Admin only)
  */
 export async function POST(request: NextRequest) {
   try {
     const user = await getCurrentUser()
-    
-    if (!user) {
-      return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 401 }
-      )
-    }
+    if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
-    // Check if user has admin role
     const hasAdminRole = user.roles?.includes('SUPER_ADMIN') || user.roles?.includes('ADMIN')
-    if (!hasAdminRole) {
-      return NextResponse.json(
-        { error: 'Forbidden - Admin access required' },
-        { status: 403 }
-      )
-    }
+    if (!hasAdminRole) return NextResponse.json({ error: 'Forbidden - Admin access required' }, { status: 403 })
 
     const { key } = await request.json()
+    if (!key) return NextResponse.json({ error: 'Missing key' }, { status: 400 })
 
-    if (!key) {
-      return NextResponse.json(
-        { error: 'Missing key' },
-        { status: 400 }
-      )
-    }
+    // deleteFromSupabaseStorage is now wired to R2
+    await deleteFromSupabaseStorage(key, 'samachara-yogi-media')
 
-    const bucketName = getSupabasePagesBucket()
-    await deleteFromSupabaseStorage(key, bucketName)
-
-    return NextResponse.json({
-      success: true,
-      message: 'File deleted successfully',
-    })
+    return NextResponse.json({ success: true, message: 'File deleted successfully' })
   } catch (error) {
-    return NextResponse.json(
-      { error: 'Failed to delete file' },
-      { status: 500 }
-    )
+    return NextResponse.json({ error: 'Failed to delete file' }, { status: 500 })
   }
 }
-

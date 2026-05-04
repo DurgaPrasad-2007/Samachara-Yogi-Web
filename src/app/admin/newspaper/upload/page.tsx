@@ -9,7 +9,6 @@ import { useDropzone } from 'react-dropzone'
 import { uploadFilesToSupabaseBatch } from '@/lib/supabase-client-upload'
 import { pdfToImages } from '@/lib/pdf-to-images'
 import { buildEditionPdfPath, buildPageImagePath, sanitizePathSegment } from '@/lib/storage-paths'
-import { getSupabasePagesBucket } from '@/lib/supabase-buckets'
 import { useUploadQueue } from '@/components/AdminUploadProvider'
 
 export default function UploadNewspaperPage() {
@@ -84,7 +83,6 @@ export default function UploadNewspaperPage() {
         label: `Newspaper • ${snapshot.formData.date}`,
         totalFiles: snapshot.uploadMode === 'images' ? snapshot.imageFiles.length : 1,
         run: async (update) => {
-          const bucketName = getSupabasePagesBucket()
           const publishDate = snapshot.formData.date
           const editionKey = sanitizePathSegment(snapshot.formData.edition || snapshot.formData.title || 'edition')
 
@@ -159,7 +157,7 @@ export default function UploadNewspaperPage() {
                   upsert: true,
                 })),
               ],
-              bucketName,
+              'samachara-yogi-media',
               (uploaded, total) => {
                 update({
                   status: 'uploading',
@@ -209,7 +207,7 @@ export default function UploadNewspaperPage() {
                 contentType: item.file.type,
                 upsert: true,
               })),
-              bucketName,
+              'samachara-yogi-media',
               (uploaded, total) => {
                 update({
                   status: 'uploading',

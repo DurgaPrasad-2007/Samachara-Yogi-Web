@@ -6,6 +6,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { rateLimit, getClientIdentifier } from '@/lib/rate-limit'
 import { verifyMediaToken } from '@/lib/media-token'
+import { logger } from '@/lib/logger'
 
 const R2_PUBLIC_URL = process.env.NEXT_PUBLIC_R2_URL || ''
 
@@ -64,7 +65,7 @@ export async function GET(
       headers: { 'Cache-Control': 'public, max-age=31536000, immutable' },
     })
   } catch (error: any) {
-    console.error('Media redirect error:', error)
+    logger.error('Media redirect error', { statusCode: 500 })
     return NextResponse.json({ error: 'Failed to fetch media' }, { status: 500 })
   }
 }

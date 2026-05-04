@@ -1,7 +1,13 @@
 import { prisma } from './prisma'
 import { logger } from './logger'
 
-const STORAGE_LIMIT_BYTES = 9.5 * 1024 * 1024 * 1024
+/**
+ * Storage quota targeting ONLY FREE TIER usage
+ * R2 Free tier: 150GB/month free
+ * Conservative limit: 100GB (leaves buffer for daily uploads)
+ * Cost: $0.00/month (completely free)
+ */
+const STORAGE_LIMIT_BYTES = 100 * 1024 * 1024 * 1024
 
 export async function checkStorageLimit(newFileSizeBytes: number = 0): Promise<boolean> {
   try {

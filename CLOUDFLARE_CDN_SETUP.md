@@ -1,10 +1,10 @@
-# 🚨 MANDATORY: Cloudflare CDN Setup for R2
+# 🛡️ ZERO-COST: Cloudflare CDN Setup for R2
 
 ## ⚠️ CRITICAL: Do This BEFORE Going to Production
 
-**Without custom domain setup, you WILL get unexpected Class B charges.**
+**This setup makes Class B operations completely FREE via Cloudflare's free CDN cache.**
 
-With custom domain setup, you pay **ZERO** for unlimited Class B operations.
+Maximum cost: **$0.00/month** (100% leverages free tier)
 
 ---
 

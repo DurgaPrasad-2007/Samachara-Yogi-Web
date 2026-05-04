@@ -44,6 +44,23 @@
 
 ## 🚀 Pre-Deployment Checklist
 
+### 🚨 CRITICAL: Cloudflare CDN Setup (MANDATORY)
+**DO NOT GO TO PRODUCTION WITHOUT THIS**
+
+Without custom domain setup, you WILL get Class B charges up to $36,000+/month if your site goes viral.
+
+With custom domain setup, Class B operations are served from Cloudflare's free cache (ZERO COST).
+
+**Required before launch:**
+1. ✅ R2 bucket created: `samachara-yogi-media`
+2. ✅ R2 API credentials generated
+3. ✅ **Custom domain configured** (e.g., `media.yourdomain.com`)
+   - Go to Cloudflare Dashboard → R2 → Buckets → samachara-yogi-media → Settings → Custom Domain
+   - Add CNAME in DNS (proxied through Cloudflare)
+4. ✅ **`NEXT_PUBLIC_R2_URL` set to custom domain** (not R2 direct URL)
+
+**See**: `CLOUDFLARE_CDN_SETUP.md` for complete step-by-step guide.
+
 ### Environment Setup
 - [ ] Set valid `R2_ACCOUNT_ID` in production .env
 - [ ] Set valid `R2_ACCESS_KEY_ID` in production .env

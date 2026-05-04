@@ -296,6 +296,10 @@ export default function UploadMagazinePage() {
           }
 
           update({ status: 'saving', progress: 100, message: 'Finalized upload' })
+          
+          // Refresh the router to update the admin magazine list
+          toast.success(`Magazine issue for ${snapshot.formData.month}/${snapshot.formData.year} created!`)
+          router.refresh()
         },
       })
 

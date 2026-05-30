@@ -3,7 +3,7 @@
 ## Summary
 
 Your project has been **fully migrated from Supabase Storage to Cloudflare R2**. All file uploads now go directly to R2—no Supabase storage dependency remains.
-
+  
 ## What Was Done
 
 ### 1. ✅ Configuration Updated

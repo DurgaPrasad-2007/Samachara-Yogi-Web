@@ -167,9 +167,9 @@ export function GlobalViewer({ issue, pages, type = 'magazine', sections = [] }:
             link.href = currentPageData.pdfUrl
             link.download = `${issue.title}-page-${currentPageData.pageNumber}.pdf`
             link.click()
-        } else if (currentPageData?.imageUrl) {
+        } else if (currentPageData?.imageUrl || currentPageData?.thumbnailUrl) {
             const link = document.createElement('a')
-            link.href = currentPageData.imageUrl
+            link.href = currentPageData.imageUrl || currentPageData.thumbnailUrl || ''
             link.download = `${issue.title}-page-${currentPageData.pageNumber}.jpg`
             link.click()
         }
@@ -230,8 +230,8 @@ export function GlobalViewer({ issue, pages, type = 'magazine', sections = [] }:
     }
 
     const openCurrentImage = () => {
-        if (currentPageData?.imageUrl) {
-            window.open(currentPageData.imageUrl, '_blank', 'noopener,noreferrer')
+        if (currentPageData?.imageUrl || currentPageData?.thumbnailUrl) {
+            window.open(currentPageData.imageUrl || currentPageData.thumbnailUrl || '', '_blank', 'noopener,noreferrer')
         }
     }
 
@@ -450,7 +450,7 @@ export function GlobalViewer({ issue, pages, type = 'magazine', sections = [] }:
                         >
                             <img
                                 ref={imageRef}
-                                src={currentPageData.imageUrl}
+                                src={currentPageData.thumbnailUrl || currentPageData.imageUrl || ''}
                                 alt={`${issue.title} - Page ${currentPageData.pageNumber}`}
                                 className="max-w-full h-auto shadow-xl block"
                                 draggable={false}

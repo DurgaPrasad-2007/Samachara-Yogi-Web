@@ -79,11 +79,8 @@ export async function uploadToSupabaseStorage(
 
   await client.send(command)
 
-  const r2PublicUrl = process.env.NEXT_PUBLIC_R2_URL
-  if (!r2PublicUrl) throw new Error('NEXT_PUBLIC_R2_URL not configured')
-
   return {
-    url: `${r2PublicUrl}/${filePath}`,
+    url: `/api/media/${filePath}`,
     key: filePath,
     size: buffer.length,
     mimeType,
@@ -153,9 +150,7 @@ export function getSupabaseStorageUrl(
   filePath: string,
   bucketName: string = 'samachara-yogi-media'
 ): string {
-  const r2PublicUrl = process.env.NEXT_PUBLIC_R2_URL
-  if (!r2PublicUrl) return ''
-  return `${r2PublicUrl}/${filePath}`
+  return `/api/media/${filePath}`
 }
 
 /**

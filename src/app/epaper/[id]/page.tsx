@@ -4,6 +4,7 @@ import { format } from 'date-fns'
 import { GlobalViewer } from '@/components/GlobalViewer'
 import { prisma } from '@/lib/prisma'
 import { withPrismaRetry } from '@/lib/prisma-helper'
+import { getMaskedMediaUrl } from '@/lib/media-url'
 
 export const dynamic = 'force-dynamic'
 export const revalidate = 0
@@ -99,13 +100,16 @@ export default async function EpaperViewerPage({ params }: { params: Promise<{ i
 
     // Transform to match component interface
     // Use thumbnailUrl for display if imageUrl is a PDF
-    const pages = newspaper.pages.map((p) => ({
-        id: p.id,
-        pageNumber: p.pageNumber,
-        imageUrl: p.imageUrl?.toLowerCase().endsWith('.pdf') ? (p.thumbnailUrl || p.imageUrl) : p.imageUrl,
-        pdfUrl: p.pdfUrl,
-        thumbnailUrl: p.thumbnailUrl,
-    }))
+    const pages = newspaper.pages.map((p) => {
+        const rawImageUrl = p.imageUrl?.toLowerCase().endsWith('.pdf') ? (p.thumbnailUrl || p.imageUrl) : p.imageUrl
+        return {
+            id: p.id,
+            pageNumber: p.pageNumber,
+            imageUrl: getMaskedMediaUrl(rawImageUrl) || '',
+            pdfUrl: getMaskedMediaUrl(p.pdfUrl),
+            thumbnailUrl: getMaskedMediaUrl(p.thumbnailUrl),
+        }
+    })
 
     return (
         <GlobalViewer

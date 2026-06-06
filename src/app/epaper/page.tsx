@@ -6,6 +6,7 @@ import { Language as PrismaLanguage } from '@prisma/client'
 import { Newspaper, Calendar, Globe } from 'lucide-react'
 import { format } from 'date-fns'
 import { withPrismaRetry } from '@/lib/prisma-helper'
+import { getMaskedMediaUrl } from '@/lib/media-url'
 
 // Force dynamic rendering for fresh data
 export const dynamic = 'force-dynamic'
@@ -138,7 +139,7 @@ export default async function EpapersPage() {
               <div className="aspect-[3/4] overflow-hidden relative" style={{ background: 'var(--warm-100)' }}>
                 {epaper.pages[0]?.thumbnailUrl ? (
                   <img
-                    src={epaper.pages[0].thumbnailUrl}
+                    src={getMaskedMediaUrl(epaper.pages[0].thumbnailUrl) || ''}
                     alt={epaper.title}
                     className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                     loading="lazy"

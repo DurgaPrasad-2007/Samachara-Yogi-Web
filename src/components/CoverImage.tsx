@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { Calendar, BookOpen } from 'lucide-react'
+import { getMaskedMediaUrl } from '@/lib/media-url-client'
 
 interface CoverImageProps {
   src: string | null | undefined
@@ -26,7 +27,7 @@ export function CoverImage({ src, alt, type = 'newspaper', className }: CoverIma
     <div className={`relative w-full h-full ${className ?? ''}`} style={{ background: 'var(--warm-100)' }}>
       {src && !failed ? (
         <img
-          src={src}
+          src={getMaskedMediaUrl(src) || ''}
           alt={alt}
           className="w-full h-full object-contain transition-transform duration-500 group-hover:scale-105"
           loading="lazy"

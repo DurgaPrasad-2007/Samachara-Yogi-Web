@@ -339,6 +339,11 @@ export async function PATCH(
       })
     )
 
+    // Invalidate caches
+    revalidatePath('/', 'layout')
+    revalidatePath('/magazine', 'page')
+    revalidatePath(`/magazine/${issue.id}`, 'page')
+
     return NextResponse.json({
       success: true,
       issue: {
@@ -439,6 +444,7 @@ export async function DELETE(
       // Invalidate home page cache so it shows updated magazine list
       revalidatePath('/', 'layout')
       revalidatePath('/magazine', 'page')
+      revalidatePath(`/magazine/${issue.id}`, 'page')
 
       return NextResponse.json({
         success: true,
@@ -489,6 +495,7 @@ export async function DELETE(
       // Invalidate home page cache so it shows updated magazine list
       revalidatePath('/', 'layout')
       revalidatePath('/magazine', 'page')
+      revalidatePath(`/magazine/${issue.id}`, 'page')
 
       return NextResponse.json({
         success: true,

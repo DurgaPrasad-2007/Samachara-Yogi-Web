@@ -19,6 +19,7 @@ import {
 import { ClipOverlay } from './reader/ClipOverlay'
 import { ShareDialog } from './reader/ShareDialog'
 import toast from 'react-hot-toast'
+import { getMaskedMediaUrl } from '@/lib/media-url-client'
 
 interface Page {
     id: string
@@ -418,7 +419,7 @@ export function GlobalViewer({ issue, pages, type = 'magazine', sections = [] }:
                                     }`}
                                 >
                                     <img
-                                        src={page.thumbnailUrl || page.imageUrl}
+                                        src={getMaskedMediaUrl(page.thumbnailUrl || page.imageUrl) || ''}
                                         alt={`Page ${page.pageNumber}`}
                                         className="w-full aspect-[3/4] object-cover"
                                     />
@@ -450,7 +451,7 @@ export function GlobalViewer({ issue, pages, type = 'magazine', sections = [] }:
                         >
                             <img
                                 ref={imageRef}
-                                src={currentPageData.thumbnailUrl || currentPageData.imageUrl || ''}
+                                src={getMaskedMediaUrl(currentPageData.thumbnailUrl || currentPageData.imageUrl) || ''}
                                 alt={`${issue.title} - Page ${currentPageData.pageNumber}`}
                                 className="max-w-full h-auto shadow-xl block"
                                 draggable={false}

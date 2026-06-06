@@ -6,6 +6,7 @@ import { Language as PrismaLanguage } from '@prisma/client'
 import { BookOpen, Calendar, Globe } from 'lucide-react'
 import { format } from 'date-fns'
 import { withPrismaRetry } from '@/lib/prisma-helper'
+import { getMaskedMediaUrl } from '@/lib/media-url'
 
 // Force dynamic rendering for fresh data
 export const dynamic = 'force-dynamic'
@@ -151,14 +152,14 @@ export default async function MagazinesPage() {
               <div className="aspect-[3/4] overflow-hidden relative" style={{ background: 'var(--warm-100)' }}>
                 {magazine.featuredImage ? (
                   <img
-                    src={magazine.featuredImage}
+                    src={getMaskedMediaUrl(magazine.featuredImage) || ''}
                     alt={magazine.title}
                     className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                     loading="lazy"
                   />
                 ) : magazine.pages[0]?.thumbnailUrl ? (
                   <img
-                    src={magazine.pages[0].thumbnailUrl}
+                    src={getMaskedMediaUrl(magazine.pages[0].thumbnailUrl) || ''}
                     alt={magazine.title}
                     className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                     loading="lazy"

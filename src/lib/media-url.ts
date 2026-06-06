@@ -59,22 +59,40 @@ export function getMaskedMediaUrl(
     // Extract the file path from various Supabase URL formats
     let filePath: string | null = null
 
+    // Format 0: Already contains /api/media/ or starts with api/media/
+    if (supabaseUrl.includes('/api/media/')) {
+      const idx = supabaseUrl.indexOf('/api/media/')
+      filePath = supabaseUrl.slice(idx + '/api/media/'.length)
+    } else if (supabaseUrl.startsWith('api/media/')) {
+      filePath = supabaseUrl.slice('api/media/'.length)
+    }
+
+    if (filePath) {
+      filePath = filePath.split('?')[0]
+    }
+
     // Format 1: /storage/v1/object/public/bucket-name/path/to/file
-    const publicMatch = supabaseUrl.match(/\/storage\/v1\/object\/public\/[^\/]+\/(.+)/)
-    if (publicMatch) {
-      filePath = publicMatch[1]
+    if (!filePath) {
+      const publicMatch = supabaseUrl.match(/\/storage\/v1\/object\/public\/[^\/]+\/(.+)/)
+      if (publicMatch) {
+        filePath = publicMatch[1]
+      }
     }
 
     // Format 2: /storage/v1/object/sign/bucket-name/path/to/file (signed URLs)
-    const signedMatch = supabaseUrl.match(/\/storage\/v1\/object\/sign\/[^\/]+\/([^?]+)/)
-    if (signedMatch) {
-      filePath = signedMatch[1]
+    if (!filePath) {
+      const signedMatch = supabaseUrl.match(/\/storage\/v1\/object\/sign\/[^\/]+\/([^?]+)/)
+      if (signedMatch) {
+        filePath = signedMatch[1]
+      }
     }
 
     // Format 3: bucket-name.supabase.co/storage/v1/object/public/bucket/path
-    const subdomainMatch = supabaseUrl.match(/supabase\.[^\/]+\/storage\/v1\/object\/public\/[^\/]+\/(.+)/)
-    if (subdomainMatch) {
-      filePath = subdomainMatch[1]
+    if (!filePath) {
+      const subdomainMatch = supabaseUrl.match(/supabase\.[^\/]+\/storage\/v1\/object\/public\/[^\/]+\/(.+)/)
+      if (subdomainMatch) {
+        filePath = subdomainMatch[1]
+      }
     }
 
     // Format 4: Just the path (e.g., pages/12345-image.jpg)
@@ -91,20 +109,21 @@ export function getMaskedMediaUrl(
     // Decode URI components
     filePath = decodeURIComponent(filePath)
 
-    // Build the masked URL
-    const baseUrl = `/api/media/${filePath}`
-
     // Check if signing is required
     const requireSigned = options.signed ?? (process.env.MEDIA_REQUIRE_SIGNED === 'true')
 
     if (requireSigned) {
+      const baseUrl = `/api/media/${filePath}`
       const expiresIn = options.expiresIn ?? DEFAULT_EXPIRY_SECONDS
       const expiresAt = Math.floor(Date.now() / 1000) + expiresIn
       const token = generateMediaToken(filePath, expiresAt)
       return `${baseUrl}?token=${token}&expires=${expiresAt}`
     }
 
-    return baseUrl
+    // Default: return direct R2 public URL
+    const r2PublicUrl = process.env.NEXT_PUBLIC_R2_URL || ''
+    const cleanR2Url = r2PublicUrl.endsWith('/') ? r2PublicUrl.slice(0, -1) : r2PublicUrl
+    return `${cleanR2Url}/${filePath}`
   } catch (error) {
     console.error('Error generating masked URL:', error)
     return supabaseUrl // Fallback to original

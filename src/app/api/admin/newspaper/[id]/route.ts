@@ -309,6 +309,11 @@ export async function PATCH(
       })
     )
 
+    // Invalidate caches
+    revalidatePath('/', 'layout')
+    revalidatePath('/epaper', 'page')
+    revalidatePath(`/epaper/${issue.id}`, 'page')
+
     return NextResponse.json({
       success: true,
       issue: {
@@ -413,6 +418,7 @@ export async function DELETE(
       // Invalidate home page cache so it shows updated newspaper list
       revalidatePath('/', 'layout')
       revalidatePath('/epaper', 'page')
+      revalidatePath(`/epaper/${issue.id}`, 'page')
 
       return NextResponse.json({
         success: true,
@@ -459,6 +465,7 @@ export async function DELETE(
       // Invalidate home page cache so it shows updated newspaper list
       revalidatePath('/', 'layout')
       revalidatePath('/epaper', 'page')
+      revalidatePath(`/epaper/${issue.id}`, 'page')
 
       return NextResponse.json({
         success: true,

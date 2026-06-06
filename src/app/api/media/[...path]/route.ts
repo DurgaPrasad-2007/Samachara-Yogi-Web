@@ -29,10 +29,15 @@ export async function GET(
     }
 
     const { path } = await params
-    const filePath = path.join('/')
+    let filePath = path.join('/')
 
     if (!filePath || filePath.includes('..') || filePath.startsWith('/')) {
       return NextResponse.json({ error: 'Invalid path' }, { status: 400 })
+    }
+
+    // Failsafe: if path starts with 'api/media/', strip it to prevent 404 on R2 redirect
+    if (filePath.startsWith('api/media/')) {
+      filePath = filePath.replace('api/media/', '')
     }
 
     // Optional signed URL check (app-level, not Supabase)
@@ -59,10 +64,11 @@ export async function GET(
     }
 
     // Direct redirect to R2 public URL — no Supabase involved at all
+    // Do not cache the redirect response itself in the browser to prevent domain configuration changes or stale redirect targets from being stuck in browser cache.
     const r2Url = `${R2_PUBLIC_URL}/${filePath}`
     return NextResponse.redirect(r2Url, {
       status: 302,
-      headers: { 'Cache-Control': 'public, max-age=31536000, immutable' },
+      headers: { 'Cache-Control': 'no-store, no-cache, must-revalidate, proxy-revalidate' },
     })
   } catch (error: any) {
     logger.error('Media redirect error', { statusCode: 500 })

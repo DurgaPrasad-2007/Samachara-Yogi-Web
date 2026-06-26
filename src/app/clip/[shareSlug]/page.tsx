@@ -1,10 +1,7 @@
 import { Metadata } from 'next'
-import { notFound, redirect } from 'next/navigation'
+import { notFound } from 'next/navigation'
 import { prisma } from '@/lib/prisma'
-import { SafeImage } from '@/components/SafeImage'
-import { Footer } from '@/components/Footer'
-
-/* eslint-disable @next/next/no-img-element */
+import { DynamicClipViewer } from '@/components/reader/DynamicClipViewer'
 
 interface ClipPageProps {
   params: Promise<{ shareSlug: string }>
@@ -25,6 +22,11 @@ export async function generateMetadata({ params }: ClipPageProps): Promise<Metad
               date: true,
             },
           },
+          magazineIssue: {
+            select: {
+              title: true,
+            },
+          },
         },
       },
     },
@@ -37,7 +39,8 @@ export async function generateMetadata({ params }: ClipPageProps): Promise<Metad
   }
 
   const title = section.label || 'Article Clip'
-  const description = `${title} from ${section.page.issue?.title || 'Unknown Publication'}`
+  const publicationTitle = section.page.issue?.title || section.page.magazineIssue?.title || 'Unknown Publication'
+  const description = `${title} from ${publicationTitle}`
 
   return {
     title,
@@ -78,6 +81,14 @@ export default async function ClipPage({ params }: ClipPageProps) {
               date: true,
             },
           },
+          magazineIssue: {
+            select: {
+              id: true,
+              title: true,
+              month: true,
+              year: true,
+            },
+          },
         },
       },
     },
@@ -87,107 +98,122 @@ export default async function ClipPage({ params }: ClipPageProps) {
     notFound()
   }
 
-  if (!section.page.issue) {
+  const isMagazine = !!section.page.magazineIssue
+  const publication = isMagazine ? section.page.magazineIssue : section.page.issue
+
+  if (!publication) {
     notFound()
   }
 
-  const issue = section.page.issue
+  const publicationTitle = publication.title
+  const dateLabel = isMagazine 
+    ? `${(publication as any).month} ${(publication as any).year}`
+    : new Date((publication as any).date).toLocaleDateString('en-IN', {
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric',
+      })
+
+  const fullPublicationUrl = isMagazine
+    ? `/magazine/${publication.id}`
+    : `/epaper/${publication.id}`
+
+  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.samacharayogi.in'
+  const finalShareUrl = `${baseUrl}/clip/${shareSlug}`
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      {/* Header */}
-      <div className="bg-white border-b">
-        <div className="max-w-6xl mx-auto px-4 py-4">
-          <h1 className="text-2xl font-bold">{issue.title}</h1>
-          <p className="text-gray-600 text-sm">
-            {new Date(issue.date).toLocaleDateString('en-IN', {
-              year: 'numeric',
-              month: 'long',
-              day: 'numeric',
-            })}
-          </p>
-        </div>
-      </div>
-
-      {/* Main Content */}
-      <div className="max-w-6xl mx-auto px-4 py-8">
-        <div className="bg-white rounded-lg shadow-lg overflow-hidden">
-          {/* Clip Title */}
-          <div className="p-6 border-b">
-            <h2 className="text-xl font-semibold">{section.label || 'Article Clip'}</h2>
-            <p className="text-gray-600 text-sm mt-1">
-              From {issue.title} • Page {section.page.pageNumber}
-            </p>
+    <div className="min-h-screen bg-gray-50 flex flex-col justify-between">
+      <div>
+        {/* Header Banner */}
+        <div className="bg-white border-b shadow-sm">
+          <div className="max-w-4xl mx-auto px-4 py-4 sm:py-5 flex items-center justify-between">
+            <div>
+              <h1 className="text-xl sm:text-2xl font-bold text-gray-800">{publicationTitle}</h1>
+              <p className="text-gray-500 text-xs sm:text-sm mt-0.5">{dateLabel}</p>
+            </div>
+            <a
+              href="/"
+              className="text-xs font-semibold text-red-600 hover:text-red-700 bg-red-50 hover:bg-red-100/70 px-3.5 py-2 rounded-xl transition"
+            >
+              Go to Home
+            </a>
           </div>
+        </div>
 
-          {/* Clip Image */}
-          <div className="bg-gray-100 p-6 flex justify-center">
-            {section.imageUrl ? (
-              <img
-                src={section.imageUrl}
-                alt={section.label || 'Shared clip'}
-                className="max-h-96 rounded border"
+        {/* Main Content Area */}
+        <div className="max-w-4xl mx-auto px-4 py-8">
+          <div className="bg-white rounded-2xl shadow-md border overflow-hidden">
+            {/* Header info */}
+            <div className="p-6 border-b bg-gray-50/50">
+              <span className="text-[10px] font-bold tracking-wider text-red-600 uppercase">
+                {isMagazine ? 'Magazine clipping' : 'E-paper clipping'}
+              </span>
+              <h2 className="text-lg sm:text-xl font-bold text-gray-800 mt-1">
+                {section.label || 'Article Clip'}
+              </h2>
+              <p className="text-gray-500 text-xs sm:text-sm mt-1">
+                From page {section.page.pageNumber} of the publication
+              </p>
+            </div>
+
+            {/* Dynamic Interactive Clip Viewer */}
+            <div className="bg-gray-100 p-4 sm:p-8 flex justify-center items-center w-full min-h-[300px]">
+              <DynamicClipViewer
+                pageImageUrl={section.page.imageUrl}
+                rect={{
+                  x: section.x,
+                  y: section.y,
+                  width: section.width,
+                  height: section.height,
+                }}
+                label={section.label}
+                croppedImageUrl={section.imageUrl}
               />
-            ) : (
-              <div className="w-full bg-gray-200 rounded flex items-center justify-center p-8 text-center">
+            </div>
+
+            {/* Metadata Table */}
+            <div className="p-6 border-t bg-gray-50/50">
+              <h3 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-4">Clip Details</h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4 text-sm">
+                <div className="border-b sm:border-none pb-2 sm:pb-0">
+                  <p className="text-xs text-gray-400 font-medium">Source Publication</p>
+                  <p className="font-semibold text-gray-700 mt-0.5">{publicationTitle}</p>
+                </div>
+                <div className="border-b sm:border-none pb-2 sm:pb-0">
+                  <p className="text-xs text-gray-400 font-medium">Publication Date</p>
+                  <p className="font-semibold text-gray-700 mt-0.5">{dateLabel}</p>
+                </div>
+                <div className="border-b sm:border-none pb-2 sm:pb-0">
+                  <p className="text-xs text-gray-400 font-medium">Page Number</p>
+                  <p className="font-semibold text-gray-700 mt-0.5">Page {section.page.pageNumber}</p>
+                </div>
                 <div>
-                  <p className="text-gray-500 mb-4">Full page image not available</p>
-                  <a
-                    href={`/epaper/${issue.id}`}
-                    className="inline-block px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
-                  >
-                    View Full Newspaper
-                  </a>
+                  <p className="text-xs text-gray-400 font-medium">Unique Share Link</p>
+                  <p className="font-mono text-xs text-blue-600 break-all select-all font-medium mt-0.5">
+                    {finalShareUrl}
+                  </p>
                 </div>
               </div>
-            )}
-          </div>
-
-          {/* Metadata */}
-          <div className="p-6 border-t bg-gray-50">
-            <div className="grid grid-cols-2 gap-4 text-sm">
-              <div>
-                <p className="text-gray-600">Publication</p>
-                <p className="font-medium">{issue.title}</p>
-              </div>
-              <div>
-                <p className="text-gray-600">Date</p>
-                <p className="font-medium">{new Date(issue.date).toLocaleDateString('en-IN')}</p>
-              </div>
-              {/* Section dimensions */}
-              <div>
-                <p className="text-gray-600">Region</p>
-                <p className="font-medium">N/A</p>
-              </div>
-              <div>
-                <p className="text-gray-600">Share Link</p>
-                <p className="font-medium text-blue-600 break-all text-xs">
-                  {typeof window !== 'undefined' && `${window.location.origin}/clip/${shareSlug}`}
-                </p>
-              </div>
             </div>
-          </div>
 
-          {/* Action */}
-          <div className="p-6 flex gap-3">
-            <a
-              href={`/epaper/${issue.id}`}
-              className="flex-1 px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 text-center font-medium transition"
-            >
-              View Full Publication
-            </a>
-            <button
-              onClick={() => window.history.back()}
-              className="px-4 py-2 border border-gray-300 rounded hover:bg-gray-100 transition"
-            >
-              Go Back
-            </button>
+            {/* Action buttons */}
+            <div className="p-6 border-t flex flex-col sm:flex-row gap-3 bg-white">
+              <a
+                href={fullPublicationUrl}
+                className="flex-1 px-5 py-3 bg-red-600 hover:bg-red-700 text-white rounded-xl text-center font-semibold transition text-sm shadow-sm"
+              >
+                Read Full Publication
+              </a>
+              <a
+                href={isMagazine ? '/magazine' : '/epaper'}
+                className="px-5 py-3 border hover:bg-gray-50 text-gray-700 rounded-xl text-center font-semibold transition text-sm"
+              >
+                Browse Other Issues
+              </a>
+            </div>
           </div>
         </div>
       </div>
-
-      {/* Footer */}
-      <Footer />
     </div>
   )
 }

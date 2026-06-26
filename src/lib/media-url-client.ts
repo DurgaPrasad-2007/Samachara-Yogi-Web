@@ -71,6 +71,12 @@ export function getMaskedMediaUrl(supabaseUrl: string | null | undefined): strin
       }
     }
 
+    // Format 4.5: R2 dev URL (e.g., https://xxx.r2.dev/pages/image.jpg)
+    if (!filePath && supabaseUrl.includes('.r2.dev/')) {
+      const parts = supabaseUrl.split('.r2.dev/')
+      filePath = parts[1]
+    }
+
     // Format 5: Just the path (e.g., pages/12345-image.jpg)
     if (!filePath && !supabaseUrl.includes('://') && !supabaseUrl.startsWith('/api/')) {
       filePath = supabaseUrl.startsWith('/') ? supabaseUrl.slice(1) : supabaseUrl

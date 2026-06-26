@@ -15,9 +15,12 @@ import {
     ExternalLink,
     MessageCircle,
     Mail,
+    Scissors,
 } from 'lucide-react'
 import { ClipOverlay } from './reader/ClipOverlay'
 import { ShareDialog } from './reader/ShareDialog'
+import { UserSnipperOverlay } from './reader/UserSnipperOverlay'
+import { CreateClipDialog } from './reader/CreateClipDialog'
 import toast from 'react-hot-toast'
 import { getMaskedMediaUrl } from '@/lib/media-url-client'
 
@@ -61,6 +64,8 @@ export function GlobalViewer({ issue, pages, type = 'magazine', sections = [] }:
     const [isTransitioning, setIsTransitioning] = useState(false)
     const [touchStart, setTouchStart] = useState(0)
     const [mounted, setMounted] = useState(false)
+    const [isSnipping, setIsSnipping] = useState(false)
+    const [activeSnippedRect, setActiveSnippedRect] = useState<{ x: number; y: number; width: number; height: number } | null>(null)
     const containerRef = useRef<HTMLDivElement>(null)
     const imageRef = useRef<HTMLImageElement>(null)
     const shareMenuRef = useRef<HTMLDivElement>(null)
@@ -261,6 +266,15 @@ export function GlobalViewer({ issue, pages, type = 'magazine', sections = [] }:
                 </div>
 
                 <div className="flex items-center gap-1 sm:gap-2">
+                    <button
+                        onClick={() => setIsSnipping((v) => !v)}
+                        className={`p-2 rounded transition ${
+                            isSnipping ? 'bg-red-600/20 text-red-600' : 'hover:bg-foreground/10'
+                        }`}
+                        title={isSnipping ? "Exit Snipping" : "Snip Article Clip"}
+                    >
+                        <Scissors size={16} />
+                    </button>
                     {sections.length > 0 && (
                         <button
                             onClick={() => setShowClips((v) => !v)}
@@ -432,13 +446,24 @@ export function GlobalViewer({ issue, pages, type = 'magazine', sections = [] }:
                     )}
                 </div>
 
-                {/* Image viewer */}
                 <div
                     ref={containerRef}
                     className="flex-1 overflow-auto flex items-center justify-center p-4 bg-background relative select-none"
                     onTouchStart={handleTouchStart}
                     onTouchEnd={handleTouchEnd}
                 >
+                    {isSnipping && (
+                        <div className="absolute top-4 left-1/2 -translate-x-1/2 z-40 bg-red-600 text-white font-medium px-4 py-2 rounded-full shadow-lg flex items-center gap-3 animate-slide-down">
+                            <Scissors className="w-4 h-4 animate-pulse" />
+                            <span className="text-xs sm:text-sm">Snipping Mode Active. Drag on page to crop.</span>
+                            <button 
+                                onClick={() => setIsSnipping(false)}
+                                className="bg-white/20 hover:bg-white/35 text-white text-xs px-2.5 py-1 rounded-lg transition"
+                            >
+                                Exit
+                            </button>
+                        </div>
+                    )}
                     {currentPageData ? (
                         <div
                             style={{
@@ -463,6 +488,14 @@ export function GlobalViewer({ issue, pages, type = 'magazine', sections = [] }:
                                     pageWidth={imageRef.current?.naturalWidth || 0}
                                     pageHeight={imageRef.current?.naturalHeight || 0}
                                     onSectionClick={(section) => setSelectedSection(section)}
+                                />
+                            )}
+                            {/* User Snipping Overlay */}
+                            {isSnipping && (
+                                <UserSnipperOverlay
+                                    imageRef={imageRef}
+                                    onDrawComplete={(rect) => setActiveSnippedRect(rect)}
+                                    onCancel={() => setIsSnipping(false)}
                                 />
                             )}
                         </div>
@@ -542,6 +575,19 @@ export function GlobalViewer({ issue, pages, type = 'magazine', sections = [] }:
                     type={type}
                     pageImageUrl={currentPageData?.imageUrl || ''}
                     onClose={() => setSelectedSection(null)}
+                />
+            )}
+
+            {/* Create Clip Dialog */}
+            {activeSnippedRect && currentPageData && (
+                <CreateClipDialog
+                    pageId={currentPageData.id}
+                    imageUrl={currentPageData.imageUrl}
+                    rect={activeSnippedRect}
+                    onClose={() => {
+                        setActiveSnippedRect(null)
+                        setIsSnipping(false)
+                    }}
                 />
             )}
         </div>

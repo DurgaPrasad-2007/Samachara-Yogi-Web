@@ -6,7 +6,7 @@ This project has been fully migrated from Supabase Storage to Cloudflare R2. All
 ## Status: ✅ COMPLETE
 
 ### What Changed
-
+  
 1. **Storage Backend**: Supabase Storage → Cloudflare R2 (S3-compatible)
 2. **Upload Mechanism**: Direct browser uploads to R2 via presigned URLs
 3. **Database**: Still using Supabase PostgreSQL (only the database, NOT storage)

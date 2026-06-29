@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useRef, useEffect } from 'react'
+import Link from 'next/link'
 import {
     ChevronLeft,
     ChevronRight,
@@ -16,6 +17,11 @@ import {
     MessageCircle,
     Mail,
     Scissors,
+    Facebook,
+    Twitter,
+    Youtube,
+    Instagram,
+    Linkedin,
 } from 'lucide-react'
 import { ClipOverlay } from './reader/ClipOverlay'
 import { ShareDialog } from './reader/ShareDialog'
@@ -35,6 +41,7 @@ interface Page {
 interface Issue {
     id: string
     title: string
+    dateLabel?: string
 }
 
 interface CroppedSection {
@@ -69,6 +76,7 @@ export function GlobalViewer({ issue, pages, type = 'magazine', sections = [] }:
     const containerRef = useRef<HTMLDivElement>(null)
     const imageRef = useRef<HTMLImageElement>(null)
     const shareMenuRef = useRef<HTMLDivElement>(null)
+    const mobileShareMenuRef = useRef<HTMLDivElement>(null)
     const moreMenuRef = useRef<HTMLDivElement>(null)
 
     const handleZoom = (delta: number) => {
@@ -123,7 +131,10 @@ export function GlobalViewer({ issue, pages, type = 'magazine', sections = [] }:
     useEffect(() => {
         const handler = (event: MouseEvent) => {
             const target = event.target as Node
-            if (shareOpen && shareMenuRef.current && !shareMenuRef.current.contains(target)) {
+            const clickedInsideShare = 
+                (shareMenuRef.current && shareMenuRef.current.contains(target)) ||
+                (mobileShareMenuRef.current && mobileShareMenuRef.current.contains(target))
+            if (shareOpen && !clickedInsideShare) {
                 setShareOpen(false)
             }
             if (moreOpen && moreMenuRef.current && !moreMenuRef.current.contains(target)) {
@@ -135,7 +146,13 @@ export function GlobalViewer({ issue, pages, type = 'magazine', sections = [] }:
     }, [shareOpen, moreOpen])
 
     // Set mounted after hydration — fixes all server/client className mismatches
-    useEffect(() => { setMounted(true) }, [])
+    useEffect(() => {
+        setMounted(true)
+        document.body.classList.add('viewer-mode')
+        return () => {
+            document.body.classList.remove('viewer-mode')
+        }
+    }, [])
 
     // Set sidebar state based on screen size — collapsed on mobile, open on desktop
     useEffect(() => {
@@ -250,35 +267,174 @@ export function GlobalViewer({ issue, pages, type = 'magazine', sections = [] }:
     return (
         <div className="w-full h-screen flex flex-col bg-background">
             {/* Toolbar */}
-            <div className="bg-foreground/5 border-b sticky top-0 z-40 flex items-center justify-between gap-2 p-3 sm:p-4 flex-wrap">
-                <div className="flex items-center gap-2 flex-wrap">
-                    {/* Sidebar toggle — only rendered client-side to avoid hydration mismatch */}
-                    <button
-                        onClick={() => setSidebarOpen((v) => !v)}
-                        title="Toggle sidebar"
-                        className="p-2 hover:bg-foreground/10 rounded transition"
-                        style={{ display: 'none' }}
-                        ref={(el) => { if (el) el.style.display = '' }}
-                    >
-                        <LayoutList size={18} />
-                    </button>
-                    <span className="font-semibold text-sm sm:text-base truncate max-w-xs">{issue.title}</span>
+            {/* Desktop Toolbar */}
+            <div className="hidden md:flex bg-white border-b sticky top-0 z-40 items-center justify-between p-3 px-6 shadow-sm select-none w-full font-sans text-gray-800">
+                {/* Left Section: Page Selector & Pagination */}
+                <div className="flex items-center gap-4">
+                    {/* Page Select Dropdown */}
+                    <div className="relative">
+                        <select
+                            value={currentPage}
+                            onChange={(e) => goToPage(parseInt(e.target.value))}
+                            className="bg-white border border-gray-300 text-gray-700 text-sm font-semibold pl-3 pr-8 py-1.5 rounded focus:outline-none focus:ring-1 focus:ring-red-500 appearance-none cursor-pointer"
+                        >
+                            {pages.map((p, i) => (
+                                <option key={p.id} value={i}>
+                                    Page {p.pageNumber}
+                                </option>
+                            ))}
+                        </select>
+                        <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-gray-500">
+                            <svg className="fill-current h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">
+                                <path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z"/>
+                            </svg>
+                        </div>
+                    </div>
+
+                    {/* Pagination Numbers (<< 2 3 4 5 6 >>) */}
+                    <div className="flex items-center gap-1.5 text-sm font-bold">
+                        <button
+                            onClick={() => goToPage(0)}
+                            disabled={currentPage === 0}
+                            className="w-8 h-8 rounded border border-gray-200 text-red-600 disabled:opacity-30 hover:bg-gray-100 transition flex items-center justify-center bg-white shadow-sm"
+                            title="First Page"
+                        >
+                            «
+                        </button>
+                        <button
+                            onClick={() => goToPage(currentPage - 1)}
+                            disabled={currentPage === 0}
+                            className="w-8 h-8 rounded border border-gray-200 text-red-600 disabled:opacity-30 hover:bg-gray-100 transition flex items-center justify-center bg-white shadow-sm mr-2"
+                            title="Previous Page"
+                        >
+                            ‹
+                        </button>
+
+                        {/* Page Numbers */}
+                        {(() => {
+                            // Render page numbers: range around currentPage
+                            const range = 2; // number of pages to show before and after
+                            const start = Math.max(0, currentPage - range);
+                            const end = Math.min(pages.length - 1, currentPage + range);
+                            const buttons = [];
+                            for (let i = start; i <= end; i++) {
+                                buttons.push(
+                                    <button
+                                        key={i}
+                                        onClick={() => goToPage(i)}
+                                        className={`w-8 h-8 rounded flex items-center justify-center transition border ${
+                                            i === currentPage
+                                                ? 'bg-red-600 text-white border-red-600 shadow-sm'
+                                                : 'bg-white border-gray-200 text-red-600 hover:bg-gray-50'
+                                        }`}
+                                    >
+                                        {pages[i].pageNumber}
+                                    </button>
+                                );
+                            }
+                            return buttons;
+                        })()}
+
+                        <button
+                            onClick={() => goToPage(currentPage + 1)}
+                            disabled={currentPage === pages.length - 1}
+                            className="w-8 h-8 rounded border border-gray-200 text-red-600 disabled:opacity-30 hover:bg-gray-100 transition flex items-center justify-center bg-white shadow-sm ml-2"
+                            title="Next Page"
+                        >
+                            ›
+                        </button>
+                        <button
+                            onClick={() => goToPage(pages.length - 1)}
+                            disabled={currentPage === pages.length - 1}
+                            className="w-8 h-8 rounded border border-gray-200 text-red-600 disabled:opacity-30 hover:bg-gray-100 transition flex items-center justify-center bg-white shadow-sm"
+                            title="Last Page"
+                        >
+                            »
+                        </button>
+                    </div>
                 </div>
 
-                <div className="flex items-center gap-1 sm:gap-2">
+                {/* Center Section: PDF download */}
+                <div>
+                    <button
+                        onClick={handleDownload}
+                        className="px-6 py-1.5 bg-[#e65c00] hover:bg-[#cc5200] text-white font-extrabold text-sm rounded shadow transition active:scale-95 uppercase tracking-wide"
+                        title="Download PDF"
+                    >
+                        PDF
+                    </button>
+                </div>
+
+                {/* Right Section: Actions */}
+                <div className="flex items-center gap-3">
+                    {/* Zoom controls */}
+                    <div className="flex items-center gap-1 bg-gray-100 rounded-lg p-1 mr-2 select-none">
+                        <button
+                            onClick={() => handleZoom(-0.25)}
+                            disabled={zoom <= 0.5}
+                            className="p-1 hover:bg-gray-200 disabled:opacity-30 rounded transition text-gray-700"
+                            title="Zoom out"
+                        >
+                            <ZoomOut size={16} />
+                        </button>
+                        <span className="text-xs font-bold w-12 text-center text-gray-700">{Math.round(zoom * 100)}%</span>
+                        <button
+                            onClick={() => handleZoom(0.25)}
+                            disabled={zoom >= 3}
+                            className="p-1 hover:bg-gray-200 disabled:opacity-30 rounded transition text-gray-700"
+                            title="Zoom in"
+                        >
+                            <ZoomIn size={16} />
+                        </button>
+                    </div>
+
+                    {/* Clip/Scissors Button */}
                     <button
                         onClick={() => setIsSnipping((v) => !v)}
-                        className={`p-2 rounded transition ${
-                            isSnipping ? 'bg-red-600/20 text-red-600' : 'hover:bg-foreground/10'
+                        className={`flex items-center gap-1.5 px-4 py-1.5 rounded font-extrabold text-sm transition active:scale-95 border ${
+                            isSnipping 
+                                ? 'bg-white border-red-600 text-red-600' 
+                                : 'bg-red-600 border-red-600 hover:bg-red-700 text-white shadow'
                         }`}
-                        title={isSnipping ? "Exit Snipping" : "Snip Article Clip"}
+                        title="Clip Article"
                     >
-                        <Scissors size={16} />
+                        <Scissors size={14} />
+                        <span>Clip</span>
                     </button>
+
+                    {/* Archive/All issues Button */}
+                    <Link
+                        href={type === 'epaper' ? '/epaper' : '/magazine'}
+                        className="flex items-center gap-1.5 px-4 py-1.5 bg-red-600 border border-red-600 hover:bg-red-700 text-white font-extrabold text-sm rounded shadow transition active:scale-95"
+                        title="All Issues"
+                    >
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
+                            <rect width="18" height="18" x="3" y="4" rx="2" ry="2" />
+                            <line x1="16" x2="16" y1="2" y2="6" />
+                            <line x1="8" x2="8" y1="2" y2="6" />
+                            <line x1="3" x2="21" y1="10" y2="10" />
+                        </svg>
+                        <span>Archive</span>
+                    </Link>
+                </div>
+            </div>
+
+            {/* Mobile Title Bar */}
+            <div className="md:hidden bg-white border-b px-4 py-3 flex items-center justify-between gap-2 text-warm-900 font-sans shadow-sm select-none w-full">
+                <div className="relative pb-2 min-w-0">
+                    <h2 className="text-xs sm:text-sm font-bold text-gray-800 tracking-wide truncate">
+                        {issue.title}{issue.dateLabel ? ` - ${issue.dateLabel}` : ''} - Page {currentPage + 1}
+                    </h2>
+                    <div className="absolute bottom-0 left-0 w-20 sm:w-32 h-[3px] bg-orange-500 rounded-full" />
+                </div>
+
+                {/* Mobile Extra Controls (Zoom and Share options) */}
+                <div className="flex items-center gap-1 sm:gap-2 flex-shrink-0">
+                    {/* Clips toggle (if sections exist) */}
                     {sections.length > 0 && (
                         <button
                             onClick={() => setShowClips((v) => !v)}
-                            className={`p-2 rounded transition ${
+                            className={`p-1.5 rounded transition ${
                                 showClips ? 'bg-primary/20 text-primary' : 'hover:bg-foreground/10'
                             }`}
                             title="Show/hide article clips"
@@ -286,124 +442,83 @@ export function GlobalViewer({ issue, pages, type = 'magazine', sections = [] }:
                             <Crop size={16} />
                         </button>
                     )}
+
+                    {/* Zoom Out */}
                     <button
                         onClick={() => handleZoom(-0.25)}
                         disabled={zoom <= 0.5}
-                        className="p-2 hover:bg-foreground/10 disabled:opacity-50 rounded transition"
+                        className="p-1.5 hover:bg-foreground/10 disabled:opacity-50 rounded transition text-gray-700"
                         title="Zoom out"
                     >
                         <ZoomOut size={16} />
                     </button>
-                    <span className="text-xs w-10 text-center">{Math.round(zoom * 100)}%</span>
+                    
+                    {/* Zoom In */}
                     <button
                         onClick={() => handleZoom(0.25)}
                         disabled={zoom >= 3}
-                        className="p-2 hover:bg-foreground/10 disabled:opacity-50 rounded transition"
+                        className="p-1.5 hover:bg-foreground/10 disabled:opacity-50 rounded transition text-gray-700"
                         title="Zoom in"
                     >
                         <ZoomIn size={16} />
                     </button>
 
-                    <div className="w-px h-5 bg-foreground/20 mx-1" />
-
-                    <button
-                        onClick={handleDownload}
-                        className="p-2 hover:bg-foreground/10 rounded transition"
-                        title="Download"
-                    >
-                        <Download size={16} />
-                    </button>
-                    <div className="relative" ref={shareMenuRef}>
+                    {/* Share Menu */}
+                    <div className="relative" ref={mobileShareMenuRef}>
                         <button
                             onClick={() => setShareOpen((v) => !v)}
-                            className="p-2 hover:bg-foreground/10 rounded transition"
+                            className="p-1.5 hover:bg-foreground/10 rounded transition text-gray-700"
                             title="Share options"
                         >
                             <Share2 size={16} />
                         </button>
                         {shareOpen && (
-                            <div className="absolute right-0 mt-2 w-56 rounded-lg border bg-background shadow-lg p-2 z-50">
-                                <div className="px-2 pb-2 border-b text-xs text-foreground/60">
+                            <div className="absolute right-0 mt-2 w-48 sm:w-56 rounded-lg border bg-background shadow-lg p-2 z-50 text-gray-800 text-left">
+                                <div className="px-2 pb-2 border-b text-[10px] sm:text-xs text-foreground/60">
                                     Share this page
                                 </div>
                                 <button
                                     onClick={handleShare}
-                                    className="w-full flex items-center gap-2 px-2 py-2 text-sm hover:bg-foreground/5 rounded"
+                                    className="w-full flex items-center gap-2 px-2 py-1.5 text-xs sm:text-sm hover:bg-foreground/5 rounded"
                                 >
                                     <Share2 size={14} /> System share
                                 </button>
                                 <button
                                     onClick={copyShareLink}
-                                    className="w-full flex items-center gap-2 px-2 py-2 text-sm hover:bg-foreground/5 rounded"
+                                    className="w-full flex items-center gap-2 px-2 py-1.5 text-xs sm:text-sm hover:bg-foreground/5 rounded"
                                 >
                                     <Copy size={14} /> Copy link
                                 </button>
                                 <button
                                     onClick={shareToWhatsApp}
-                                    className="w-full flex items-center gap-2 px-2 py-2 text-sm hover:bg-foreground/5 rounded"
+                                    className="w-full flex items-center gap-2 px-2 py-1.5 text-xs sm:text-sm hover:bg-foreground/5 rounded"
                                 >
                                     <MessageCircle size={14} /> WhatsApp
                                 </button>
                                 <button
                                     onClick={shareToTelegram}
-                                    className="w-full flex items-center gap-2 px-2 py-2 text-sm hover:bg-foreground/5 rounded"
+                                    className="w-full flex items-center gap-2 px-2 py-1.5 text-xs sm:text-sm hover:bg-foreground/5 rounded"
                                 >
                                     <Share2 size={14} /> Telegram
                                 </button>
                                 <button
                                     onClick={shareToFacebook}
-                                    className="w-full flex items-center gap-2 px-2 py-2 text-sm hover:bg-foreground/5 rounded"
+                                    className="w-full flex items-center gap-2 px-2 py-1.5 text-xs sm:text-sm hover:bg-foreground/5 rounded"
                                 >
                                     <Share2 size={14} /> Facebook
                                 </button>
                                 <button
                                     onClick={shareToX}
-                                    className="w-full flex items-center gap-2 px-2 py-2 text-sm hover:bg-foreground/5 rounded"
+                                    className="w-full flex items-center gap-2 px-2 py-1.5 text-xs sm:text-sm hover:bg-foreground/5 rounded"
                                 >
                                     <Share2 size={14} /> X (Twitter)
                                 </button>
                                 <button
                                     onClick={shareByEmail}
-                                    className="w-full flex items-center gap-2 px-2 py-2 text-sm hover:bg-foreground/5 rounded"
+                                    className="w-full flex items-center gap-2 px-2 py-1.5 text-xs sm:text-sm hover:bg-foreground/5 rounded"
                                 >
                                     <Mail size={14} /> Email
                                 </button>
-                            </div>
-                        )}
-                    </div>
-                    <div className="relative" ref={moreMenuRef}>
-                        <button
-                            onClick={() => setMoreOpen((v) => !v)}
-                            className="p-2 hover:bg-foreground/10 rounded transition"
-                            title="More actions"
-                        >
-                            <MoreHorizontal size={16} />
-                        </button>
-                        {moreOpen && (
-                            <div className="absolute right-0 mt-2 w-56 rounded-lg border bg-background shadow-lg p-2 z-50">
-                                <div className="px-2 pb-2 border-b text-xs text-foreground/60">
-                                    More actions
-                                </div>
-                                <button
-                                    onClick={copyShareLink}
-                                    className="w-full flex items-center gap-2 px-2 py-2 text-sm hover:bg-foreground/5 rounded"
-                                >
-                                    <Copy size={14} /> Copy page link
-                                </button>
-                                <button
-                                    onClick={openCurrentImage}
-                                    className="w-full flex items-center gap-2 px-2 py-2 text-sm hover:bg-foreground/5 rounded"
-                                >
-                                    <ExternalLink size={14} /> Open page image
-                                </button>
-                                {currentPageData?.pdfUrl && (
-                                    <button
-                                        onClick={openCurrentPdf}
-                                        className="w-full flex items-center gap-2 px-2 py-2 text-sm hover:bg-foreground/5 rounded"
-                                    >
-                                        <ExternalLink size={14} /> Open PDF
-                                    </button>
-                                )}
                             </div>
                         )}
                     </div>
@@ -412,35 +527,38 @@ export function GlobalViewer({ issue, pages, type = 'magazine', sections = [] }:
 
             {/* Main content area */}
             <div className="flex flex-1 overflow-hidden">
-                {/* Sidebar — start hidden, shown client-side via ref callback */}
+                {/* Sidebar */}
                 <div
                     className={`${
-                        sidebarOpen ? 'w-24' : 'w-0'
-                    } bg-foreground/5 border-r overflow-y-auto transition-all duration-200`}
+                        sidebarOpen ? 'w-32' : 'w-0'
+                    } bg-gray-50 border-r overflow-y-auto transition-all duration-200 flex-shrink-0`}
                     style={{ display: 'none' }}
                     ref={(el) => { if (el) el.style.display = '' }}
                 >
                     {sidebarOpen && (
-                        <div className="flex flex-col gap-2 p-2">
+                        <div className="flex flex-col items-center gap-5 p-3 font-sans">
                             {pages.map((page, i) => (
-                                <button
-                                    key={page.id}
-                                    onClick={() => goToPage(i)}
-                                    className={`relative rounded overflow-hidden border-2 transition-all ${
-                                        i === currentPage
-                                            ? 'border-primary shadow-md'
-                                            : 'border-transparent hover:border-foreground/30'
-                                    }`}
-                                >
-                                    <img
-                                        src={getMaskedMediaUrl(page.thumbnailUrl || page.imageUrl) || ''}
-                                        alt={`Page ${page.pageNumber}`}
-                                        className="w-full aspect-[3/4] object-cover"
-                                    />
-                                    <div className="absolute bottom-0 left-0 right-0 bg-foreground/70 text-background text-[10px] font-bold text-center py-0.5">
-                                        {page.pageNumber}
-                                    </div>
-                                </button>
+                                <div key={page.id} className="flex flex-col items-center w-full">
+                                    <button
+                                        onClick={() => goToPage(i)}
+                                        className={`relative rounded overflow-hidden border-2 transition-all w-24 aspect-[3/4] ${
+                                            i === currentPage
+                                                ? 'border-orange-500 shadow-md scale-[1.02]'
+                                                : 'border-gray-200 hover:border-gray-400'
+                                        }`}
+                                    >
+                                        <img
+                                            src={getMaskedMediaUrl(page.thumbnailUrl || page.imageUrl) || ''}
+                                            alt={`Page ${page.pageNumber}`}
+                                            className="w-full h-full object-cover"
+                                        />
+                                    </button>
+                                    <span className={`text-[10px] mt-1 font-bold ${
+                                        i === currentPage ? 'text-orange-500 font-extrabold' : 'text-gray-500 font-semibold'
+                                    }`}>
+                                        Page {page.pageNumber}
+                                    </span>
+                                </div>
                             ))}
                         </div>
                     )}
@@ -448,10 +566,20 @@ export function GlobalViewer({ issue, pages, type = 'magazine', sections = [] }:
 
                 <div
                     ref={containerRef}
-                    className="flex-1 overflow-auto flex items-center justify-center p-4 bg-background relative select-none"
+                    className="flex-1 overflow-auto flex flex-col items-center justify-start p-1 sm:p-4 py-8 bg-background relative select-none"
                     onTouchStart={handleTouchStart}
                     onTouchEnd={handleTouchEnd}
                 >
+                    {/* Desktop Title Bar */}
+                    <div className="hidden md:block w-full max-w-3xl mb-6 text-left select-none font-sans px-4">
+                        <div className="relative pb-2">
+                            <h2 className="text-lg font-extrabold text-gray-800 tracking-wide">
+                                {issue.title}{issue.dateLabel ? ` - ${issue.dateLabel}` : ''} - Page {currentPage + 1}
+                            </h2>
+                            <div className="absolute bottom-0 left-0 w-64 h-[3px] bg-orange-500 rounded-full" />
+                        </div>
+                    </div>
+
                     {isSnipping && (
                         <div className="absolute top-4 left-1/2 -translate-x-1/2 z-40 bg-red-600 text-white font-medium px-4 py-2 rounded-full shadow-lg flex items-center gap-3 animate-slide-down">
                             <Scissors className="w-4 h-4 animate-pulse" />
@@ -467,20 +595,27 @@ export function GlobalViewer({ issue, pages, type = 'magazine', sections = [] }:
                     {currentPageData ? (
                         <div
                             style={{
-                                transform: `scale(${zoom})`,
-                                transformOrigin: 'center center',
-                                transition: isTransitioning ? 'opacity 0.3s ease-out' : 'transform 0.1s ease-out',
+                                width: `${zoom * 100}%`,
+                                maxWidth: mounted && typeof window !== 'undefined' && window.innerWidth >= 768 ? `${zoom * 768}px` : `${zoom * 100}%`,
+                                transition: isTransitioning ? 'opacity 0.3s ease-out' : 'width 0.15s ease-out, max-width 0.15s ease-out',
                                 position: 'relative',
                                 opacity: isTransitioning ? 0.8 : 1,
                             }}
+                            className="flex flex-col items-center"
                         >
                             <img
                                 ref={imageRef}
                                 src={getMaskedMediaUrl(currentPageData.thumbnailUrl || currentPageData.imageUrl) || ''}
                                 alt={`${issue.title} - Page ${currentPageData.pageNumber}`}
-                                className="max-w-full h-auto shadow-xl block"
+                                className="w-full h-auto shadow-xl block"
                                 draggable={false}
                             />
+                            {/* Color marks at the bottom of the page */}
+                            <div className="hidden md:flex items-center gap-1.5 mt-6 justify-center w-full select-none">
+                                {['#00aeef', '#ec008c', '#fff200', '#231f20', '#b5b5b5', '#ffffff', '#ff7f00', '#00ff00', '#00aeef', '#ec008c', '#fff200', '#231f20', '#b5b5b5'].map((color, idx) => (
+                                    <div key={idx} className="w-5 h-2.5 border border-gray-300 shadow-sm" style={{ backgroundColor: color }} />
+                                ))}
+                            </div>
                             {/* Clip overlay */}
                             {showClips && (
                                 <ClipOverlay
@@ -503,68 +638,177 @@ export function GlobalViewer({ issue, pages, type = 'magazine', sections = [] }:
                         <p className="text-foreground/50">No page available</p>
                     )}
                     
-                    {/* Desktop floating nav arrows — always in DOM, visible after mount via ref callback */}
-                    <button
-                        onClick={() => goToPage(currentPage - 1)}
-                        disabled={currentPage === 0}
-                        className="absolute left-3 top-1/2 -translate-y-1/2 z-30 flex items-center justify-center w-11 h-11 rounded-full bg-background/90 border border-foreground/15 shadow-lg hover:shadow-xl hover:bg-background hover:scale-110 disabled:opacity-30 disabled:cursor-not-allowed disabled:scale-100 transition-all duration-200"
-                        style={{ display: 'none' }}
-                        ref={(el) => { if (el) el.style.display = '' }}
-                        title="Previous page"
-                    >
-                        <ChevronLeft size={22} />
-                    </button>
-                    <button
-                        onClick={() => goToPage(currentPage + 1)}
-                        disabled={currentPage === pages.length - 1}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 z-30 flex items-center justify-center w-11 h-11 rounded-full bg-background/90 border border-foreground/15 shadow-lg hover:shadow-xl hover:bg-background hover:scale-110 disabled:opacity-30 disabled:cursor-not-allowed disabled:scale-100 transition-all duration-200"
-                        style={{ display: 'none' }}
-                        ref={(el) => { if (el) el.style.display = '' }}
-                        title="Next page"
-                    >
-                        <ChevronRight size={22} />
-                    </button>
+                    {!isSnipping && (
+                        <>
+                            {/* Desktop floating nav arrows — always in DOM, visible after mount via ref callback */}
+                            <button
+                                onClick={() => goToPage(currentPage - 1)}
+                                disabled={currentPage === 0}
+                                className="absolute left-3 top-1/2 -translate-y-1/2 z-30 hidden md:flex items-center justify-center w-11 h-11 rounded-full bg-background/90 border border-foreground/15 shadow-lg hover:shadow-xl hover:bg-background hover:scale-110 disabled:opacity-30 disabled:cursor-not-allowed disabled:scale-100 transition-all duration-200"
+                                style={{ display: 'none' }}
+                                ref={(el) => { if (el) el.style.display = '' }}
+                                title="Previous page"
+                            >
+                                <ChevronLeft size={22} />
+                            </button>
+                            <button
+                                onClick={() => goToPage(currentPage + 1)}
+                                disabled={currentPage === pages.length - 1}
+                                className="absolute right-3 top-1/2 -translate-y-1/2 z-30 hidden md:flex items-center justify-center w-11 h-11 rounded-full bg-background/90 border border-foreground/15 shadow-lg hover:shadow-xl hover:bg-background hover:scale-110 disabled:opacity-30 disabled:cursor-not-allowed disabled:scale-100 transition-all duration-200"
+                                style={{ display: 'none' }}
+                                ref={(el) => { if (el) el.style.display = '' }}
+                                title="Next page"
+                            >
+                                <ChevronRight size={22} />
+                            </button>
+
+                            {/* Mobile floating nav arrows (semi-transparent overlays on the right/left edges) */}
+                            {currentPage > 0 && (
+                                <button
+                                    onClick={() => goToPage(currentPage - 1)}
+                                    className="absolute left-2 top-1/2 -translate-y-1/2 z-30 flex md:hidden items-center justify-center w-10 h-10 rounded bg-black/40 text-white hover:bg-black/60 transition-all active:scale-90"
+                                    title="Previous page"
+                                >
+                                    <ChevronLeft size={24} />
+                                </button>
+                            )}
+                            {currentPage < pages.length - 1 && (
+                                <button
+                                    onClick={() => goToPage(currentPage + 1)}
+                                    className="absolute right-2 top-1/2 -translate-y-1/2 z-30 flex md:hidden items-center justify-center w-10 h-10 rounded bg-black/40 text-white hover:bg-black/60 transition-all active:scale-90"
+                                    title="Next page"
+                                >
+                                    <ChevronRight size={24} />
+                                </button>
+                            )}
+                        </>
+                    )}
                 </div>
             </div>
 
-            {/* Bottom navigation bar — always visible on all screen sizes */}
+            {/* Bottom navigation bar — desktop and mobile variants */}
             {pages.length > 0 && (
-                <div className="border-t bg-background/95 backdrop-blur-sm flex items-center gap-3 p-3 sticky bottom-0 z-20 shadow-[0_-2px_16px_rgba(0,0,0,0.08)]">
-                    {/* Previous button */}
-                    <button
-                        onClick={() => goToPage(currentPage - 1)}
-                        disabled={currentPage === 0}
-                        className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-full bg-foreground/5 hover:bg-foreground/10 border border-foreground/10 hover:border-foreground/25 text-foreground font-semibold text-sm shadow-sm hover:shadow-md disabled:opacity-30 disabled:cursor-not-allowed transition-all duration-200 min-w-[100px] min-h-[42px]"
-                        title="Previous page (← key)"
-                    >
-                        <ChevronLeft size={18} />
-                        <span>Prev</span>
-                    </button>
-
-                    {/* Page info + progress */}
-                    <div className="flex-1 flex flex-col items-center gap-1.5">
-                        <span className="text-sm font-bold text-foreground tabular-nums">
-                            {currentPage + 1} <span className="text-foreground/40 font-normal">/</span> {pages.length}
-                        </span>
-                        <div className="w-full max-w-[200px] h-1.5 bg-foreground/10 rounded-full overflow-hidden">
-                            <div
-                                className="h-full bg-red-600 rounded-full transition-all duration-300 ease-out"
-                                style={{ width: `${((currentPage + 1) / pages.length) * 100}%` }}
-                            />
+                <>
+                    {/* Desktop Footer */}
+                    <div className="hidden md:flex flex-col items-center justify-center py-6 w-full text-white font-sans text-xs gap-3 flex-shrink-0 select-none shadow-[0_-4px_12px_rgba(0,0,0,0.1)]" style={{ backgroundColor: 'var(--accent-red)' }}>
+                        {/* Social Icons */}
+                        <div className="flex items-center gap-4 text-white/90">
+                            <a href="https://www.facebook.com/share/1Xkm8g4gLq/" target="_blank" rel="noopener noreferrer" className="w-8 h-8 rounded-full border border-white/20 hover:border-white/50 hover:bg-white/10 flex items-center justify-center transition">
+                                <Facebook size={16} fill="currentColor" />
+                            </a>
+                            <a href="https://x.com/DRPKRISHNAMACH1" target="_blank" rel="noopener noreferrer" className="w-8 h-8 rounded-full border border-white/20 hover:border-white/50 hover:bg-white/10 flex items-center justify-center transition">
+                                <Twitter size={16} fill="currentColor" />
+                            </a>
+                            <a href="https://www.youtube.com/@samacharayogi" target="_blank" rel="noopener noreferrer" className="w-8 h-8 rounded-full border border-white/20 hover:border-white/50 hover:bg-white/10 flex items-center justify-center transition">
+                                <Youtube size={16} fill="currentColor" />
+                            </a>
+                            <a href="https://www.instagram.com/samacharayogi" target="_blank" rel="noopener noreferrer" className="w-8 h-8 rounded-full border border-white/20 hover:border-white/50 hover:bg-white/10 flex items-center justify-center transition">
+                                <Instagram size={16} />
+                            </a>
+                            <a href="https://www.linkedin.com/in/samachara-yogi" target="_blank" rel="noopener noreferrer" className="w-8 h-8 rounded-full border border-white/20 hover:border-white/50 hover:bg-white/10 flex items-center justify-center transition">
+                                <Linkedin size={16} fill="currentColor" />
+                            </a>
+                            <a href="https://t.me/share/url?url=https://www.samacharayogi.in" target="_blank" rel="noopener noreferrer" className="w-8 h-8 rounded-full border border-white/20 hover:border-white/50 hover:bg-white/10 flex items-center justify-center transition">
+                                <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                                    <path d="M9.78 18.65l.28-4.24 7.68-6.92c.34-.31-.07-.47-.52-.18L7.74 12.3 3.64 11c-.9-.28-.92-.9.19-1.34l16.07-6.2c.74-.27 1.39.18 1.15 1.28l-2.73 12.9c-.2.92-.75 1.15-1.5 0.72l-4.17-3.07-2.01 1.94c-.22.22-.4.4-.82.4z"/>
+                                </svg>
+                            </a>
+                        </div>
+                        {/* Copyright */}
+                        <div className="text-white/70 tracking-wide text-center">
+                            Copyright (c) Samachara Yogi All Rights Reserved.
                         </div>
                     </div>
 
-                    {/* Next button */}
-                    <button
-                        onClick={() => goToPage(currentPage + 1)}
-                        disabled={currentPage === pages.length - 1}
-                        className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-full bg-red-600 hover:bg-red-700 text-white font-semibold text-sm shadow-sm hover:shadow-md disabled:opacity-30 disabled:cursor-not-allowed transition-all duration-200 min-w-[100px] min-h-[42px]"
-                        title="Next page (→ key)"
+                    {/* Mobile Bottom navigation bar */}
+                    <div 
+                        className="flex md:hidden items-center justify-between px-4 py-2 sticky bottom-0 z-20 shadow-[0_-4px_12px_rgba(0,0,0,0.15)] select-none text-white w-full"
+                        style={{ background: 'var(--accent-red)' }}
                     >
-                        <span>Next</span>
-                        <ChevronRight size={18} />
-                    </button>
-                </div>
+                        {/* Left: Page Navigation Group */}
+                        <div className="flex items-center gap-1.5 bg-white/10 rounded-lg p-0.5 border border-white/10">
+                            {/* Prev Chevron */}
+                            <button
+                                onClick={() => goToPage(currentPage - 1)}
+                                disabled={currentPage === 0}
+                                className="w-8 h-8 rounded bg-white text-[var(--accent-red)] hover:bg-white/90 disabled:opacity-30 flex items-center justify-center transition-all duration-150 active:scale-90"
+                                title="Previous Page"
+                            >
+                                <ChevronLeft size={18} strokeWidth={2.5} />
+                            </button>
+
+                            {/* Page Dropdown */}
+                            <div className="relative">
+                                <select
+                                    value={currentPage}
+                                    onChange={(e) => goToPage(parseInt(e.target.value))}
+                                    className="bg-white text-gray-800 font-sans text-xs font-bold pl-3 pr-7 py-1.5 rounded appearance-none cursor-pointer focus:outline-none focus:ring-1 focus:ring-red-500"
+                                >
+                                    {pages.map((p, i) => (
+                                        <option key={p.id} value={i}>
+                                            Page {p.pageNumber}
+                                        </option>
+                                    ))}
+                                </select>
+                                <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-1.5 text-gray-500">
+                                    <svg className="fill-current h-3 w-3" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">
+                                        <path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z"/>
+                                    </svg>
+                                </div>
+                            </div>
+
+                            {/* Next Chevron */}
+                            <button
+                                onClick={() => goToPage(currentPage + 1)}
+                                disabled={currentPage === pages.length - 1}
+                                className="w-8 h-8 rounded bg-white text-[var(--accent-red)] hover:bg-white/90 disabled:opacity-30 flex items-center justify-center transition-all duration-150 active:scale-90"
+                                title="Next Page"
+                            >
+                                <ChevronRight size={18} strokeWidth={2.5} />
+                            </button>
+                        </div>
+
+                        {/* Right: Actions Group */}
+                        <div className="flex items-center gap-3">
+                            {/* PDF Download Button */}
+                            <button
+                                onClick={handleDownload}
+                                className="flex flex-col items-center justify-center w-10 h-10 rounded bg-[#ff7b00] hover:bg-[#e66f00] text-white transition-all duration-150 active:scale-90 shadow-inner"
+                                title="Download PDF"
+                            >
+                                <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                                </svg>
+                                <span className="text-[8px] font-extrabold leading-none mt-0.5">PDF</span>
+                            </button>
+
+                            {/* Snipping/Scissors Button */}
+                            <button
+                                onClick={() => setIsSnipping((v) => !v)}
+                                className={`flex items-center justify-center w-10 h-10 rounded transition-all duration-150 active:scale-90 ${
+                                    isSnipping ? 'bg-white text-[var(--accent-red)]' : 'text-white hover:bg-white/10'
+                                }`}
+                                title="Crop Article"
+                            >
+                                <Scissors size={20} strokeWidth={2} />
+                            </button>
+
+                            {/* Calendar Button */}
+                            <Link
+                                href={type === 'epaper' ? '/epaper' : '/magazine'}
+                                className="flex items-center justify-center w-10 h-10 rounded text-white hover:bg-white/10 transition-all duration-150 active:scale-90"
+                                title="All Issues"
+                            >
+                                <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                                    <rect width="18" height="18" x="3" y="4" rx="2" ry="2" />
+                                    <line x1="16" x2="16" y1="2" y2="6" />
+                                    <line x1="8" x2="8" y1="2" y2="6" />
+                                    <line x1="3" x2="21" y1="10" y2="10" />
+                                </svg>
+                            </Link>
+                        </div>
+                    </div>
+                </>
             )}
 
             {/* Share dialog */}

@@ -111,11 +111,14 @@ export default async function MagazineViewerPage({ params }: { params: Promise<{
         }
     })
 
+    const dateLabel = format(new Date(magazine.year, magazine.month - 1), 'MMMM yyyy')
+
     return (
         <GlobalViewer
             issue={{
                 id: magazine.id,
                 title: magazine.title,
+                dateLabel,
             }}
             pages={pages}
             type="magazine"

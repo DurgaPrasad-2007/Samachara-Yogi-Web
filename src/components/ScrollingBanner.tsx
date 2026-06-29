@@ -12,9 +12,8 @@ export function ScrollingBanner() {
   const { language } = useLanguage()
   const [showBanner, setShowBanner] = useState(true)
   const [mounted, setMounted] = useState(false)
-  
-  // Hide on admin routes
   const isAdminRoute = pathname?.startsWith('/admin') ?? false
+  const isHiddenRoute = isAdminRoute || pathname?.includes('/epaper/') || pathname?.includes('/magazine/') || false
 
   useEffect(() => {
     setMounted(true)
@@ -47,7 +46,7 @@ export function ScrollingBanner() {
 
   const t = content[language]
 
-  if (!mounted || !showBanner || isAdminRoute) return null
+  if (!mounted || !showBanner || isHiddenRoute) return null
 
   return (
     <div 

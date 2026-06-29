@@ -5,9 +5,16 @@ import { Logo } from './Logo'
 import { useLanguage } from '@/contexts/LanguageContext'
 import { Language as LanguageType } from '@/types/language'
 import { Home, BookOpen, Search, Mail, Facebook, Twitter, Instagram, Youtube, Linkedin, Newspaper } from 'lucide-react'
+import { usePathname } from 'next/navigation'
 
 export function Footer() {
+  const pathname = usePathname()
   const { language } = useLanguage()
+
+  // Hide footer on viewer pages
+  if (pathname?.includes('/epaper/') || pathname?.includes('/magazine/')) {
+    return null
+  }
 
   const currentYear = new Date().getFullYear()
 

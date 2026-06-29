@@ -111,11 +111,14 @@ export default async function EpaperViewerPage({ params }: { params: Promise<{ i
         }
     })
 
+    const dateLabel = format(new Date(newspaper.date), 'dd MMM yyyy')
+
     return (
         <GlobalViewer
             issue={{
                 id: newspaper.id,
                 title: newspaper.title,
+                dateLabel,
             }}
             pages={pages}
             type="epaper"

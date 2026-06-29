@@ -855,3 +855,16 @@ button {
   clip: auto;
   white-space: normal;
 }
+
+/* Viewer Mode overrides for full-bleed newspaper/magazine viewer */
+body.viewer-mode main {
+  padding: 0 !important;
+  margin: 0 !important;
+}
+body.viewer-mode .section-padding {
+  padding: 0 !important;
+}
+body.viewer-mode main > .editorial-container {
+  max-width: none !important;
+  padding: 0 !important;
+}

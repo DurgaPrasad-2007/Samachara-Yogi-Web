@@ -40,8 +40,8 @@ export function generateOrganizationSchema(baseUrl: string) {
       description: 'Your trusted source for Telugu news and magazines. Read today\'s Telugu e-paper and monthly magazines online.',
       foundingDate: '2024',
       sameAs: [
-        'https://www.facebook.com/people/సమాచార-యోగి-జాతీయ-రాజకీయ-సామాజిక-దినపత్రిక/61580305437905',
-        'https://twitter.com/samacharayogi',
+        'https://www.facebook.com/share/1Xkm8g4gLq/',
+        'https://x.com/DRPKRISHNAMACH1',
         'https://www.instagram.com/samacharayogi',
         'https://www.youtube.com/@samacharayogi',
         'https://www.linkedin.com/in/samachara-yogi',

@@ -27,8 +27,8 @@ export function Footer() {
   }
 
   const socialLinks = [
-    { href: 'https://www.facebook.com/people/సమాచార-యోగి-జాతీయ-రాజకీయ-సామాజిక-దినపత్రిక/61580305437905', icon: Facebook, label: 'Facebook', ariaLabel: 'Facebook' },
-    { href: 'https://twitter.com/samacharayogi', icon: Twitter, label: 'Twitter', ariaLabel: 'Twitter' },
+    { href: 'https://www.facebook.com/share/1Xkm8g4gLq/', icon: Facebook, label: 'Facebook', ariaLabel: 'Facebook' },
+    { href: 'https://x.com/DRPKRISHNAMACH1', icon: Twitter, label: 'Twitter', ariaLabel: 'Twitter' },
     { href: 'https://www.instagram.com/samacharayogi', icon: Instagram, label: 'Instagram', ariaLabel: 'Instagram' },
     { href: 'https://www.youtube.com/@samacharayogi', icon: Youtube, label: 'YouTube', ariaLabel: 'YouTube' },
     { href: 'https://www.linkedin.com/in/samachara-yogi', icon: Linkedin, label: 'LinkedIn', ariaLabel: 'LinkedIn' },

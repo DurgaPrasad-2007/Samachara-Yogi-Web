@@ -175,9 +175,11 @@ export default async function HomePage() {
     description: 'Your trusted source for Telugu news and magazines. Read today\'s Telugu e-paper and monthly magazines online.',
     foundingDate: '2024',
     sameAs: [
-      // Add social media profiles here when available
-      // 'https://www.facebook.com/samacharayogi',
-      // 'https://twitter.com/samacharayogi',
+      'https://www.facebook.com/share/1Xkm8g4gLq/',
+      'https://x.com/DRPKRISHNAMACH1',
+      'https://www.instagram.com/samacharayogi',
+      'https://www.youtube.com/@samacharayogi',
+      'https://www.linkedin.com/in/samachara-yogi',
     ],
     contactPoint: {
       '@type': 'ContactPoint',

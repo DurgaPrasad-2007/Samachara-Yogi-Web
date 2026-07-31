@@ -81,7 +81,7 @@ export function PopupAd() {
           className="block w-full cursor-pointer overflow-hidden"
         >
           <img 
-            src="https://cdn.corenexis.com/f/uLJQexFR8BL.jpeg"
+            src="/Reporters%20AD.png"
             alt="We are hiring News Reporters"
             className="w-full h-auto max-h-[70vh] object-contain block transition-transform duration-500 hover:scale-[1.01]"
           />

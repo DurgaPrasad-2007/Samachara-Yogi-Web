@@ -2,7 +2,7 @@
 
 ## End-to-End Flow Analysis
 
-### Magazine & Newspaper Upload Pipeline
+### Magazine & Newspaper Upload Pipeline 
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐

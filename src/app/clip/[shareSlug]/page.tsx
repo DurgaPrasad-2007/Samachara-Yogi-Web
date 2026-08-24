@@ -1,7 +1,12 @@
 import { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { prisma } from '@/lib/prisma'
-import { DynamicClipViewer } from '@/components/reader/DynamicClipViewer'
+import { ClipPageView } from '@/components/reader/ClipPageView'
+import { getMaskedMediaUrl } from '@/lib/media-url'
+import { format } from 'date-fns'
+
+export const dynamic = 'force-dynamic'
+export const revalidate = 0
 
 interface ClipPageProps {
   params: Promise<{ shareSlug: string }>
@@ -14,8 +19,10 @@ export async function generateMetadata({ params }: ClipPageProps): Promise<Metad
     where: { shareSlug },
     select: {
       label: true,
+      imageUrl: true,
       page: {
         select: {
+          pageNumber: true,
           issue: {
             select: {
               title: true,
@@ -25,6 +32,8 @@ export async function generateMetadata({ params }: ClipPageProps): Promise<Metad
           magazineIssue: {
             select: {
               title: true,
+              month: true,
+              year: true,
             },
           },
         },
@@ -34,21 +43,28 @@ export async function generateMetadata({ params }: ClipPageProps): Promise<Metad
 
   if (!section) {
     return {
-      title: 'Clip not found',
+      title: 'Clip not found | Samachara Yogi',
     }
   }
 
-  const title = section.label || 'Article Clip'
-  const publicationTitle = section.page.issue?.title || section.page.magazineIssue?.title || 'Unknown Publication'
-  const description = `${title} from ${publicationTitle}`
+  const title = section.label || 'News Clip'
+  const pubTitle = section.page.issue?.title || section.page.magazineIssue?.title || 'Samachara Yogi'
+  const desc = `${title} • ${pubTitle} (Page ${section.page.pageNumber})`
 
   return {
-    title,
-    description,
+    title: `${title} • ${pubTitle} | Samachara Yogi`,
+    description: desc,
     openGraph: {
-      title,
-      description,
+      title: `${title} • ${pubTitle}`,
+      description: desc,
       type: 'article',
+      images: section.imageUrl ? [{ url: section.imageUrl }] : [],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: `${title} • ${pubTitle}`,
+      description: desc,
+      images: section.imageUrl ? [section.imageUrl] : [],
     },
   }
 }
@@ -94,7 +110,7 @@ export default async function ClipPage({ params }: ClipPageProps) {
     },
   })
 
-  if (!section) {
+  if (!section || !section.page) {
     notFound()
   }
 
@@ -106,114 +122,46 @@ export default async function ClipPage({ params }: ClipPageProps) {
   }
 
   const publicationTitle = publication.title
-  const dateLabel = isMagazine 
-    ? `${(publication as any).month} ${(publication as any).year}`
-    : new Date((publication as any).date).toLocaleDateString('en-IN', {
-        year: 'numeric',
-        month: 'long',
-        day: 'numeric',
-      })
+  const dateLabel = isMagazine
+    ? `${(publication as any).month}/${(publication as any).year}`
+    : format(new Date((publication as any).date), 'dd MMM yyyy')
 
-  const fullPublicationUrl = isMagazine
-    ? `/magazine/${publication.id}`
-    : `/epaper/${publication.id}`
+  // Direct link pointing back to the full reader on that page
+  const sourcePageUrl = isMagazine
+    ? `/magazine/${publication.id}?page=${section.page.pageNumber}`
+    : `/epaper/${publication.id}?page=${section.page.pageNumber}`
+
+  const rawImageUrl = section.page.imageUrl?.toLowerCase().endsWith('.pdf')
+    ? section.imageUrl || section.page.imageUrl
+    : section.page.imageUrl
+
+  const maskedPageImageUrl = getMaskedMediaUrl(rawImageUrl) || ''
+  const maskedClipImageUrl = section.imageUrl ? getMaskedMediaUrl(section.imageUrl) : null
 
   const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.samacharayogi.in'
   const finalShareUrl = `${baseUrl}/clip/${shareSlug}`
 
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col justify-between">
-      <div>
-        {/* Header Banner */}
-        <div className="bg-white border-b shadow-sm">
-          <div className="max-w-4xl mx-auto px-4 py-4 sm:py-5 flex items-center justify-between">
-            <div>
-              <h1 className="text-xl sm:text-2xl font-bold text-gray-800">{publicationTitle}</h1>
-              <p className="text-gray-500 text-xs sm:text-sm mt-0.5">{dateLabel}</p>
-            </div>
-            <a
-              href="/"
-              className="text-xs font-semibold text-red-600 hover:text-red-700 bg-red-50 hover:bg-red-100/70 px-3.5 py-2 rounded-xl transition"
-            >
-              Go to Home
-            </a>
-          </div>
-        </div>
-
-        {/* Main Content Area */}
-        <div className="max-w-4xl mx-auto px-4 py-8">
-          <div className="bg-white rounded-2xl shadow-md border overflow-hidden">
-            {/* Header info */}
-            <div className="p-6 border-b bg-gray-50/50">
-              <span className="text-[10px] font-bold tracking-wider text-red-600 uppercase">
-                {isMagazine ? 'Magazine clipping' : 'E-paper clipping'}
-              </span>
-              <h2 className="text-lg sm:text-xl font-bold text-gray-800 mt-1">
-                {section.label || 'Article Clip'}
-              </h2>
-              <p className="text-gray-500 text-xs sm:text-sm mt-1">
-                From page {section.page.pageNumber} of the publication
-              </p>
-            </div>
-
-            {/* Dynamic Interactive Clip Viewer */}
-            <div className="bg-gray-100 p-4 sm:p-8 flex justify-center items-center w-full min-h-[300px]">
-              <DynamicClipViewer
-                pageImageUrl={section.page.imageUrl}
-                rect={{
-                  x: section.x,
-                  y: section.y,
-                  width: section.width,
-                  height: section.height,
-                }}
-                label={section.label}
-                croppedImageUrl={section.imageUrl}
-              />
-            </div>
-
-            {/* Metadata Table */}
-            <div className="p-6 border-t bg-gray-50/50">
-              <h3 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-4">Clip Details</h3>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4 text-sm">
-                <div className="border-b sm:border-none pb-2 sm:pb-0">
-                  <p className="text-xs text-gray-400 font-medium">Source Publication</p>
-                  <p className="font-semibold text-gray-700 mt-0.5">{publicationTitle}</p>
-                </div>
-                <div className="border-b sm:border-none pb-2 sm:pb-0">
-                  <p className="text-xs text-gray-400 font-medium">Publication Date</p>
-                  <p className="font-semibold text-gray-700 mt-0.5">{dateLabel}</p>
-                </div>
-                <div className="border-b sm:border-none pb-2 sm:pb-0">
-                  <p className="text-xs text-gray-400 font-medium">Page Number</p>
-                  <p className="font-semibold text-gray-700 mt-0.5">Page {section.page.pageNumber}</p>
-                </div>
-                <div>
-                  <p className="text-xs text-gray-400 font-medium">Unique Share Link</p>
-                  <p className="font-mono text-xs text-blue-600 break-all select-all font-medium mt-0.5">
-                    {finalShareUrl}
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            {/* Action buttons */}
-            <div className="p-6 border-t flex flex-col sm:flex-row gap-3 bg-white">
-              <a
-                href={fullPublicationUrl}
-                className="flex-1 px-5 py-3 bg-red-600 hover:bg-red-700 text-white rounded-xl text-center font-semibold transition text-sm shadow-sm"
-              >
-                Read Full Publication
-              </a>
-              <a
-                href={isMagazine ? '/magazine' : '/epaper'}
-                className="px-5 py-3 border hover:bg-gray-50 text-gray-700 rounded-xl text-center font-semibold transition text-sm"
-              >
-                Browse Other Issues
-              </a>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
+    <ClipPageView
+      section={{
+        id: section.id,
+        x: section.x,
+        y: section.y,
+        width: section.width,
+        height: section.height,
+        label: section.label,
+        shareSlug: section.shareSlug,
+        imageUrl: maskedClipImageUrl,
+      }}
+      page={{
+        id: section.page.id,
+        pageNumber: section.page.pageNumber,
+        imageUrl: maskedPageImageUrl,
+      }}
+      publicationTitle={publicationTitle}
+      dateLabel={dateLabel}
+      sourcePageUrl={sourcePageUrl}
+      shareUrl={finalShareUrl}
+    />
   )
 }

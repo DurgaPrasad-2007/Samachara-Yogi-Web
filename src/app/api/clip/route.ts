@@ -10,14 +10,14 @@ import { uploadToSupabaseStorage } from '@/lib/supabase-storage'
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json()
-    const { pageId, x, y, width, height, label, imageBase64 } = body
+    const { pageId, x, y, width, height, label, imageBase64, shareSlug: clientSlug } = body
 
     if (!pageId || x === undefined || y === undefined || !width || !height) {
       return NextResponse.json({ error: 'Missing required crop fields' }, { status: 400 })
     }
 
-    // Generate a unique shareSlug
-    const shareSlug = generateSlug()
+    // Generate or use client-provided unique shareSlug
+    const shareSlug = clientSlug || generateSlug()
     let imageUrl: string | null = null
 
     // If base64 cropped image is provided, upload it directly to R2 bucket

@@ -1,237 +1,233 @@
 'use client'
 
-import React, { useState, useEffect, useRef } from 'react'
-import { X, Copy, Check, Share2, MessageCircle, Mail, Loader2 } from 'lucide-react'
-import { cropImageSection } from '@/lib/crop-image'
+import React from 'react'
+import { X, Share2, Download, ExternalLink, Loader2 } from 'lucide-react'
 import toast from 'react-hot-toast'
 
-interface CreateClipDialogProps {
-  pageId: string
-  imageUrl: string
-  rect: { x: number; y: number; width: number; height: number }
-  onClose: () => void
-  onSuccess?: () => void
+export interface CreatedClipData {
+  shareUrl: string
+  previewUrl: string
+  issueDate?: string
+  pageNumber?: number
+  publicationTitle?: string
 }
 
-export function CreateClipDialog({ pageId, imageUrl, rect, onClose, onSuccess }: CreateClipDialogProps) {
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null)
-  const [isLoading, setIsLoading] = useState(true)
-  const [shareUrl, setShareUrl] = useState<string | null>(null)
-  const [copied, setCopied] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+interface CreateClipDialogProps {
+  clip: CreatedClipData | null
+  isLoading?: boolean
+  onClose: () => void
+}
 
-  // Generate cropped preview and create the db record automatically on mount
-  useEffect(() => {
-    let active = true
+export function CreateClipDialog({ clip, isLoading = false, onClose }: CreateClipDialogProps) {
+  const previewUrl = clip?.previewUrl
+  const shareUrl = clip?.shareUrl || ''
+  const issueDate = clip?.issueDate
+  const pageNumber = clip?.pageNumber
+  const publicationTitle = clip?.publicationTitle || 'Samachara Yogi'
 
-    async function initializeClip() {
+  const handleDownload = () => {
+    if (!previewUrl) return
+    const link = document.createElement('a')
+    link.href = previewUrl
+    const safeDate = issueDate ? issueDate.replace(/[^a-zA-Z0-9]/g, '-') : 'news'
+    link.download = `samachara-yogi-clip-${safeDate}-p${pageNumber || 1}.jpg`
+    link.click()
+    toast.success('Download started')
+  }
+
+  const handleNativeShare = async () => {
+    if (navigator.share && shareUrl) {
       try {
-        setIsLoading(true)
-        setError(null)
-
-        // 1. Generate crop preview client-side (via CORS bypass proxy)
-        const origin = typeof window !== 'undefined' ? window.location.origin : ''
-        const absoluteImageUrl = imageUrl.startsWith('/') ? `${origin}${imageUrl}` : imageUrl
-        const proxiedUrl = `${origin}/api/media-proxy?url=${encodeURIComponent(absoluteImageUrl)}`
-        const croppedDataUrl = await cropImageSection(
-          proxiedUrl,
-          rect.x,
-          rect.y,
-          rect.width,
-          rect.height
-        ).catch((err) => {
-          console.warn('Canvas crop failed:', err)
-          return null
+        await navigator.share({
+          title: publicationTitle,
+          text: `Check out this article clip from ${publicationTitle}:`,
+          url: shareUrl,
         })
-
-        if (!active) return
-
-        if (croppedDataUrl) {
-          setPreviewUrl(croppedDataUrl)
-        }
-
-        // 2. Auto-save the clip in the database (uploads base64 crop to R2)
-        const response = await fetch('/api/clip', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            pageId,
-            x: rect.x,
-            y: rect.y,
-            width: rect.width,
-            height: rect.height,
-            label: 'Article Snippet', // Default generic label
-            imageBase64: croppedDataUrl, // Auto upload crop to R2
-          }),
-        })
-
-        if (!response.ok) {
-          throw new Error('Failed to auto-save clip')
-        }
-
-        const data = await response.json()
-        
-        if (active) {
-          const siteUrl = 'https://www.samacharayogi.in'
-          const url = `${siteUrl}/clip/${data.shareSlug}`
-          setShareUrl(url)
-          onSuccess?.()
-        }
-      } catch (err) {
-        console.error('Error during automatic clip creation:', err)
-        if (active) {
-          setError('Failed to generate sharing link. Please close and try again.')
-        }
-      } finally {
-        if (active) {
-          setIsLoading(false)
-        }
+      } catch {
+        // User cancelled
       }
-    }
-
-    initializeClip()
-    return () => {
-      active = false
-    }
-  }, [pageId, imageUrl, rect])
-
-  const handleCopyLink = async () => {
-    if (!shareUrl) return
-    try {
+    } else if (shareUrl) {
       await navigator.clipboard.writeText(shareUrl)
-      setCopied(true)
       toast.success('Link copied to clipboard!')
-      setTimeout(() => setCopied(false), 2000)
-    } catch (err) {
-      console.error('Failed to copy text:', err)
     }
   }
 
-  const openShare = (url: string) => {
+  const openShareWindow = (url: string) => {
     window.open(url, '_blank', 'noopener,noreferrer')
   }
 
-  const shareText = 'Check out this news article clip'
+  const shareText = `Check out this news article clip from ${publicationTitle}`
 
   return (
-    <div 
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in"
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 bg-black/60 backdrop-blur-xs animate-fade-in select-none font-sans"
       onClick={onClose}
     >
-      <div 
-        className="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden animate-scale-in flex flex-col max-h-[90vh]"
+      <div
+        className="bg-white rounded-lg shadow-2xl w-full max-w-[340px] sm:max-w-[360px] overflow-hidden animate-scale-in flex flex-col border border-gray-300"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b">
-          <h3 className="text-lg font-bold text-gray-800">
-            Share Article Clip
+        {/* Header: "Share It" + [x] */}
+        <div className="flex items-center justify-between px-3.5 py-2.5 bg-[#f1f3f5] border-b border-gray-300">
+          <h3 className="text-sm font-bold text-gray-800">
+            Share It
           </h3>
-          <button 
+          <button
             onClick={onClose}
-            className="p-1.5 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors"
+            className="w-5 h-5 flex items-center justify-center rounded border border-gray-400/80 bg-white hover:bg-gray-100 text-gray-700 text-xs font-bold transition-colors cursor-pointer"
+            title="Close"
           >
-            <X className="w-5 h-5" />
+            <X size={12} strokeWidth={3} />
           </button>
         </div>
 
-        {/* Content Body */}
-        <div className="flex-1 overflow-y-auto p-6 space-y-6">
-          
-          {/* Preview Container */}
-          <div className="bg-gray-50 border rounded-xl overflow-hidden flex items-center justify-center relative min-h-[160px] max-h-[280px]">
+        {/* Modal Content */}
+        <div className="p-3.5 flex flex-col items-center gap-3">
+          {/* Cropped News Image Preview */}
+          <div className="w-full bg-white flex items-center justify-center overflow-hidden min-h-[160px] max-h-[320px]">
             {isLoading ? (
               <div className="flex flex-col items-center gap-2 text-gray-500 py-12">
-                <Loader2 className="w-8 h-8 animate-spin text-red-600" />
-                <span className="text-sm font-medium">Extracting preview and generating link...</span>
+                <Loader2 className="w-7 h-7 animate-spin text-red-600" />
+                <span className="text-[11px] font-semibold">Creating news clip...</span>
               </div>
             ) : previewUrl ? (
-              <img 
-                src={previewUrl} 
-                alt="Crop preview" 
-                className="max-w-full max-h-[280px] object-contain p-2 block animate-fade-in"
+              <img
+                src={previewUrl}
+                alt="Cropped news clip"
+                className="max-w-full max-h-[300px] h-auto object-contain block border border-gray-200 shadow-xs"
               />
             ) : (
-              <div className="text-center p-6 text-gray-500 py-12">
-                <p className="text-sm">Cropped preview generated</p>
-                <p className="text-xs text-gray-400 mt-1">Full image context will be shared</p>
+              <div className="text-center p-6 text-gray-400 text-xs">
+                Preview unavailable
               </div>
             )}
           </div>
 
-          {error && (
-            <div className="p-3.5 bg-red-50 border border-red-200 text-red-700 text-sm rounded-xl">
-              {error}
-            </div>
-          )}
+          {/* URL Input Box */}
+          <div className="w-full">
+            <input
+              type="text"
+              readOnly
+              value={shareUrl || (isLoading ? 'Generating clip link...' : '')}
+              onClick={(e) => (e.target as HTMLInputElement).select()}
+              className="w-full bg-white border border-gray-300 rounded px-2.5 py-1 text-[11px] font-mono text-gray-800 focus:outline-none focus:border-blue-500 select-all cursor-text truncate"
+            />
+          </div>
 
-          {!isLoading && shareUrl && (
-            /* Share / Success Panel */
-            <div className="space-y-5 animate-fade-in">
-              {/* Share URL copy bar */}
-              <div className="flex items-center gap-2 border border-gray-300 bg-gray-50 p-2 rounded-xl">
-                <input 
-                  type="text" 
-                  readOnly 
-                  value={shareUrl} 
-                  className="flex-1 bg-transparent border-none text-xs font-mono select-all focus:outline-none px-2 text-gray-600"
-                />
-                <button
-                  onClick={handleCopyLink}
-                  className="p-2 rounded-lg bg-white border hover:bg-gray-50 text-gray-600 transition flex items-center justify-center gap-1.5 text-xs font-medium"
-                >
-                  {copied ? <Check className="w-4 h-4 text-green-600" /> : <Copy className="w-4 h-4" />}
-                  Copy
-                </button>
-              </div>
+          {/* 4 Social Share Buttons Grid */}
+          <div className="w-full grid grid-cols-4 rounded overflow-hidden">
+            {/* Facebook */}
+            <button
+              onClick={() =>
+                openShareWindow(
+                  `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl || '')}`
+                )
+              }
+              disabled={!shareUrl}
+              className="bg-[#3b5998] hover:bg-[#324d84] text-white py-2 flex items-center justify-center transition active:scale-95 disabled:opacity-50 cursor-pointer"
+              title="Share on Facebook"
+            >
+              <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24">
+                <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z" />
+              </svg>
+            </button>
 
-              {/* Social Buttons grid */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
-                <button
-                  onClick={() => openShare(`https://wa.me/?text=${encodeURIComponent(`${shareText} • ${shareUrl}`)}`)}
-                  className="flex flex-col items-center justify-center p-3 rounded-xl border border-gray-200 hover:bg-green-50 hover:border-green-300 transition group"
-                >
-                  <MessageCircle className="w-6 h-6 text-green-600 group-hover:scale-110 transition-transform" />
-                  <span className="text-xs text-gray-600 font-medium mt-1.5">WhatsApp</span>
-                </button>
+            {/* X / Twitter */}
+            <button
+              onClick={() =>
+                openShareWindow(
+                  `https://twitter.com/intent/tweet?url=${encodeURIComponent(
+                    shareUrl || ''
+                  )}&text=${encodeURIComponent(shareText)}`
+                )
+              }
+              disabled={!shareUrl}
+              className="bg-[#000000] hover:bg-neutral-800 text-white py-2 flex items-center justify-center transition active:scale-95 disabled:opacity-50 cursor-pointer"
+              title="Share on X"
+            >
+              <svg className="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24">
+                <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+              </svg>
+            </button>
 
-                <button
-                  onClick={() => openShare(`https://t.me/share/url?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(shareText)}`)}
-                  className="flex flex-col items-center justify-center p-3 rounded-xl border border-gray-200 hover:bg-blue-50 hover:border-blue-300 transition group"
-                >
-                  <Share2 className="w-6 h-6 text-blue-500 group-hover:scale-110 transition-transform" />
-                  <span className="text-xs text-gray-600 font-medium mt-1.5">Telegram</span>
-                </button>
+            {/* WhatsApp */}
+            <button
+              onClick={() =>
+                openShareWindow(
+                  `https://wa.me/?text=${encodeURIComponent(`${shareText} • ${shareUrl || ''}`)}`
+                )
+              }
+              disabled={!shareUrl}
+              className="bg-[#25d366] hover:bg-[#20ba59] text-white py-2 flex items-center justify-center transition active:scale-95 disabled:opacity-50 cursor-pointer"
+              title="Share on WhatsApp"
+            >
+              <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24">
+                <path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z" />
+              </svg>
+            </button>
 
-                <button
-                  onClick={() => openShare(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`)}
-                  className="flex flex-col items-center justify-center p-3 rounded-xl border border-gray-200 hover:bg-indigo-50 hover:border-indigo-300 transition group"
-                >
-                  <Share2 className="w-6 h-6 text-indigo-700 group-hover:scale-110 transition-transform" />
-                  <span className="text-xs text-gray-600 font-medium mt-1.5">Facebook</span>
-                </button>
+            {/* Email */}
+            <button
+              onClick={() => {
+                if (shareUrl) {
+                  window.location.href = `mailto:?subject=${encodeURIComponent(
+                    shareText
+                  )}&body=${encodeURIComponent(shareUrl)}`
+                }
+              }}
+              disabled={!shareUrl}
+              className="bg-[#e91e63] hover:bg-[#d81b60] text-white py-2 flex items-center justify-center transition active:scale-95 disabled:opacity-50 cursor-pointer"
+              title="Share via Email"
+            >
+              <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24">
+                <path d="M0 3v18h24v-18h-24zm6.623 7.929l-4.623 4.714v-9.428l4.623 4.714zm1.441 1.467l3.936 4.015 3.936-4.015 6.064 6.604h-20l6.064-6.604zm9.313-1.467l4.623-4.714v9.428l-4.623-4.714zm-5.377-1.399l-9.948-10.53h19.896l-9.948 10.53z" />
+              </svg>
+            </button>
+          </div>
 
-                <button
-                  onClick={() => {
-                    window.location.href = `mailto:?subject=${encodeURIComponent(shareText)}&body=${encodeURIComponent(shareUrl)}`
-                  }}
-                  className="flex flex-col items-center justify-center p-3 rounded-xl border border-gray-200 hover:bg-red-50 hover:border-red-300 transition group"
-                >
-                  <Mail className="w-6 h-6 text-red-500 group-hover:scale-110 transition-transform" />
-                  <span className="text-xs text-gray-600 font-medium mt-1.5">Email</span>
-                </button>
-              </div>
+          {/* Action Row 1: Open & Download */}
+          <div className="w-full grid grid-cols-2 gap-2">
+            {shareUrl ? (
+              <a
+                href={shareUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center justify-center gap-1.5 py-1.5 px-3 rounded bg-[#5a6877] hover:bg-[#4a5563] text-white font-bold text-xs transition active:scale-95 cursor-pointer shadow-xs"
+              >
+                <ExternalLink size={13} />
+                <span>Open</span>
+              </a>
+            ) : (
+              <button
+                disabled
+                className="flex items-center justify-center gap-1.5 py-1.5 px-3 rounded bg-gray-300 text-gray-500 font-bold text-xs opacity-60 cursor-not-allowed"
+              >
+                <Loader2 size={13} className="animate-spin" />
+                <span>Open</span>
+              </button>
+            )}
 
-              <div className="pt-4 flex">
-                <button
-                  onClick={onClose}
-                  className="w-full py-2.5 bg-gray-800 text-white rounded-xl font-medium hover:bg-gray-900 transition text-sm"
-                >
-                  Done
-                </button>
-              </div>
-            </div>
-          )}
+            <button
+              onClick={handleDownload}
+              disabled={!previewUrl}
+              className="flex items-center justify-center gap-1.5 py-1.5 px-3 rounded bg-[#337ab7] hover:bg-[#286090] text-white font-bold text-xs transition active:scale-95 disabled:opacity-50 cursor-pointer shadow-xs"
+            >
+              <Download size={13} />
+              <span>Download</span>
+            </button>
+          </div>
+
+          {/* Action Row 2: Share Button */}
+          <div className="w-full flex justify-center">
+            <button
+              onClick={handleNativeShare}
+              disabled={!shareUrl}
+              className="flex items-center justify-center gap-1.5 px-6 py-1.5 rounded bg-[#222222] hover:bg-black text-white font-bold text-xs transition active:scale-95 disabled:opacity-50 cursor-pointer shadow-xs"
+            >
+              <Share2 size={13} />
+              <span>Share</span>
+            </button>
+          </div>
         </div>
       </div>
     </div>

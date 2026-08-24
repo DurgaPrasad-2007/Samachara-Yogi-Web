@@ -7,41 +7,7 @@
  * @param height - Height of crop area
  * @returns Promise<string> - Data URL of cropped image
  */
-export async function cropImageSection(
-    imageUrl: string,
-    x: number,
-    y: number,
-    width: number,
-    height: number
-): Promise<string> {
-    return new Promise((resolve) => {
-        const img = new Image()
-        img.crossOrigin = 'anonymous'
-
-        img.onload = () => {
-            const canvas = document.createElement('canvas')
-            canvas.width = width
-            canvas.height = height
-
-            const ctx = canvas.getContext('2d')
-            if (ctx) {
-                ctx.drawImage(img, x, y, width, height, 0, 0, width, height)
-                const dataUrl = canvas.toDataURL('image/jpeg', 0.95)
-                resolve(dataUrl)
-            } else {
-                // Fallback if canvas context unavailable
-                resolve(imageUrl)
-            }
-        }
-
-        img.onerror = () => {
-            // Fallback if image fails to load
-            resolve(imageUrl)
-        }
-
-        img.src = imageUrl
-    })
-}
+export { cropImageSection } from './crop-image'
 
 /**
  * Download a cropped image section

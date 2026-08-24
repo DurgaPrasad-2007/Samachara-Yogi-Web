@@ -50,58 +50,15 @@ const nextConfig = {
   compress: true,
   poweredByHeader: false,
 
-  webpack: (config, { dev, isServer, webpack }) => {
-    // 1. Common Client-side Polyfills (for Opera/Edge/Compat)
+  webpack: (config, { isServer }) => {
+    // Client-side Polyfills
     if (!isServer) {
-      config.output.globalObject = 'self';
       config.resolve.fallback = {
         ...config.resolve.fallback,
         fs: false,
         net: false,
         tls: false,
       };
-    }
-
-    // 2. Production Optimizations
-    if (!dev) {
-      if (!isServer) {
-        // Optimize bundle splitting
-        config.optimization.splitChunks.chunks = 'all';
-        config.optimization.splitChunks.cacheGroups = {
-          ...config.optimization.splitChunks.cacheGroups,
-          vendor: {
-            test: /[\\/]node_modules[\\/]/,
-            name: 'vendors',
-            chunks: 'all',
-            priority: 10,
-          },
-          react: {
-            test: /[\\/]node_modules[\\/](react|react-dom)[\\/]/,
-            name: 'react',
-            chunks: 'all',
-            priority: 20,
-          },
-        };
-
-        // Deterministic IDs for caching
-        config.optimization.moduleIds = 'deterministic';
-        config.optimization.chunkIds = 'deterministic';
-      }
-    }
-
-    // 3. Development Optimizations
-    if (dev && !isServer) {
-      config.optimization.moduleIds = 'named';
-      config.optimization.chunkIds = 'named';
-
-      // HMR handling
-      if (config.plugins) {
-        config.plugins.push(
-          new webpack.DefinePlugin({
-            'process.env.NODE_ENV': JSON.stringify('development'),
-          })
-        );
-      }
     }
 
     return config;

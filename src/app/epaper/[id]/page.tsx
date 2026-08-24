@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation'
+import { Suspense } from 'react'
 import type { Metadata } from 'next'
 import { format } from 'date-fns'
 import { GlobalViewer } from '@/components/GlobalViewer'
@@ -114,15 +115,23 @@ export default async function EpaperViewerPage({ params }: { params: Promise<{ i
     const dateLabel = format(new Date(newspaper.date), 'dd MMM yyyy')
 
     return (
-        <GlobalViewer
-            issue={{
-                id: newspaper.id,
-                title: newspaper.title,
-                dateLabel,
-            }}
-            pages={pages}
-            type="epaper"
-            sections={[]}
-        />
+        <Suspense
+            fallback={
+                <div className="min-h-screen bg-slate-900 flex items-center justify-center text-white">
+                    <div className="w-8 h-8 border-3 border-red-600 border-t-transparent rounded-full animate-spin" />
+                </div>
+            }
+        >
+            <GlobalViewer
+                issue={{
+                    id: newspaper.id,
+                    title: newspaper.title,
+                    dateLabel,
+                }}
+                pages={pages}
+                type="epaper"
+                sections={[]}
+            />
+        </Suspense>
     )
 }

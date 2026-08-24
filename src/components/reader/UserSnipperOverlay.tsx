@@ -1,287 +1,276 @@
 'use client'
 
-import React, { useState, useRef, useEffect } from 'react'
-import { X, Check } from 'lucide-react'
+import React, { useState, useRef, useEffect, useCallback } from 'react'
+import { Share2, X } from 'lucide-react'
 
 interface UserSnipperOverlayProps {
-  imageRef: React.RefObject<HTMLImageElement>
+  imageRef: React.RefObject<HTMLImageElement | null>
   onDrawComplete: (rect: { x: number; y: number; width: number; height: number }) => void
   onCancel: () => void
 }
 
+type HandleType = 'nw' | 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w' | 'move' | null
+
 export function UserSnipperOverlay({ imageRef, onDrawComplete, onCancel }: UserSnipperOverlayProps) {
-  const [isDrawing, setIsDrawing] = useState(false)
-  const [isAdjusting, setIsAdjusting] = useState(false)
-  const [startPos, setStartPos] = useState({ x: 0, y: 0 })
   const [currentRect, setCurrentRect] = useState<{ x: number; y: number; width: number; height: number } | null>(null)
-  const [activeHandle, setActiveHandle] = useState<string | null>(null)
-  const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 })
-  
+  const [activeHandle, setActiveHandle] = useState<HandleType>(null)
+  const [initialBoxOnDrag, setInitialBoxOnDrag] = useState<{ x: number; y: number; width: number; height: number } | null>(null)
+  const [initialPointerPos, setInitialPointerPos] = useState<{ x: number; y: number }>({ x: 0, y: 0 })
+
   const overlayRef = useRef<HTMLDivElement>(null)
 
-  // Prevent browser touch gestures (like scrolling/zooming) when dragging/adjusting on mobile
+  // Ensure crop box initializes immediately on mount and updates on container resize
   useEffect(() => {
-    const handleTouchMovePrevent = (e: TouchEvent) => {
-      if (isDrawing || activeHandle) {
-        e.preventDefault()
+    const initBox = () => {
+      const el = overlayRef.current || imageRef.current
+      if (el) {
+        const clientWidth = el.clientWidth || 400
+        const clientHeight = el.clientHeight || 600
+        if (clientWidth > 50 && clientHeight > 50) {
+          const boxWidth = Math.round(clientWidth * 0.72)
+          const boxHeight = Math.round(clientHeight * 0.42)
+          const boxX = Math.round((clientWidth - boxWidth) / 2)
+          const boxY = Math.round(clientHeight * 0.16)
+          setCurrentRect((prev) => prev || {
+            x: Math.max(10, boxX),
+            y: Math.max(10, boxY),
+            width: boxWidth,
+            height: boxHeight,
+          })
+        }
       }
     }
 
-    const element = overlayRef.current
-    if (element) {
-      element.addEventListener('touchmove', handleTouchMovePrevent, { passive: false })
+    // Try immediately and after short tick to ensure DOM dimensions are ready
+    initBox()
+    const timer = setTimeout(initBox, 50)
+    const timer2 = setTimeout(initBox, 200)
+
+    window.addEventListener('resize', initBox)
+    return () => {
+      clearTimeout(timer)
+      clearTimeout(timer2)
+      window.removeEventListener('resize', initBox)
+    }
+  }, [imageRef])
+
+  // Prevent background touch-scrolling while adjusting crop on mobile
+  useEffect(() => {
+    const handleTouchMovePrevent = (e: TouchEvent) => {
+      e.preventDefault()
+    }
+
+    const el = overlayRef.current
+    if (el) {
+      el.addEventListener('touchmove', handleTouchMovePrevent, { passive: false })
     }
 
     return () => {
-      if (element) {
-        element.removeEventListener('touchmove', handleTouchMovePrevent)
+      if (el) {
+        el.removeEventListener('touchmove', handleTouchMovePrevent)
       }
     }
-  }, [isDrawing, activeHandle])
+  }, [])
 
-  const getCoordinates = (clientX: number, clientY: number, containerRect: DOMRect) => {
-    const x = Math.max(0, Math.min(clientX - containerRect.left, containerRect.width))
-    const y = Math.max(0, Math.min(clientY - containerRect.top, containerRect.height))
-    return { x, y }
-  }
+  const getRelativeCoordinates = useCallback((clientX: number, clientY: number) => {
+    if (!overlayRef.current) return { x: 0, y: 0, containerWidth: 0, containerHeight: 0 }
+    const rect = overlayRef.current.getBoundingClientRect()
+    const x = Math.max(0, Math.min(clientX - rect.left, rect.width))
+    const y = Math.max(0, Math.min(clientY - rect.top, rect.height))
+    return { x, y, containerWidth: rect.width, containerHeight: rect.height }
+  }, [])
 
-  // Unified Move/Resize Handler
-  const handleMove = (clientX: number, clientY: number) => {
-    if (!overlayRef.current || !currentRect) return
-    const containerRect = overlayRef.current.getBoundingClientRect()
-    const pos = getCoordinates(clientX, clientY, containerRect)
+  // Universal move & resize logic
+  const handlePointerMove = useCallback((clientX: number, clientY: number) => {
+    if (!overlayRef.current || !activeHandle || !currentRect || !initialBoxOnDrag) return
+    const { containerWidth, containerHeight } = getRelativeCoordinates(clientX, clientY)
 
-    if (isDrawing) {
-      const x = Math.min(startPos.x, pos.x)
-      const y = Math.min(startPos.y, pos.y)
-      const width = Math.abs(pos.x - startPos.x)
-      const height = Math.abs(pos.y - startPos.y)
-      setCurrentRect({ x, y, width, height })
-      return
-    }
+    const minSize = 30
+    const deltaX = clientX - initialPointerPos.x
+    const deltaY = clientY - initialPointerPos.y
 
-    if (!activeHandle) return
-
-    let { x, y, width, height } = currentRect
-    const right = x + width
-    const bottom = y + height
-    const minSize = 25 // Minimum size to prevent box collapse
-
+    // Moving the whole crop box
     if (activeHandle === 'move') {
-      const nextX = Math.max(0, Math.min(clientX - containerRect.left - dragOffset.x, containerRect.width - width))
-      const nextY = Math.max(0, Math.min(clientY - containerRect.top - dragOffset.y, containerRect.height - height))
-      setCurrentRect({ ...currentRect, x: nextX, y: nextY })
+      const nextX = Math.max(0, Math.min(initialBoxOnDrag.x + deltaX, containerWidth - initialBoxOnDrag.width))
+      const nextY = Math.max(0, Math.min(initialBoxOnDrag.y + deltaY, containerHeight - initialBoxOnDrag.height))
+      setCurrentRect({
+        ...currentRect,
+        x: nextX,
+        y: nextY,
+      })
       return
     }
 
+    const { x: boxX, y: boxY, width: boxW, height: boxH } = initialBoxOnDrag
+    const right = boxX + boxW
+    const bottom = boxY + boxH
+
+    // NW (Top-Left)
     if (activeHandle === 'nw') {
-      const newX = Math.min(pos.x, right - minSize)
-      const newY = Math.min(pos.y, bottom - minSize)
+      const newX = Math.min(boxX + deltaX, right - minSize)
+      const newY = Math.min(boxY + deltaY, bottom - minSize)
+      const boundedX = Math.max(0, newX)
+      const boundedY = Math.max(0, newY)
       setCurrentRect({
-        x: newX,
-        y: newY,
-        width: right - newX,
-        height: bottom - newY
-      })
-    } else if (activeHandle === 'ne') {
-      const newRight = Math.max(pos.x, x + minSize)
-      const newY = Math.min(pos.y, bottom - minSize)
-      setCurrentRect({
-        x,
-        y: newY,
-        width: newRight - x,
-        height: bottom - newY
-      })
-    } else if (activeHandle === 'sw') {
-      const newX = Math.min(pos.x, right - minSize)
-      const newBottom = Math.max(pos.y, y + minSize)
-      setCurrentRect({
-        x: newX,
-        y,
-        width: right - newX,
-        height: newBottom - y
-      })
-    } else if (activeHandle === 'se') {
-      const newRight = Math.max(pos.x, x + minSize)
-      const newBottom = Math.max(pos.y, y + minSize)
-      setCurrentRect({
-        x,
-        y,
-        width: newRight - x,
-        height: newBottom - y
+        x: boundedX,
+        y: boundedY,
+        width: right - boundedX,
+        height: bottom - boundedY,
       })
     }
-  }
-
-  // Mouse Handlers
-  const handleMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (e.button !== 0) return // Left click only
-    if (isAdjusting) {
-      setIsAdjusting(false)
+    // N (Top-Center)
+    else if (activeHandle === 'n') {
+      const newY = Math.min(boxY + deltaY, bottom - minSize)
+      const boundedY = Math.max(0, newY)
+      setCurrentRect({
+        ...currentRect,
+        y: boundedY,
+        height: bottom - boundedY,
+      })
     }
-    const rect = e.currentTarget.getBoundingClientRect()
-    const pos = getCoordinates(e.clientX, e.clientY, rect)
-    
-    setStartPos(pos)
-    setIsDrawing(true)
-    setCurrentRect({ x: pos.x, y: pos.y, width: 0, height: 0 })
-  }
-
-  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    handleMove(e.clientX, e.clientY)
-  }
-
-  const handleMouseUp = () => {
-    if (isDrawing) {
-      setIsDrawing(false)
-      if (currentRect && currentRect.width >= 15 && currentRect.height >= 15) {
-        setIsAdjusting(true)
-      } else {
-        setCurrentRect(null)
-        setIsAdjusting(false)
-      }
-    } else if (activeHandle) {
-      setActiveHandle(null)
+    // NE (Top-Right)
+    else if (activeHandle === 'ne') {
+      const newY = Math.min(boxY + deltaY, bottom - minSize)
+      const boundedY = Math.max(0, newY)
+      const newRight = Math.min(containerWidth, Math.max(boxX + minSize, right + deltaX))
+      setCurrentRect({
+        x: boxX,
+        y: boundedY,
+        width: newRight - boxX,
+        height: bottom - boundedY,
+      })
     }
-  }
-
-  // Touch Handlers
-  const handleTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
-    if (e.touches.length !== 1) return
-    if (isAdjusting) {
-      setIsAdjusting(false)
+    // E (Middle-Right)
+    else if (activeHandle === 'e') {
+      const newRight = Math.min(containerWidth, Math.max(boxX + minSize, right + deltaX))
+      setCurrentRect({
+        ...currentRect,
+        width: newRight - boxX,
+      })
     }
-    const rect = e.currentTarget.getBoundingClientRect()
-    const touch = e.touches[0]
-    const pos = getCoordinates(touch.clientX, touch.clientY, rect)
-
-    setStartPos(pos)
-    setIsDrawing(true)
-    setCurrentRect({ x: pos.x, y: pos.y, width: 0, height: 0 })
-  }
-
-  const handleTouchMove = (e: React.TouchEvent<HTMLDivElement>) => {
-    if (e.touches.length !== 1) return
-    handleMove(e.touches[0].clientX, e.touches[0].clientY)
-  }
-
-  const handleTouchEnd = () => {
-    if (isDrawing) {
-      setIsDrawing(false)
-      if (currentRect && currentRect.width >= 15 && currentRect.height >= 15) {
-        setIsAdjusting(true)
-      } else {
-        setCurrentRect(null)
-        setIsAdjusting(false)
-      }
-    } else if (activeHandle) {
-      setActiveHandle(null)
+    // SE (Bottom-Right)
+    else if (activeHandle === 'se') {
+      const newRight = Math.min(containerWidth, Math.max(boxX + minSize, right + deltaX))
+      const newBottom = Math.min(containerHeight, Math.max(boxY + minSize, bottom + deltaY))
+      setCurrentRect({
+        x: boxX,
+        y: boxY,
+        width: newRight - boxX,
+        height: newBottom - boxY,
+      })
     }
-  }
+    // S (Bottom-Center)
+    else if (activeHandle === 's') {
+      const newBottom = Math.min(containerHeight, Math.max(boxY + minSize, bottom + deltaY))
+      setCurrentRect({
+        ...currentRect,
+        height: newBottom - boxY,
+      })
+    }
+    // SW (Bottom-Left)
+    else if (activeHandle === 'sw') {
+      const newX = Math.min(boxX + deltaX, right - minSize)
+      const boundedX = Math.max(0, newX)
+      const newBottom = Math.min(containerHeight, Math.max(boxY + minSize, bottom + deltaY))
+      setCurrentRect({
+        x: boundedX,
+        y: boxY,
+        width: right - boundedX,
+        height: newBottom - boxY,
+      })
+    }
+    // W (Middle-Left)
+    else if (activeHandle === 'w') {
+      const newX = Math.min(boxX + deltaX, right - minSize)
+      const boundedX = Math.max(0, newX)
+      setCurrentRect({
+        ...currentRect,
+        x: boundedX,
+        width: right - boundedX,
+      })
+    }
+  }, [activeHandle, currentRect, getRelativeCoordinates, initialBoxOnDrag, initialPointerPos])
 
-  // Box Dragger Handlers (to move the entire crop selection)
-  const handleBoxMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
+  // Start dragging a handle or the move area
+  const handleStartHandle = (e: React.MouseEvent | React.TouchEvent, handle: HandleType) => {
     e.stopPropagation()
-    if (!currentRect || !overlayRef.current) return
-    const containerRect = overlayRef.current.getBoundingClientRect()
-    const clickX = e.clientX - containerRect.left
-    const clickY = e.clientY - containerRect.top
+    const clientX = 'touches' in e ? e.touches[0].clientX : e.clientX
+    const clientY = 'touches' in e ? e.touches[0].clientY : e.clientY
     
-    setDragOffset({
-      x: clickX - currentRect.x,
-      y: clickY - currentRect.y
-    })
-    setActiveHandle('move')
+    if (currentRect) {
+      setInitialBoxOnDrag({ ...currentRect })
+      setInitialPointerPos({ x: clientX, y: clientY })
+      setActiveHandle(handle)
+    }
   }
 
-  const handleBoxTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
-    e.stopPropagation()
-    if (e.touches.length !== 1 || !currentRect || !overlayRef.current) return
-    const containerRect = overlayRef.current.getBoundingClientRect()
-    const touch = e.touches[0]
-    const clickX = touch.clientX - containerRect.left
-    const clickY = touch.clientY - containerRect.top
-    
-    setDragOffset({
-      x: clickX - currentRect.x,
-      y: clickY - currentRect.y
-    })
-    setActiveHandle('move')
+  // Pointer Up
+  const handlePointerUp = () => {
+    setActiveHandle(null)
+    setInitialBoxOnDrag(null)
   }
 
-  const processDrawComplete = () => {
+  // Final confirmation: converts DOM coordinates to original full image coordinates
+  const handleConfirm = () => {
     if (!currentRect || !imageRef.current || !overlayRef.current) {
-      setCurrentRect(null)
-      setIsAdjusting(false)
       return
     }
 
     const img = imageRef.current
     const overlay = overlayRef.current
-    
-    const displayedWidth = overlay.clientWidth
-    const displayedHeight = overlay.clientHeight
-    const naturalWidth = img.naturalWidth
-    const naturalHeight = img.naturalHeight
+
+    const displayedWidth = overlay.clientWidth || 1
+    const displayedHeight = overlay.clientHeight || 1
+    const naturalWidth = img.naturalWidth || displayedWidth
+    const naturalHeight = img.naturalHeight || displayedHeight
 
     const scaleX = naturalWidth / displayedWidth
     const scaleY = naturalHeight / displayedHeight
 
-    // Translate DOM coordinates to original high-res image dimensions
     const originalRect = {
-      x: currentRect.x * scaleX,
-      y: currentRect.y * scaleY,
-      width: currentRect.width * scaleX,
-      height: currentRect.height * scaleY,
+      x: Math.round(currentRect.x * scaleX),
+      y: Math.round(currentRect.y * scaleY),
+      width: Math.round(currentRect.width * scaleX),
+      height: Math.round(currentRect.height * scaleY),
     }
 
     onDrawComplete(originalRect)
-    setCurrentRect(null)
-    setIsAdjusting(false)
   }
-
-  // Calculate dynamic floating action buttons position (ensure they never render off-screen)
-  const overlayHeight = overlayRef.current?.clientHeight || 0
-  const renderAbove = currentRect && (currentRect.y + currentRect.height + 60 > overlayHeight)
-  const buttonsPositionStyle = currentRect
-    ? renderAbove
-      ? { top: `${Math.max(10, currentRect.y - 50)}px`, left: `${currentRect.x + currentRect.width / 2}px` }
-      : { top: `${currentRect.y + currentRect.height + 12}px`, left: `${currentRect.x + currentRect.width / 2}px` }
-    : { top: '0px', left: '0px' }
 
   return (
     <div
       ref={overlayRef}
-      className="absolute inset-0 z-30 select-none cursor-crosshair bg-black/15 animate-fade-in overflow-hidden"
-      onMouseDown={handleMouseDown}
-      onMouseMove={handleMouseMove}
-      onMouseUp={handleMouseUp}
-      onMouseLeave={handleMouseUp}
-      onTouchStart={handleTouchStart}
-      onTouchMove={handleTouchMove}
-      onTouchEnd={handleTouchEnd}
+      className="absolute inset-0 z-30 select-none cursor-default overflow-hidden touch-none"
+      onMouseMove={(e) => handlePointerMove(e.clientX, e.clientY)}
+      onMouseUp={handlePointerUp}
+      onMouseLeave={handlePointerUp}
+      onTouchMove={(e) => {
+        if (e.touches.length === 1) {
+          handlePointerMove(e.touches[0].clientX, e.touches[0].clientY)
+        }
+      }}
+      onTouchEnd={handlePointerUp}
     >
-      {/* Top Visual Instruction Hint */}
-      {!isAdjusting && (
-        <div className="absolute top-2 left-1/2 -translate-x-1/2 bg-black/75 text-white text-xs px-3.5 py-2 rounded-full pointer-events-none font-medium shadow shadow-black/40 animate-fade-in z-40">
-          Drag to crop article clip
-        </div>
-      )}
+      {/* Dimmed backdrop mask around the crop box */}
+      <div 
+        className="absolute inset-0 bg-black/50 transition-opacity pointer-events-none"
+        style={{
+          clipPath: currentRect 
+            ? `polygon(
+                0% 0%, 0% 100%, 
+                ${currentRect.x}px 100%, 
+                ${currentRect.x}px ${currentRect.y}px, 
+                ${currentRect.x + currentRect.width}px ${currentRect.y}px, 
+                ${currentRect.x + currentRect.width}px ${currentRect.y + currentRect.height}px, 
+                ${currentRect.x}px ${currentRect.y + currentRect.height}px, 
+                ${currentRect.x}px 100%, 
+                100% 100%, 100% 0%
+              )`
+            : undefined
+        }}
+      />
 
-      {/* Dimmed mask backdrop + cutout */}
-      {currentRect && (
-        <div
-          className="absolute border-2 border-red-600 bg-black/0 ring-[9999px] ring-black/45 pointer-events-none"
-          style={{
-            left: `${currentRect.x}px`,
-            top: `${currentRect.y}px`,
-            width: `${currentRect.width}px`,
-            height: `${currentRect.height}px`,
-          }}
-        />
-      )}
-
-      {/* Interactive Crop Box overlay */}
+      {/* Active Crop Box (Solid Blue Border, 8 Square Handles, Top-Left Share/Cancel) */}
       {currentRect && (
         <div
           className="absolute cursor-move select-none touch-none"
@@ -291,103 +280,90 @@ export function UserSnipperOverlay({ imageRef, onDrawComplete, onCancel }: UserS
             width: `${currentRect.width}px`,
             height: `${currentRect.height}px`,
           }}
-          onMouseDown={handleBoxMouseDown}
-          onTouchStart={handleBoxTouchStart}
+          onMouseDown={(e) => handleStartHandle(e, 'move')}
+          onTouchStart={(e) => handleStartHandle(e, 'move')}
         >
-          {/* Inner dashed guideline */}
-          <div className="absolute inset-0 border border-dashed border-white/60 pointer-events-none" />
+          {/* Solid Blue Border Outline */}
+          <div className="absolute inset-0 border-2 border-[#0099ff] bg-transparent shadow-[0_0_0_1px_rgba(255,255,255,0.4)] pointer-events-none" />
 
-          {/* Corner handles styled for finger touches */}
-          {isAdjusting && (
-            <>
-              {/* Northwest (Top-Left) */}
-              <div 
-                className="absolute w-8 h-8 -left-4 -top-4 flex items-center justify-center cursor-nwse-resize z-50 touch-none group"
-                onMouseDown={(e) => { e.stopPropagation(); setActiveHandle('nw'); }}
-                onTouchStart={(e) => { e.stopPropagation(); e.preventDefault(); setActiveHandle('nw'); }}
-              >
-                <div className="w-3.5 h-3.5 bg-red-600 rounded-full border-2 border-white shadow-md active:scale-125 transition-transform" />
-              </div>
+          {/* Top-Left Action Pill: Share + Cancel (Matching Reference) */}
+          <div
+            className="absolute -top-9 left-0 flex items-center gap-1.5 z-50 animate-fade-in"
+            onClick={(e) => e.stopPropagation()}
+            onMouseDown={(e) => e.stopPropagation()}
+            onTouchStart={(e) => e.stopPropagation()}
+          >
+            {/* Share Button */}
+            <button
+              onClick={handleConfirm}
+              className="flex items-center gap-1.5 px-3 py-1 bg-white hover:bg-gray-100 text-gray-900 text-xs font-bold rounded shadow-md border border-gray-300 transition active:scale-95 cursor-pointer"
+              title="Share / Create Clip"
+            >
+              <Share2 size={13} className="text-gray-800" />
+              <span>Share</span>
+            </button>
 
-              {/* Northeast (Top-Right) */}
-              <div 
-                className="absolute w-8 h-8 -right-4 -top-4 flex items-center justify-center cursor-nesw-resize z-50 touch-none"
-                onMouseDown={(e) => { e.stopPropagation(); setActiveHandle('ne'); }}
-                onTouchStart={(e) => { e.stopPropagation(); e.preventDefault(); setActiveHandle('ne'); }}
-              >
-                <div className="w-3.5 h-3.5 bg-red-600 rounded-full border-2 border-white shadow-md active:scale-125 transition-transform" />
-              </div>
-
-              {/* Southwest (Bottom-Left) */}
-              <div 
-                className="absolute w-8 h-8 -left-4 -bottom-4 flex items-center justify-center cursor-nesw-resize z-50 touch-none"
-                onMouseDown={(e) => { e.stopPropagation(); setActiveHandle('sw'); }}
-                onTouchStart={(e) => { e.stopPropagation(); e.preventDefault(); setActiveHandle('sw'); }}
-              >
-                <div className="w-3.5 h-3.5 bg-red-600 rounded-full border-2 border-white shadow-md active:scale-125 transition-transform" />
-              </div>
-
-              {/* Southeast (Bottom-Right) */}
-              <div 
-                className="absolute w-8 h-8 -right-4 -bottom-4 flex items-center justify-center cursor-nwse-resize z-50 touch-none"
-                onMouseDown={(e) => { e.stopPropagation(); setActiveHandle('se'); }}
-                onTouchStart={(e) => { e.stopPropagation(); e.preventDefault(); setActiveHandle('se'); }}
-              >
-                <div className="w-3.5 h-3.5 bg-red-600 rounded-full border-2 border-white shadow-md active:scale-125 transition-transform" />
-              </div>
-            </>
-          )}
-
-          {/* Dimension indicator */}
-          <div className="absolute top-2 left-2 bg-red-600/90 text-white font-mono text-[9px] px-1.5 py-0.5 rounded shadow pointer-events-none">
-            {Math.round(currentRect.width)} x {Math.round(currentRect.height)}
+            {/* Cancel Button */}
+            <button
+              onClick={onCancel}
+              className="flex items-center gap-1 px-3 py-1 bg-[#dc2626] hover:bg-[#b91c1c] text-white text-xs font-bold rounded shadow-md transition active:scale-95 cursor-pointer"
+              title="Cancel Clipping"
+            >
+              <X size={13} />
+              <span>Cancel</span>
+            </button>
           </div>
-        </div>
-      )}
 
-      {/* Floating Action Controls */}
-      {isAdjusting && currentRect && (
-        <div 
-          className="absolute z-40 flex items-center gap-2 p-1.5 bg-white rounded-full shadow-2xl border border-gray-200 animate-scale-in"
-          style={{
-            ...buttonsPositionStyle,
-            transform: 'translateX(-50%)',
-          }}
-          onClick={(e) => e.stopPropagation()}
-          onMouseDown={(e) => e.stopPropagation()}
-          onTouchStart={(e) => e.stopPropagation()}
-        >
-          <button
-            onClick={() => {
-              setCurrentRect(null)
-              setIsAdjusting(false)
-            }}
-            className="flex items-center justify-center p-2 rounded-full text-gray-500 hover:text-gray-800 hover:bg-gray-100 transition-colors touch-manipulation min-h-[36px] min-w-[36px]"
-            title="Reset Snippet"
-          >
-            <X className="w-4 h-4" />
-          </button>
-          <div className="w-px h-5 bg-gray-200" />
-          <button
-            onClick={processDrawComplete}
-            className="flex items-center justify-center gap-1.5 px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-full font-semibold text-xs transition shadow-sm hover:shadow hover:scale-105 active:scale-95 touch-manipulation min-h-[36px]"
-            title="Confirm Crop"
-          >
-            <Check className="w-3.5 h-3.5" />
-            Confirm
-          </button>
+          {/* 8 Solid Square Crop Handles (Matching Reference) */}
+          {/* Top-Left (NW) */}
+          <div
+            className="absolute -top-1.5 -left-1.5 w-3.5 h-3.5 bg-[#0099ff] border-2 border-white rounded-[1px] cursor-nwse-resize z-50 shadow hover:scale-125 transition-transform"
+            onMouseDown={(e) => handleStartHandle(e, 'nw')}
+            onTouchStart={(e) => handleStartHandle(e, 'nw')}
+          />
+          {/* Top-Center (N) */}
+          <div
+            className="absolute -top-1.5 left-1/2 -translate-x-1/2 w-3.5 h-3.5 bg-[#0099ff] border-2 border-white rounded-[1px] cursor-ns-resize z-50 shadow hover:scale-125 transition-transform"
+            onMouseDown={(e) => handleStartHandle(e, 'n')}
+            onTouchStart={(e) => handleStartHandle(e, 'n')}
+          />
+          {/* Top-Right (NE) */}
+          <div
+            className="absolute -top-1.5 -right-1.5 w-3.5 h-3.5 bg-[#0099ff] border-2 border-white rounded-[1px] cursor-nesw-resize z-50 shadow hover:scale-125 transition-transform"
+            onMouseDown={(e) => handleStartHandle(e, 'ne')}
+            onTouchStart={(e) => handleStartHandle(e, 'ne')}
+          />
+          {/* Middle-Right (E) */}
+          <div
+            className="absolute top-1/2 -translate-y-1/2 -right-1.5 w-3.5 h-3.5 bg-[#0099ff] border-2 border-white rounded-[1px] cursor-ew-resize z-50 shadow hover:scale-125 transition-transform"
+            onMouseDown={(e) => handleStartHandle(e, 'e')}
+            onTouchStart={(e) => handleStartHandle(e, 'e')}
+          />
+          {/* Bottom-Right (SE) */}
+          <div
+            className="absolute -bottom-1.5 -right-1.5 w-3.5 h-3.5 bg-[#0099ff] border-2 border-white rounded-[1px] cursor-nwse-resize z-50 shadow hover:scale-125 transition-transform"
+            onMouseDown={(e) => handleStartHandle(e, 'se')}
+            onTouchStart={(e) => handleStartHandle(e, 'se')}
+          />
+          {/* Bottom-Center (S) */}
+          <div
+            className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-3.5 h-3.5 bg-[#0099ff] border-2 border-white rounded-[1px] cursor-ns-resize z-50 shadow hover:scale-125 transition-transform"
+            onMouseDown={(e) => handleStartHandle(e, 's')}
+            onTouchStart={(e) => handleStartHandle(e, 's')}
+          />
+          {/* Bottom-Left (SW) */}
+          <div
+            className="absolute -bottom-1.5 -left-1.5 w-3.5 h-3.5 bg-[#0099ff] border-2 border-white rounded-[1px] cursor-nesw-resize z-50 shadow hover:scale-125 transition-transform"
+            onMouseDown={(e) => handleStartHandle(e, 'sw')}
+            onTouchStart={(e) => handleStartHandle(e, 'sw')}
+          />
+          {/* Middle-Left (W) */}
+          <div
+            className="absolute top-1/2 -translate-y-1/2 -left-1.5 w-3.5 h-3.5 bg-[#0099ff] border-2 border-white rounded-[1px] cursor-ew-resize z-50 shadow hover:scale-125 transition-transform"
+            onMouseDown={(e) => handleStartHandle(e, 'w')}
+            onTouchStart={(e) => handleStartHandle(e, 'w')}
+          />
         </div>
-      )}
-
-      {/* Exit Snipping Mode Floating Button (if not currently drawing/adjusting) */}
-      {!currentRect && (
-        <button
-          onClick={onCancel}
-          className="absolute bottom-4 left-1/2 -translate-x-1/2 bg-gray-800/95 hover:bg-gray-900 text-white font-semibold text-xs px-4 py-2.5 rounded-full shadow-lg transition active:scale-95 z-40 flex items-center gap-1.5"
-        >
-          <X className="w-3.5 h-3.5" />
-          Cancel Snipping
-        </button>
       )}
     </div>
   )

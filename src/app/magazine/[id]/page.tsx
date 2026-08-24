@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation'
+import { Suspense } from 'react'
 import type { Metadata } from 'next'
 import { format } from 'date-fns'
 import { GlobalViewer } from '@/components/GlobalViewer'
@@ -46,10 +47,10 @@ export async function generateMetadata({
     }
 
     const firstPage = magazine.pages[0]
-    const imageUrl = magazine.featuredImage || firstPage?.thumbnailUrl || firstPage?.imageUrl
-    const monthLabel = format(new Date(magazine.year, magazine.month - 1), 'MMMM yyyy')
-    const title = `${magazine.title} • ${monthLabel} | Samachara Yogi`
-    const description = `Read the ${monthLabel} issue of ${magazine.title}. View, share, and download the latest magazine pages online.`
+    const imageUrl = firstPage?.thumbnailUrl || firstPage?.imageUrl
+    const dateLabel = format(new Date(magazine.year, magazine.month - 1), 'MMMM yyyy')
+    const title = `${magazine.title} • ${dateLabel} | Samachara Yogi`
+    const description = `Read ${magazine.title} (${dateLabel} edition). View, share, and download the latest magazine pages online.`
     const canonical = `${baseUrl}/magazine/${magazine.id}`
 
     return {
@@ -61,7 +62,7 @@ export async function generateMetadata({
             'Samachara Yogi',
             'Telugu magazine',
             'Monthly magazine',
-            'Magazine issue',
+            'Magazine',
             magazine.title,
         ],
         openGraph: {
@@ -114,16 +115,23 @@ export default async function MagazineViewerPage({ params }: { params: Promise<{
     const dateLabel = format(new Date(magazine.year, magazine.month - 1), 'MMMM yyyy')
 
     return (
-        <GlobalViewer
-            issue={{
-                id: magazine.id,
-                title: magazine.title,
-                dateLabel,
-            }}
-            pages={pages}
-            type="magazine"
-            sections={[]}
-        />
+        <Suspense
+            fallback={
+                <div className="min-h-screen bg-slate-900 flex items-center justify-center text-white">
+                    <div className="w-8 h-8 border-3 border-red-600 border-t-transparent rounded-full animate-spin" />
+                </div>
+            }
+        >
+            <GlobalViewer
+                issue={{
+                    id: magazine.id,
+                    title: magazine.title,
+                    dateLabel,
+                }}
+                pages={pages}
+                type="magazine"
+                sections={[]}
+            />
+        </Suspense>
     )
 }
-

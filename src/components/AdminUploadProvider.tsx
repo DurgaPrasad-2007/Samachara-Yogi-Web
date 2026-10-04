@@ -1,6 +1,6 @@
 'use client'
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { createContext, useContext, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { AlertCircle, CheckCircle2, UploadCloud, X } from 'lucide-react'
 
 type UploadTaskStatus = 'queued' | 'uploading' | 'saving' | 'completed' | 'failed'
@@ -33,86 +33,67 @@ type UploadQueueContextValue = {
 
 const UploadQueueContext = createContext<UploadQueueContextValue | null>(null)
 
+// Module-level store: the queue and "is a task running" flag live outside React, so a provider
+// remount (navigation, refresh, HMR) can't spawn a second queue or lose tasks of a running upload.
+let tasksStore: UploadTask[] = []
+const runners = new Map<string, UploadRunner>()
+const listeners = new Set<() => void>()
+let running = false
+
+const emit = () => listeners.forEach(l => l())
+const subscribe = (l: () => void) => {
+  listeners.add(l)
+  return () => { listeners.delete(l) }
+}
+const getSnapshot = () => tasksStore
+const SERVER_SNAPSHOT: UploadTask[] = []
+
+function patchTask(id: string, patch: UploadTaskUpdate) {
+  tasksStore = tasksStore.map(t => (t.id === id ? { ...t, ...patch } : t))
+  emit()
+}
+
+function pump() {
+  if (running) return
+  const next = tasksStore.find(t => t.status === 'queued')
+  if (!next) return
+  const runner = runners.get(next.id)
+  runners.delete(next.id)
+  if (!runner) {
+    patchTask(next.id, { status: 'failed', message: 'Missing upload runner' })
+    return pump()
+  }
+  running = true
+  patchTask(next.id, { status: 'uploading', message: 'Starting upload...' })
+  runner(patch => patchTask(next.id, patch))
+    .then(() => patchTask(next.id, { status: 'completed', progress: 100, message: 'Completed' }))
+    .catch(error => patchTask(next.id, { status: 'failed', message: error?.message || 'Upload failed' }))
+    .finally(() => {
+      running = false
+      pump()
+    })
+}
+
+const enqueueUpload: UploadQueueContextValue['enqueueUpload'] = ({ label, totalFiles = 0, run }) => {
+  const id = globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+  runners.set(id, run)
+  tasksStore = [
+    ...tasksStore,
+    { id, label, status: 'queued', progress: 0, message: 'Queued', totalFiles, createdAt: Date.now() },
+  ]
+  emit()
+  pump()
+  return id
+}
+
+const dismissTask = (id: string) => {
+  tasksStore = tasksStore.filter(t => t.id !== id)
+  emit()
+}
+
 export function AdminUploadProvider({ children }: { children: React.ReactNode }) {
-  const [tasks, setTasks] = useState<UploadTask[]>([])
-  const [activeTaskId, setActiveTaskId] = useState<string | null>(null)
+  const tasks = useSyncExternalStore(subscribe, getSnapshot, () => SERVER_SNAPSHOT)
   const [panelOpen, setPanelOpen] = useState(false)
-  const runnersRef = useRef(new Map<string, UploadRunner>())
-
-  const updateTask = useCallback((id: string, patch: UploadTaskUpdate) => {
-    setTasks(prev =>
-      prev.map(task =>
-        task.id === id
-          ? {
-              ...task,
-              ...patch,
-              progress: patch.progress ?? task.progress,
-              message: patch.message ?? task.message,
-              totalFiles: patch.totalFiles ?? task.totalFiles,
-              status: patch.status ?? task.status,
-            }
-          : task
-      )
-    )
-  }, [])
-
-  const enqueueUpload = useCallback(
-    ({ label, totalFiles = 0, run }: { label: string; totalFiles?: number; run: UploadRunner }) => {
-      const id = globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
-      runnersRef.current.set(id, run)
-      setTasks(prev => [
-        ...prev,
-        {
-          id,
-          label,
-          status: 'queued',
-          progress: 0,
-          message: 'Queued',
-          totalFiles,
-          createdAt: Date.now(),
-        },
-      ])
-      return id
-    },
-    []
-  )
-
-  const dismissTask = useCallback((id: string) => {
-    setTasks(prev => prev.filter(task => task.id !== id))
-  }, [])
-
-  useEffect(() => {
-    if (activeTaskId) return
-    const nextTask = tasks.find(task => task.status === 'queued')
-    if (!nextTask) return
-
-    const runner = runnersRef.current.get(nextTask.id)
-    if (!runner) {
-      updateTask(nextTask.id, {
-        status: 'failed',
-        message: 'Missing upload runner',
-      })
-      return
-    }
-
-    setActiveTaskId(nextTask.id)
-    updateTask(nextTask.id, { status: 'uploading', message: 'Starting upload...' })
-
-    runner((patch) => updateTask(nextTask.id, patch))
-      .then(() => {
-        updateTask(nextTask.id, { status: 'completed', progress: 100, message: 'Completed' })
-      })
-      .catch((error) => {
-        updateTask(nextTask.id, {
-          status: 'failed',
-          message: error?.message || 'Upload failed',
-        })
-      })
-      .finally(() => {
-        runnersRef.current.delete(nextTask.id)
-        setActiveTaskId(null)
-      })
-  }, [activeTaskId, tasks, updateTask])
 
   const activeCount = tasks.filter(task => task.status === 'queued' || task.status === 'uploading' || task.status === 'saving').length
   const activeTaskProgress = tasks.find(t => t.status === 'uploading' || t.status === 'saving')?.progress ?? 0
@@ -122,6 +103,14 @@ export function AdminUploadProvider({ children }: { children: React.ReactNode })
     if (activeCount > 0) setPanelOpen(true)
   }, [activeCount])
 
+  // Leaving/reloading the tab kills in-flight uploads, so warn
+  useEffect(() => {
+    if (activeCount === 0) return
+    const warn = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = '' }
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [activeCount])
+
   const value = useMemo(
     () => ({
       enqueueUpload,
@@ -129,7 +118,7 @@ export function AdminUploadProvider({ children }: { children: React.ReactNode })
       dismissTask,
       activeCount,
     }),
-    [enqueueUpload, tasks, dismissTask, activeCount]
+    [tasks, activeCount]
   )
 
   return (

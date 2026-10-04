@@ -114,7 +114,21 @@ export default async function MagazineViewerPage({ params }: { params: Promise<{
 
     const dateLabel = format(new Date(magazine.year, magazine.month - 1), 'MMMM yyyy')
 
+    const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.samacharayogi.in'
+    const jsonLd = {
+        '@context': 'https://schema.org',
+        '@type': 'PublicationIssue',
+        name: magazine.title,
+        datePublished: new Date(magazine.year, magazine.month - 1, 1).toISOString(),
+        url: `${siteUrl}/magazine/${magazine.id}`,
+        inLanguage: magazine.language === 'TELUGU' ? 'te' : 'en',
+        numberOfPages: magazine.pages.length,
+        isPartOf: { '@type': 'Periodical', name: 'Samachara Yogi', publisher: { '@type': 'Organization', name: 'Samachara Yogi', url: siteUrl } },
+    }
+
     return (
+        <>
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
         <Suspense
             fallback={
                 <div className="min-h-screen bg-slate-900 flex items-center justify-center text-white">
@@ -133,5 +147,6 @@ export default async function MagazineViewerPage({ params }: { params: Promise<{
                 sections={[]}
             />
         </Suspense>
+        </>
     )
 }

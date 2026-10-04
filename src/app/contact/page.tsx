@@ -1,6 +1,14 @@
+import type { Metadata } from 'next'
 import { getLanguage } from '@/lib/get-language'
 import { Language as LanguageType } from '@/types/language'
 import { Mail, MessageSquare, Send, MapPin, Phone } from 'lucide-react'
+
+export const metadata: Metadata = {
+  title: 'Contact Samachara Yogi',
+  description: 'Get in touch with the Samachara Yogi editorial and advertising team.',
+  alternates: { canonical: '/contact' },
+}
+
 
 export default async function ContactPage() {
   const lang = await getLanguage()

@@ -1,6 +1,14 @@
+import type { Metadata } from 'next'
 import { getLanguage } from '@/lib/get-language'
 import { Language as LanguageType } from '@/types/language'
 import { Shield, Lock, Eye, FileText } from 'lucide-react'
+
+export const metadata: Metadata = {
+  title: 'Privacy Policy',
+  description: 'How Samachara Yogi collects, uses and protects your personal data.',
+  alternates: { canonical: '/privacy' },
+}
+
 
 export default async function PrivacyPage() {
   const lang = await getLanguage()

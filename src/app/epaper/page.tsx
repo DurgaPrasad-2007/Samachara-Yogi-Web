@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import Link from 'next/link'
 import { prisma } from '@/lib/prisma'
 import { getLanguage } from '@/lib/get-language'
@@ -7,6 +8,13 @@ import { Newspaper, Calendar, Globe } from 'lucide-react'
 import { format } from 'date-fns'
 import { withPrismaRetry } from '@/lib/prisma-helper'
 import { getMaskedMediaUrl } from '@/lib/media-url'
+
+export const metadata: Metadata = {
+  title: 'Telugu E-paper - Read Daily Newspaper Online',
+  description: 'Browse and read every daily Samachara Yogi Telugu e-paper issue online, page by page, free.',
+  alternates: { canonical: '/epaper' },
+}
+
 
 // Force dynamic rendering for fresh data
 export const dynamic = 'force-dynamic'

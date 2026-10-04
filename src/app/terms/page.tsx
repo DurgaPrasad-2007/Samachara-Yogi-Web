@@ -1,6 +1,14 @@
+import type { Metadata } from 'next'
 import { getLanguage } from '@/lib/get-language'
 import { Language as LanguageType } from '@/types/language'
 import { FileText, CheckCircle, AlertCircle, Scale } from 'lucide-react'
+
+export const metadata: Metadata = {
+  title: 'Terms of Service',
+  description: 'The terms and conditions for using Samachara Yogi.',
+  alternates: { canonical: '/terms' },
+}
+
 
 export default async function TermsPage() {
   const lang = await getLanguage()

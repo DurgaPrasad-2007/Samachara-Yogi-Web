@@ -62,6 +62,12 @@ export default function robots(): MetadataRoute.Robots {
           '/settings',
         ],
       },
+      // AI search/answer crawlers: allowed so the site can be cited
+      {
+        userAgent: ['GPTBot', 'OAI-SearchBot', 'ChatGPT-User', 'ClaudeBot', 'Claude-SearchBot', 'PerplexityBot', 'Google-Extended'],
+        allow: '/',
+        disallow: ['/admin/', '/api/', '/dashboard/', '/login', '/register', '/settings'],
+      },
     ],
     sitemap: [
       `${baseUrl}/sitemap.xml`,

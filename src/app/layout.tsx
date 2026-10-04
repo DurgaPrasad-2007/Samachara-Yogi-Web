@@ -105,14 +105,6 @@ export const metadata: Metadata = {
     description: "Read today's Telugu e-paper and monthly magazines online",
     images: [`${baseUrl}/Samachara%20Yogi%20Logo%20copy.png`],
   },
-  alternates: {
-    canonical: baseUrl,
-    languages: {
-      'te-IN': baseUrl,
-      'en-US': baseUrl,
-      'x-default': baseUrl,
-    },
-  },
   verification: {
     google: process.env.GOOGLE_SITE_VERIFICATION || undefined,
     yandex: process.env.YANDEX_VERIFICATION || undefined,
@@ -142,7 +134,7 @@ export default function RootLayout({
   const websiteSchema = generateWebSiteSchema(siteUrl)
 
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="te" suppressHydrationWarning>
       <head>
         {/* Resource Hints for Performance - Optimized */}
         {supabaseDomain && (

@@ -114,7 +114,21 @@ export default async function EpaperViewerPage({ params }: { params: Promise<{ i
 
     const dateLabel = format(new Date(newspaper.date), 'dd MMM yyyy')
 
+    const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.samacharayogi.in'
+    const jsonLd = {
+        '@context': 'https://schema.org',
+        '@type': 'PublicationIssue',
+        name: newspaper.title,
+        datePublished: new Date(newspaper.date).toISOString(),
+        url: `${siteUrl}/epaper/${newspaper.id}`,
+        inLanguage: newspaper.language === 'TELUGU' ? 'te' : 'en',
+        numberOfPages: newspaper.pages.length,
+        isPartOf: { '@type': 'Periodical', name: 'Samachara Yogi', publisher: { '@type': 'Organization', name: 'Samachara Yogi', url: siteUrl } },
+    }
+
     return (
+        <>
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
         <Suspense
             fallback={
                 <div className="min-h-screen bg-slate-900 flex items-center justify-center text-white">
@@ -133,5 +147,6 @@ export default async function EpaperViewerPage({ params }: { params: Promise<{ i
                 sections={[]}
             />
         </Suspense>
+        </>
     )
 }

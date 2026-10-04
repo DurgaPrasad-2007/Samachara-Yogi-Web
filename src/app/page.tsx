@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import Link from 'next/link'
 import { getTodaysNewspaper, getThisMonthsMagazine, getRecentNewspapers } from '@/lib/queries'
 import { Language as LanguageType } from '@/types/language'
@@ -13,6 +14,12 @@ import { TextAd } from '@/components/TextAd'
 import { HomeVerification } from '@/components/HomeVerification'
 import { getMaskedMediaUrl } from '@/lib/media-url'
 import { CoverImage } from '@/components/CoverImage'
+
+export const metadata: Metadata = {
+  title: 'Samachara Yogi - Telugu E-paper & Magazine | Daily News Online',
+  alternates: { canonical: '/' },
+}
+
 
 function toPrismaLanguage(lang: LanguageType): PrismaLanguage {
   return lang === LanguageType.TELUGU ? PrismaLanguage.TELUGU : PrismaLanguage.ENGLISH

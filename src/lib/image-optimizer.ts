@@ -16,6 +16,10 @@
 
 import sharp, { Sharp } from 'sharp'
 
+// Avoid libvips cache/thread-pool memory growth on long-running servers
+sharp.cache(false)
+sharp.concurrency(1)
+
 export interface OptimizeOptions {
   /**
    * 'page'      → full newspaper/magazine page  (max 2400px wide, quality 82)

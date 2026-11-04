@@ -9,6 +9,9 @@ import { Language as LanguageType } from '@/types/language'
 import { Home, BookOpen, Search, User, LogIn, LogOut, Shield, Menu, X, Newspaper, Info } from 'lucide-react'
 import { useState, useEffect } from 'react'
 
+let authInflight: Promise<any> | null = null
+let authLastCheck = 0
+
 export function Header() {
   const pathname = usePathname()
   const { language } = useLanguage()
@@ -20,49 +23,35 @@ export function Header() {
   const isAdminRoute = pathname?.startsWith('/admin') ?? false
 
   useEffect(() => {
-    // Check auth status - use requestIdleCallback to not block navigation
-    const checkAuth = () => {
-      // Use AbortController to cancel requests on navigation
-      const controller = new AbortController()
-
-      // Defer auth check to not block page transitions
-      const timeoutId = setTimeout(() => {
-        fetch('/api/auth/me', {
-          signal: controller.signal
-        })
+    let alive = true
+    // Dedupe: reuse in-flight request; focus checks at most once per 60s
+    const checkAuth = (force = false) => {
+      const now = Date.now()
+      if (!authInflight && (force || now - authLastCheck > 60_000)) {
+        authLastCheck = now
+        authInflight = fetch('/api/auth/me')
           .then(res => res.json())
-          .then(data => {
-            setIsAuthenticated(!!data.user)
-            setIsAdmin(data.user?.roles?.includes('SUPER_ADMIN') || data.user?.roles?.includes('ADMIN'))
-          })
-          .catch(() => {
-            // Only set false if not aborted
-            if (!controller.signal.aborted) {
-              setIsAuthenticated(false)
-            }
-          })
-      }, 100) // Small delay to not block navigation
-
-      return () => {
-        clearTimeout(timeoutId)
-        controller.abort()
+          .catch(() => ({ user: null }))
+          .finally(() => { authInflight = null })
       }
+      authInflight?.then(data => {
+        if (!alive || !data) return
+        setIsAuthenticated(!!data.user)
+        setIsAdmin(!!(data.user?.roles?.includes('SUPER_ADMIN') || data.user?.roles?.includes('ADMIN')))
+      })
     }
 
-    const cleanup = checkAuth()
-
-    // Listen for auth state changes
-    const handleAuthChange = () => {
-      // Debounce auth checks to avoid spam
-      setTimeout(checkAuth, 200)
-    }
-    window.addEventListener('auth-state-changed', handleAuthChange)
-    window.addEventListener('focus', handleAuthChange)
+    const t = setTimeout(() => checkAuth(), 100)
+    const onFocus = () => checkAuth()
+    const onAuthChange = () => checkAuth(true)
+    window.addEventListener('auth-state-changed', onAuthChange)
+    window.addEventListener('focus', onFocus)
 
     return () => {
-      cleanup?.()
-      window.removeEventListener('auth-state-changed', handleAuthChange)
-      window.removeEventListener('focus', handleAuthChange)
+      alive = false
+      clearTimeout(t)
+      window.removeEventListener('auth-state-changed', onAuthChange)
+      window.removeEventListener('focus', onFocus)
     }
   }, [pathname])
 

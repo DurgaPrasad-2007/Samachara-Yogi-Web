@@ -15,6 +15,7 @@ const rateLimitStore = new Map<string, RateLimitRecord>()
 // Cleanup interval (5 minutes)
 const CLEANUP_INTERVAL = 5 * 60 * 1000
 let lastCleanup = Date.now()
+const MAX_ENTRIES = 50_000
 
 export interface RateLimitOptions {
   maxRequests: number
@@ -49,6 +50,11 @@ export function rateLimit(
   if (!record || record.resetTime < now) {
     // New window or expired
     const resetTime = now + options.windowMs
+    if (rateLimitStore.size >= MAX_ENTRIES) {
+      // Map iterates in insertion order: drop oldest
+      const oldest = rateLimitStore.keys().next().value
+      if (oldest !== undefined) rateLimitStore.delete(oldest)
+    }
     rateLimitStore.set(key, {
       count: 1,
       resetTime,

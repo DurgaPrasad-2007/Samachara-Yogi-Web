@@ -29,7 +29,9 @@ export async function pdfToImages(
   const pdfjsModule = await getPdfjsModule()
   
   const arrayBuffer = await file.arrayBuffer()
-  const pdf = await pdfjsModule.getDocument({ data: arrayBuffer }).promise
+  const loadingTask = pdfjsModule.getDocument({ data: arrayBuffer })
+  const pdf = await loadingTask.promise
+  try {
   const imageBlobs: Blob[] = []
 
   const pagesToProcess = maxPages ? Math.min(maxPages, pdf.numPages) : pdf.numPages
@@ -75,4 +77,7 @@ export async function pdfToImages(
   }
 
   return imageBlobs
+  } finally {
+    await loadingTask.destroy?.()
+  }
 }

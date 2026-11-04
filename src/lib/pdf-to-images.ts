@@ -36,7 +36,15 @@ export async function pdfToImages(
 
   for (let pageNum = 1; pageNum <= pagesToProcess; pageNum++) {
     const page = await pdf.getPage(pageNum)
-    const viewport = page.getViewport({ scale: 2 }) // 2x resolution for quality
+    // Target ~3000px wide, clamped 2..5; cap canvas area (~16M px) for iOS Safari
+    const baseWidth = page.getViewport({ scale: 1 }).width
+    let scale = Math.min(5, Math.max(2, 3000 / baseWidth))
+    const base = page.getViewport({ scale: 1 })
+    const MAX_AREA = 16_000_000
+    if (base.width * base.height * scale * scale > MAX_AREA) {
+      scale = Math.sqrt(MAX_AREA / (base.width * base.height))
+    }
+    const viewport = page.getViewport({ scale })
 
     const canvas = document.createElement('canvas')
     canvas.width = viewport.width
@@ -53,13 +61,15 @@ export async function pdfToImages(
     }).promise
 
     // Convert canvas to blob
-    const blob = await new Promise<Blob>((resolve) => {
+    const blob = await new Promise<Blob>((resolve, reject) => {
       canvas.toBlob((blob) => {
-        if (!blob) throw new Error(`Failed to convert page ${pageNum} to blob`)
+        if (!blob) return reject(new Error(`Failed to convert page ${pageNum} to blob`))
         resolve(blob)
-      }, 'image/jpeg', 0.92)
+      }, 'image/jpeg', 0.95)
     })
 
+    canvas.width = canvas.height = 0 // release canvas memory
+    page.cleanup?.()
     imageBlobs.push(blob)
     onProgress?.(pageNum, pagesToProcess)
   }

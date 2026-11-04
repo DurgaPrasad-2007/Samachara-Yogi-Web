@@ -4,7 +4,7 @@
  */
 
 export interface StructuredDataOptions {
-  type: 'NewsArticle' | 'Article' | 'Organization' | 'WebSite' | 'BreadcrumbList' | 'CollectionPage'
+  type: 'NewsArticle' | 'Article' | 'Organization' | 'NewsMediaOrganization' | 'WebSite' | 'BreadcrumbList' | 'CollectionPage'
   data: Record<string, any>
 }
 
@@ -21,12 +21,17 @@ export function generateStructuredData(options: StructuredDataOptions): object {
   return base
 }
 
+/** Serialize JSON-LD safely for <script>; `<` escaped to prevent </script> injection (XSS) */
+export function jsonLd(data: object): string {
+  return JSON.stringify(data).replace(/</g, '\\u003c')
+}
+
 /**
- * Generate Organization structured data
+ * Generate NewsMediaOrganization structured data
  */
 export function generateOrganizationSchema(baseUrl: string) {
   return generateStructuredData({
-    type: 'Organization',
+    type: 'NewsMediaOrganization',
     data: {
       name: 'Samachara Yogi',
       alternateName: 'సమాచార యోగి',

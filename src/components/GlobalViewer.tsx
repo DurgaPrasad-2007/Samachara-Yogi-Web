@@ -35,6 +35,8 @@ interface Page {
     imageUrl: string
     pdfUrl?: string | null
     thumbnailUrl?: string | null
+    width?: number | null
+    height?: number | null
 }
 
 interface Issue {
@@ -766,6 +768,9 @@ export function GlobalViewer({
                                 ref={imageRef}
                                 src={getMaskedMediaUrl(currentPageData.imageUrl || currentPageData.thumbnailUrl) || ''}
                                 alt={`${issue.title} - Page ${currentPageData.pageNumber}`}
+                                width={currentPageData.width ?? undefined}
+                                height={currentPageData.height ?? undefined}
+                                fetchPriority="high"
                                 className="w-full h-auto block select-none pointer-events-none"
                                 style={{
                                     imageRendering: zoom > 1.1 ? '-webkit-optimize-contrast' : 'auto',

@@ -15,8 +15,10 @@ export function middleware(request: NextRequest) {
   
   const lang = request.cookies.get('lang')?.value || 'ENGLISH'
   
-  // Create response
-  const response = NextResponse.next()
+  // Create response; forward lang as a REQUEST header so server components (root layout) can read it
+  const requestHeaders = new Headers(request.headers)
+  requestHeaders.set('x-lang', lang)
+  const response = NextResponse.next({ request: { headers: requestHeaders } })
   
   // Set language header for server components
   response.headers.set('x-lang', lang)

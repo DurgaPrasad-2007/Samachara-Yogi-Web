@@ -4,6 +4,7 @@ import { prisma } from '@/lib/prisma'
 import { ClipPageView } from '@/components/reader/ClipPageView'
 import { getMaskedMediaUrl } from '@/lib/media-url'
 import { format } from 'date-fns'
+import { jsonLd, generateNewsArticleSchema, generateBreadcrumbSchema } from '@/lib/seo'
 
 export const dynamic = 'force-dynamic'
 export const revalidate = 0
@@ -54,6 +55,7 @@ export async function generateMetadata({ params }: ClipPageProps): Promise<Metad
   return {
     title: `${title} • ${pubTitle} | Samachara Yogi`,
     description: desc,
+    alternates: { canonical: `/clip/${shareSlug}` },
     openGraph: {
       title: `${title} • ${pubTitle}`,
       description: desc,
@@ -95,6 +97,7 @@ export default async function ClipPage({ params }: ClipPageProps) {
               id: true,
               title: true,
               date: true,
+              language: true,
             },
           },
           magazineIssue: {
@@ -103,6 +106,7 @@ export default async function ClipPage({ params }: ClipPageProps) {
               title: true,
               month: true,
               year: true,
+              language: true,
             },
           },
         },
@@ -141,7 +145,29 @@ export default async function ClipPage({ params }: ClipPageProps) {
   const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.samacharayogi.in'
   const finalShareUrl = `${baseUrl}/clip/${shareSlug}`
 
+  const pub = publication as any
+  const published = isMagazine ? new Date(pub.year, pub.month - 1, 1) : new Date(pub.date)
+  const headline = section.label || publicationTitle
+  const articleLd = generateNewsArticleSchema(
+    headline,
+    published,
+    section.createdAt > published ? section.createdAt : published,
+    finalShareUrl,
+    new URL(maskedClipImageUrl || maskedPageImageUrl || '/', baseUrl).href,
+    pub.language === 'TELUGU' ? 'te' : 'en',
+    `${headline} • ${publicationTitle} (Page ${section.page.pageNumber})`
+  )
+  const breadcrumbLd = generateBreadcrumbSchema([
+    { name: 'Home', url: baseUrl },
+    { name: isMagazine ? 'Magazine' : 'E-paper', url: `${baseUrl}/${isMagazine ? 'magazine' : 'epaper'}` },
+    { name: publicationTitle, url: `${baseUrl}${sourcePageUrl.split('?')[0]}` },
+    { name: headline, url: finalShareUrl },
+  ])
+
   return (
+    <>
+    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(articleLd) }} />
+    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(breadcrumbLd) }} />
     <ClipPageView
       section={{
         id: section.id,
@@ -163,5 +189,6 @@ export default async function ClipPage({ params }: ClipPageProps) {
       sourcePageUrl={sourcePageUrl}
       shareUrl={finalShareUrl}
     />
+    </>
   )
 }

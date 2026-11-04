@@ -6,6 +6,7 @@ import { Language as PrismaLanguage } from '@prisma/client'
 import { getLanguage } from '@/lib/get-language'
 import { Calendar, BookOpen, Download, Eye, Search, TrendingUp, Info, Users, Target, ArrowRight, ShieldCheck } from 'lucide-react'
 import { format } from 'date-fns'
+import { jsonLd } from '@/lib/seo'
 
 import { prisma } from '@/lib/prisma'
 import { SafeImage } from '@/components/SafeImage'
@@ -174,7 +175,7 @@ export default async function HomePage() {
 
   const organizationSchema = {
     '@context': 'https://schema.org',
-    '@type': 'Organization',
+    '@type': 'NewsMediaOrganization',
     name: 'Samachara Yogi',
     alternateName: 'సమాచార యోగి',
     url: baseUrl,
@@ -221,11 +222,11 @@ export default async function HomePage() {
       {/* Structured Data for SEO */}
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationSchema) }}
+        dangerouslySetInnerHTML={{ __html: jsonLd(organizationSchema) }}
       />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteSchema) }}
+        dangerouslySetInnerHTML={{ __html: jsonLd(websiteSchema) }}
       />
 
       <div className="space-y-12 sm:space-y-16 lg:space-y-20">

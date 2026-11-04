@@ -1,80 +1,24 @@
 import { MetadataRoute } from 'next'
 
-/**
- * Robots.txt configuration for SEO (2025 Best Practices)
- * Controls search engine crawler access
- * Optimized for Google, Bing, Yandex, and other major search engines
- */
+// /admin is NOT disallowed: it must be crawlable so the noindex in admin/layout.tsx is seen.
+// /api/media/ must stay crawlable: page images are served through it.
+const BLOCKED = ['/api/', '/dashboard/', '/login', '/register', '/settings', '/forgot-password', '/reset-password']
+const ALLOWED = ['/api/media/']
+
 export default function robots(): MetadataRoute.Robots {
   const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.samacharayogi.in'
+  const common = { allow: ['/', ...ALLOWED], disallow: BLOCKED }
 
   return {
     rules: [
-      {
-        userAgent: '*',
-        allow: '/',
-        disallow: [
-          '/admin/',
-          '/api/',
-          '/dashboard/',
-          '/login',
-          '/register',
-          '/settings',
-          '/_next/',
-          '/static/',
-          '/forgot-password',
-          '/reset-password',
-        ],
-      },
-      // Google-specific rules
-      {
-        userAgent: 'Googlebot',
-        allow: '/',
-        disallow: [
-          '/admin/',
-          '/api/',
-          '/dashboard/',
-          '/login',
-          '/register',
-          '/settings',
-        ],
-      },
-      // Google News bot
-      {
-        userAgent: 'Googlebot-News',
-        allow: '/',
-        disallow: [
-          '/admin/',
-          '/api/',
-          '/dashboard/',
-        ],
-      },
-      // Bing bot
-      {
-        userAgent: 'Bingbot',
-        allow: '/',
-        disallow: [
-          '/admin/',
-          '/api/',
-          '/dashboard/',
-          '/login',
-          '/register',
-          '/settings',
-        ],
-      },
-      // AI search/answer crawlers: allowed so the site can be cited
-      {
-        userAgent: ['GPTBot', 'OAI-SearchBot', 'ChatGPT-User', 'ClaudeBot', 'Claude-SearchBot', 'PerplexityBot', 'Google-Extended'],
-        allow: '/',
-        disallow: ['/admin/', '/api/', '/dashboard/', '/login', '/register', '/settings'],
-      },
+      { userAgent: '*', ...common },
+      // Search/retrieval bots: allowed so the site can be cited in AI answers
+      // Google-Extended is deliberately ALLOWED: blocking it also removes the site from Gemini Apps grounding
+      // (AI Overviews run on Googlebot and are unaffected either way).
+      { userAgent: ['OAI-SearchBot', 'ChatGPT-User', 'Claude-SearchBot', 'PerplexityBot', 'Applebot', 'Google-Extended'], ...common },
+      // Training bots: blocked (Bytespider/Meta-ExternalAgent compliance is disputed: enforce at the edge)
+      { userAgent: ['GPTBot', 'ClaudeBot', 'CCBot', 'Bytespider', 'Meta-ExternalAgent', 'Applebot-Extended'], disallow: '/' },
     ],
-    sitemap: [
-      `${baseUrl}/sitemap.xml`,
-      `${baseUrl}/sitemap-news.xml`,
-    ],
-    // Add crawl delay for better server performance (optional)
-    // host: baseUrl,
+    sitemap: [`${baseUrl}/sitemap.xml`, `${baseUrl}/sitemap-news.xml`],
   }
 }
-

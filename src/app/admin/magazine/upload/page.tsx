@@ -8,6 +8,7 @@ import { toast } from 'react-hot-toast'
 import { Upload, Calendar, FileText, X, ArrowLeft, Image as ImageIcon } from 'lucide-react'
 import { useDropzone } from 'react-dropzone'
 import { uploadFilesToSupabaseBatch, type ClientUploadResult } from '@/lib/supabase-client-upload'
+import { createDraftIssue, createPageSaver, finalizeIssue } from '@/lib/issue-pages-client'
 import { pdfToImages } from '@/lib/pdf-to-images'
 import { buildEditionFolder, buildEditionPdfPath, buildPageImagePath, sanitizePathSegment } from '@/lib/storage-paths'
 import { useUploadQueue } from '@/components/AdminUploadProvider'
@@ -108,38 +109,14 @@ export default function UploadMagazinePage() {
           const publishDate = `${snapshot.formData.year}-${String(snapshot.formData.month).padStart(2, '0')}-01`
           const editionKey = `magazine-${sanitizePathSegment(snapshot.formData.title || `${snapshot.formData.year}-${snapshot.formData.month}`)}`
 
-          const uploadQueue: Array<{
-            kind: 'featured' | 'pdf' | 'page'
-            file: File
-            path: string
-            contentType: string
-            pageNum?: number
-            size?: { width?: number; height?: number }
-          }> = []
-
-          if (snapshot.featuredImage) {
-            const coverExt = snapshot.featuredImage.name.split('.').pop() || 'jpg'
-            const coverPath = `${buildEditionFolder(editionKey, publishDate)}/cover.${coverExt}`
-            uploadQueue.push({
-              kind: 'featured',
-              file: snapshot.featuredImage,
-              path: coverPath,
-              contentType: snapshot.featuredImage.type,
-            })
-          }
-
-          const pages: Array<{
-            pageNumber: number
-            imageUrl: string
-            thumbnailUrl: string | null
-            pdfUrl: string | null
-            fileMimeType: string
-            fileName: string
-            bucketKey: string
-            thumbnailKey: string | null
-            width?: number
-            height?: number
-          }> = []
+          const draftId = await createDraftIssue('magazine', {
+            month: snapshot.formData.month,
+            year: snapshot.formData.year,
+            title: snapshot.formData.title,
+            issueNumber: snapshot.formData.issueNumber || null,
+            volume: snapshot.formData.volume || null,
+            language: snapshot.formData.language,
+          })
 
           const getImageSize = async (blob: Blob) => {
             try {
@@ -153,16 +130,9 @@ export default function UploadMagazinePage() {
             }
           }
 
+          let pageSources: Array<{ file: File; contentType: string }> = []
           if (snapshot.uploadMode === 'pdf' && snapshot.pdfFile) {
             update({ status: 'uploading', progress: 0, message: 'Extracting pages from PDF...' })
-            const pdfPath = buildEditionPdfPath(editionKey, publishDate)
-            uploadQueue.push({
-              kind: 'pdf',
-              file: snapshot.pdfFile,
-              path: pdfPath,
-              contentType: 'application/pdf',
-            })
-
             const pageBlobs = await pdfToImages(snapshot.pdfFile, undefined, (current, total) => {
               update({
                 status: 'uploading',
@@ -170,89 +140,87 @@ export default function UploadMagazinePage() {
                 message: `Rendering page ${current} of ${total}...`,
               })
             })
-            const totalFiles = pageBlobs.length + 1 + (snapshot.featuredImage ? 1 : 0)
-            update({ totalFiles })
-            const pageItems = await Promise.all(
-              pageBlobs.map(async (blob, index) => {
-                const pageNum = index + 1
-                const pageFile = new File([blob], `page-${pageNum}.jpg`, { type: 'image/jpeg' })
-                const pagePath = buildPageImagePath(editionKey, publishDate, pageNum, 'jpg')
-                const size = await getImageSize(blob)
-                return { pageNum, file: pageFile, path: pagePath, size }
-              })
-            )
-
-            pageItems.forEach(item => {
-              uploadQueue.push({
-                kind: 'page',
-                file: item.file,
-                path: item.path,
-                contentType: 'image/jpeg',
-                pageNum: item.pageNum,
-                size: item.size,
-              })
-            })
+            pageSources = pageBlobs.map((blob, i) => ({
+              file: new File([blob], `page-${i + 1}.jpg`, { type: 'image/jpeg' }),
+              contentType: 'image/jpeg',
+            }))
+          } else {
+            pageSources = [...snapshot.imageFiles]
+              .sort((a, b) => a.name.localeCompare(b.name))
+              .map(file => ({ file, contentType: file.type }))
           }
 
-          if (snapshot.uploadMode === 'images') {
-            const sorted = [...snapshot.imageFiles].sort((a, b) => a.name.localeCompare(b.name))
-            const totalFiles = sorted.length + (snapshot.featuredImage ? 1 : 0)
-            update({ totalFiles })
-            const pageItems = await Promise.all(
-              sorted.map(async (file, index) => {
-                const pageNum = index + 1
-                const ext = file.name.split('.').pop() || 'jpg'
-                const pagePath = buildPageImagePath(editionKey, publishDate, pageNum, ext)
-                const size = await getImageSize(file)
-                return { pageNum, file, path: pagePath, size }
-              })
-            )
+          const pageItems = await Promise.all(
+            pageSources.map(async (src, index) => {
+              const pageNum = index + 1
+              const ext = snapshot.uploadMode === 'pdf' ? 'jpg' : src.file.name.split('.').pop() || 'jpg'
+              return {
+                pageNum,
+                file: src.file,
+                contentType: src.contentType,
+                path: buildPageImagePath(editionKey, publishDate, pageNum, ext),
+                size: await getImageSize(src.file),
+              }
+            })
+          )
 
-            pageItems.forEach(item => {
-              uploadQueue.push({
-                kind: 'page',
-                file: item.file,
-                path: item.path,
-                contentType: item.file.type,
-                pageNum: item.pageNum,
-                size: item.size,
-              })
+          // Upload featured image + PDF first so pdfUrl is known before any page is saved
+          const metaItems: Array<{ kind: 'featured' | 'pdf'; file: File; path: string; contentType: string; folder: 'featured' | 'pages' }> = []
+          if (snapshot.featuredImage) {
+            const coverExt = snapshot.featuredImage.name.split('.').pop() || 'jpg'
+            metaItems.push({
+              kind: 'featured',
+              file: snapshot.featuredImage,
+              path: `${buildEditionFolder(editionKey, publishDate)}/cover.${coverExt}`,
+              contentType: snapshot.featuredImage.type,
+              folder: 'featured',
             })
           }
+          if (snapshot.uploadMode === 'pdf' && snapshot.pdfFile) {
+            metaItems.push({
+              kind: 'pdf',
+              file: snapshot.pdfFile,
+              path: buildEditionPdfPath(editionKey, publishDate),
+              contentType: 'application/pdf',
+              folder: 'pages',
+            })
+          }
+          const totalFiles = metaItems.length + pageItems.length
+          update({ totalFiles })
 
-          const uploads = await uploadFilesToSupabaseBatch(
-            uploadQueue.map(item => ({
+          const metaUploads = await uploadFilesToSupabaseBatch(
+            metaItems.map(({ file, path, contentType, folder }) => ({ file, path, contentType, folder, upsert: true })),
+            'samachara-yogi-media'
+          )
+          let featuredImageData: ClientUploadResult | null = null
+          let pdfUrl: string | null = null
+          metaItems.forEach((item, i) => {
+            if (item.kind === 'featured') featuredImageData = metaUploads[i]
+            else pdfUrl = metaUploads[i].url
+          })
+
+          const saver = createPageSaver('magazine', draftId)
+          await uploadFilesToSupabaseBatch(
+            pageItems.map(item => ({
               file: item.file,
               path: item.path,
               contentType: item.contentType,
+              folder: 'pages' as const,
               upsert: true,
             })),
             'samachara-yogi-media',
             (uploaded, total) => {
               update({
                 status: 'uploading',
-                progress: 25 + Math.round((uploaded / total) * 60),
-                message: `Uploading file ${uploaded} of ${total}...`,
+                progress: 25 + Math.round(((metaItems.length + uploaded) / (metaItems.length + total)) * 60),
+                message: `Uploading file ${metaItems.length + uploaded} of ${totalFiles}...`,
               })
-            }
-          )
-
-          let featuredImageData: ClientUploadResult | null = null
-          let pdfUrl: string | null = null
-
-          uploadQueue.forEach((item, index) => {
-            const upload = uploads[index]
-            if (item.kind === 'featured') {
-              featuredImageData = upload
-              return
-            }
-            if (item.kind === 'pdf') {
-              pdfUrl = upload.url
-              return
-            }
-            if (item.kind === 'page') {
-              pages.push({
-                pageNumber: item.pageNum || 0,
+            },
+            undefined,
+            (index, upload) => {
+              const item = pageItems[index]
+              return saver.add({
+                pageNumber: item.pageNum,
                 imageUrl: upload.url,
                 thumbnailUrl: upload.url,
                 pdfUrl,
@@ -260,40 +228,21 @@ export default function UploadMagazinePage() {
                 fileName: item.file.name,
                 bucketKey: upload.key,
                 thumbnailKey: null,
-                width: item.size?.width,
-                height: item.size?.height,
+                width: item.size.width,
+                height: item.size.height,
               })
             }
-          })
+          )
+          await saver.flush()
 
           const finalFeaturedImage = featuredImageData as ClientUploadResult | null
-          update({ status: 'saving', progress: 92, message: 'Saving issue to database...' })
-          const response = await fetch('/api/admin/magazine', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              month: snapshot.formData.month,
-              year: snapshot.formData.year,
-              title: snapshot.formData.title,
-              issueNumber: snapshot.formData.issueNumber || null,
-              volume: snapshot.formData.volume || null,
-              language: snapshot.formData.language,
-              status: snapshot.formData.status,
-              featuredImage: finalFeaturedImage
-                ? {
-                    url: finalFeaturedImage.url,
-                    key: finalFeaturedImage.key,
-                    mimeType: finalFeaturedImage.mimeType,
-                  }
-                : null,
-              pages,
-            }),
+          update({ status: 'saving', progress: 92, message: 'Finalizing issue...' })
+          await finalizeIssue('magazine', draftId, {
+            status: snapshot.formData.status,
+            featuredImage: finalFeaturedImage
+              ? { url: finalFeaturedImage.url, key: finalFeaturedImage.key, mimeType: finalFeaturedImage.mimeType }
+              : null,
           })
-
-          const data = await response.json()
-          if (!response.ok) {
-            throw new Error(data.error || 'Failed to create magazine issue')
-          }
 
           update({ status: 'saving', progress: 100, message: 'Finalized upload' })
           

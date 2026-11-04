@@ -13,7 +13,7 @@ export async function GET() {
   try {
     // Get newspapers from last 2 days only (Google News requirement)
     const twoDaysAgo = new Date()
-    twoDaysAgo.setDate(twoDaysAgo.getDate() - 2)
+    twoDaysAgo.setTime(twoDaysAgo.getTime() - 48 * 3600 * 1000)
 
     let recentNewspapers = await withPrismaRetry(() =>
       prisma.newspaperIssue.findMany({
@@ -31,6 +31,7 @@ export async function GET() {
           updatedAt: true,
         },
         orderBy: { date: 'desc' },
+        take: 1000, // Google News limit
       })
     )
 

@@ -36,9 +36,9 @@ interface VariantConfig {
 
 const VARIANT_CONFIG: Record<OptimizeOptions['variant'], VariantConfig> = {
   page: {
-    maxWidth: 2400,
-    maxHeight: 3400,
-    quality: 82,
+    maxWidth: 3200,
+    maxHeight: 4800,
+    quality: 88,
     effort: 5,
   },
   thumbnail: {
@@ -48,8 +48,8 @@ const VARIANT_CONFIG: Record<OptimizeOptions['variant'], VariantConfig> = {
     effort: 4,
   },
   featured: {
-    maxWidth: 1200,
-    maxHeight: 1600,
+    maxWidth: 1600,
+    maxHeight: 2133,
     quality: 85,
     effort: 5,
   },
@@ -106,6 +106,7 @@ export async function optimizeImage(
     height: cfg.maxHeight,
     fit: 'inside',
     withoutEnlargement: true,
+    kernel: 'lanczos3',
   })
 
   let outputMime: string

@@ -2,9 +2,11 @@
 
 import { useState, useEffect } from 'react'
 import { X, Cookie, Settings } from 'lucide-react'
+import { usePathname } from 'next/navigation'
 import { ConsentCategory } from '@prisma/client'
 
 export function CookieConsent() {
+  const pathname = usePathname()
   const [showBanner, setShowBanner] = useState(false)
   const [showSettings, setShowSettings] = useState(false)
   const [consents, setConsents] = useState<Record<ConsentCategory, boolean>>({
@@ -68,6 +70,7 @@ export function CookieConsent() {
     }
   }
 
+  if (pathname?.startsWith('/admin')) return null
   if (!showBanner && !showSettings) return null
 
   return (

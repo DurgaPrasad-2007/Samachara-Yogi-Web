@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import "./globals.css";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
@@ -8,7 +9,7 @@ import { ThemeProvider } from "@/components/ThemeProvider";
 import { LanguageProvider } from "@/contexts/LanguageContext";
 import { CookieConsent } from "@/components/CookieConsent";
 import CursorFollower from "@/components/CursorFollower";
-import { generateOrganizationSchema, generateWebSiteSchema } from "@/lib/seo";
+import { generateOrganizationSchema, generateWebSiteSchema, jsonLd } from "@/lib/seo";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { ScrollingBanner } from "@/components/ScrollingBanner";
 import { PopupAd } from "@/components/PopupAd";
@@ -134,7 +135,7 @@ export default function RootLayout({
   const websiteSchema = generateWebSiteSchema(siteUrl)
 
   return (
-    <html lang="te" suppressHydrationWarning>
+    <html lang={headers().get('x-lang') === 'TELUGU' ? 'te' : 'en'} suppressHydrationWarning>
       <head>
         {/* Resource Hints for Performance - Optimized */}
         {supabaseDomain && (
@@ -153,11 +154,11 @@ export default function RootLayout({
         {/* Structured Data for SEO - Organization & Website */}
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationSchema) }}
+          dangerouslySetInnerHTML={{ __html: jsonLd(organizationSchema) }}
         />
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteSchema) }}
+          dangerouslySetInnerHTML={{ __html: jsonLd(websiteSchema) }}
         />
 
         {/* Additional SEO Meta Tags */}

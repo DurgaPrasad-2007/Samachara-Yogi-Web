@@ -6,6 +6,7 @@ import { GlobalViewer } from '@/components/GlobalViewer'
 import { prisma } from '@/lib/prisma'
 import { withPrismaRetry } from '@/lib/prisma-helper'
 import { getMaskedMediaUrl } from '@/lib/media-url'
+import { jsonLd, generateBreadcrumbSchema } from '@/lib/seo'
 
 export const dynamic = 'force-dynamic'
 export const revalidate = 0
@@ -23,6 +24,8 @@ async function getNewspaper(id: string) {
                         imageUrl: true,
                         pdfUrl: true,
                         thumbnailUrl: true,
+                        width: true,
+                        height: true,
                     },
                 },
             },
@@ -109,13 +112,15 @@ export default async function EpaperViewerPage({ params }: { params: Promise<{ i
             imageUrl: getMaskedMediaUrl(rawImageUrl) || '',
             pdfUrl: getMaskedMediaUrl(p.pdfUrl),
             thumbnailUrl: getMaskedMediaUrl(p.thumbnailUrl),
+            width: p.width,
+            height: p.height,
         }
     })
 
     const dateLabel = format(new Date(newspaper.date), 'dd MMM yyyy')
 
     const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.samacharayogi.in'
-    const jsonLd = {
+    const issueLd = {
         '@context': 'https://schema.org',
         '@type': 'PublicationIssue',
         name: newspaper.title,
@@ -126,9 +131,17 @@ export default async function EpaperViewerPage({ params }: { params: Promise<{ i
         isPartOf: { '@type': 'Periodical', name: 'Samachara Yogi', publisher: { '@type': 'Organization', name: 'Samachara Yogi', url: siteUrl } },
     }
 
+    const breadcrumbLd = generateBreadcrumbSchema([
+        { name: 'Home', url: siteUrl },
+        { name: 'E-paper', url: `${siteUrl}/epaper` },
+        { name: newspaper.title, url: `${siteUrl}/epaper/${newspaper.id}` },
+    ])
+
     return (
         <>
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(issueLd) }} />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(breadcrumbLd) }} />
+        <h1 className="sr-only">{newspaper.title} - {dateLabel}</h1>
         <Suspense
             fallback={
                 <div className="min-h-screen bg-slate-900 flex items-center justify-center text-white">

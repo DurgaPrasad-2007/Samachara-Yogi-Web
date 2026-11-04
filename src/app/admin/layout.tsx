@@ -3,6 +3,10 @@ import { getCurrentUser, hasPermission } from '@/lib/auth'
 import { AdminSidebar } from '@/components/AdminSidebar'
 import { AdminUploadProvider } from '@/components/AdminUploadProvider'
 import { RoleType } from '@prisma/client'
+import type { Metadata } from 'next'
+
+// Admin must be noindex (not robots-disallowed, so crawlers can see this)
+export const metadata: Metadata = { robots: { index: false, follow: false } }
 
 export default async function AdminLayout({
   children,

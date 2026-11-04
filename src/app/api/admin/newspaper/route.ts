@@ -79,6 +79,11 @@ export async function POST(request: NextRequest) {
       },
     })
 
+    // A leftover empty DRAFT (crashed earlier upload) is reused instead of blocking a retry
+    if (existingIssue && existingIssue.status === 'DRAFT' && (await prisma.page.count({ where: { issueId: existingIssue.id } })) === 0 && pages.length === 0) {
+      return NextResponse.json({ success: true, resumed: true, issue: { id: existingIssue.id, title: existingIssue.title, date, pages: 0 } })
+    }
+
     if (existingIssue) {
       return NextResponse.json(
         { error: 'An issue already exists for this date and language' },
@@ -86,7 +91,7 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    if (!pages || pages.length === 0) {
+    if (pages.length === 0 && (status || 'DRAFT') !== 'DRAFT') {
       return NextResponse.json(
         { error: 'At least one page is required' },
         { status: 400 }

@@ -7,6 +7,7 @@ import { toast } from 'react-hot-toast'
 import { Upload, Calendar, FileText, X, ArrowLeft, Image as ImageIcon } from 'lucide-react'
 import { useDropzone } from 'react-dropzone'
 import { uploadFilesToSupabaseBatch } from '@/lib/supabase-client-upload'
+import { createDraftIssue, createPageSaver, finalizeIssue } from '@/lib/issue-pages-client'
 import { pdfToImages } from '@/lib/pdf-to-images'
 import { buildEditionPdfPath, buildPageImagePath, sanitizePathSegment } from '@/lib/storage-paths'
 import { useUploadQueue } from '@/components/AdminUploadProvider'
@@ -86,18 +87,12 @@ export default function UploadNewspaperPage() {
           const publishDate = snapshot.formData.date
           const editionKey = sanitizePathSegment(snapshot.formData.edition || snapshot.formData.title || 'edition')
 
-          const pages: Array<{
-            pageNumber: number
-            imageUrl: string
-            thumbnailUrl: string | null
-            pdfUrl: string | null
-            fileMimeType: string
-            fileName: string
-            bucketKey: string
-            thumbnailKey: string | null
-            width?: number
-            height?: number
-          }> = []
+          const draftId = await createDraftIssue('newspaper', {
+            date: snapshot.formData.date,
+            title: snapshot.formData.title,
+            edition: snapshot.formData.edition || null,
+            language: snapshot.formData.language,
+          })
 
           const getImageSize = async (blob: Blob) => {
             try {
@@ -111,8 +106,7 @@ export default function UploadNewspaperPage() {
             }
           }
 
-          let pdfUrl: string | null = null
-
+          let pageSources: Array<{ file: File; contentType: string }> = []
           if (snapshot.uploadMode === 'pdf' && snapshot.pdfFile) {
             update({ status: 'uploading', progress: 0, message: 'Extracting pages from PDF...' })
             const pageBlobs = await pdfToImages(snapshot.pdfFile, undefined, (current, total) => {
@@ -122,136 +116,88 @@ export default function UploadNewspaperPage() {
                 message: `Rendering page ${current} of ${total}...`,
               })
             })
-            const totalFiles = pageBlobs.length + 1
-            update({ totalFiles })
+            pageSources = pageBlobs.map((blob, i) => ({
+              file: new File([blob], `page-${i + 1}.jpg`, { type: 'image/jpeg' }),
+              contentType: 'image/jpeg',
+            }))
+          } else {
+            pageSources = [...snapshot.imageFiles]
+              .sort((a, b) => a.name.localeCompare(b.name))
+              .map(file => ({ file, contentType: file.type }))
+          }
 
-            const pdfPath = buildEditionPdfPath(editionKey, publishDate)
-
-            const pageItems = await Promise.all(
-              pageBlobs.map(async (blob, index) => {
-                const pageNum = index + 1
-                const pageFile = new File([blob], `page-${pageNum}.jpg`, { type: 'image/jpeg' })
-                const pagePath = buildPageImagePath(editionKey, publishDate, pageNum, 'jpg')
-                const size = await getImageSize(blob)
-                return {
-                  pageNum,
-                  file: pageFile,
-                  path: pagePath,
-                  size,
-                }
-              })
-            )
-
-            const uploads = await uploadFilesToSupabaseBatch(
-              [
-                {
-                  file: snapshot.pdfFile,
-                  path: pdfPath,
-                  contentType: 'application/pdf',
-                  upsert: true,
-                },
-                ...pageItems.map(item => ({
-                  file: item.file,
-                  path: item.path,
-                  contentType: 'image/jpeg',
-                  upsert: true,
-                })),
-              ],
-              'samachara-yogi-media',
-              (uploaded, total) => {
-                update({
-                  status: 'uploading',
-                  progress: 25 + Math.round((uploaded / total) * 60),
-                  message: `Uploading file ${uploaded} of ${total}...`,
-                })
+          const pageItems = await Promise.all(
+            pageSources.map(async (src, index) => {
+              const pageNum = index + 1
+              const ext = snapshot.uploadMode === 'pdf' ? 'jpg' : src.file.name.split('.').pop() || 'jpg'
+              return {
+                pageNum,
+                file: src.file,
+                contentType: src.contentType,
+                path: buildPageImagePath(editionKey, publishDate, pageNum, ext),
+                size: await getImageSize(src.file),
               }
+            })
+          )
+
+          // Upload the PDF first so pdfUrl is known before any page is saved
+          const hasPdf = snapshot.uploadMode === 'pdf' && !!snapshot.pdfFile
+          const totalFiles = pageItems.length + (hasPdf ? 1 : 0)
+          update({ totalFiles })
+          let pdfUrl: string | null = null
+          if (hasPdf) {
+            const [pdfUpload] = await uploadFilesToSupabaseBatch(
+              [{
+                file: snapshot.pdfFile as File,
+                path: buildEditionPdfPath(editionKey, publishDate),
+                contentType: 'application/pdf',
+                folder: 'pages',
+                upsert: true,
+              }],
+              'samachara-yogi-media'
             )
-
-            const pdfUpload = uploads[0]
             pdfUrl = pdfUpload.url
+          }
 
-            pageItems.forEach((item, index) => {
-              const upload = uploads[index + 1]
-              pages.push({
+          const done = hasPdf ? 1 : 0
+          const saver = createPageSaver('newspaper', draftId)
+          await uploadFilesToSupabaseBatch(
+            pageItems.map(item => ({
+              file: item.file,
+              path: item.path,
+              contentType: item.contentType,
+              folder: 'pages' as const,
+              upsert: true,
+            })),
+            'samachara-yogi-media',
+            (uploaded, total) => {
+              update({
+                status: 'uploading',
+                progress: 25 + Math.round(((done + uploaded) / (done + total)) * 60),
+                message: `Uploading file ${done + uploaded} of ${totalFiles}...`,
+              })
+            },
+            undefined,
+            (index, upload) => {
+              const item = pageItems[index]
+              return saver.add({
                 pageNumber: item.pageNum,
                 imageUrl: upload.url,
                 thumbnailUrl: upload.url,
                 pdfUrl,
-                fileMimeType: 'image/jpeg',
+                fileMimeType: item.contentType || 'image/jpeg',
                 fileName: item.file.name,
                 bucketKey: upload.key,
                 thumbnailKey: null,
                 width: item.size.width,
                 height: item.size.height,
               })
-            })
-          }
+            }
+          )
+          await saver.flush()
 
-          if (snapshot.uploadMode === 'images') {
-            const sorted = [...snapshot.imageFiles].sort((a, b) => a.name.localeCompare(b.name))
-            update({ totalFiles: sorted.length })
-            const pageItems = await Promise.all(
-              sorted.map(async (file, index) => {
-                const pageNum = index + 1
-                const ext = file.name.split('.').pop() || 'jpg'
-                const pagePath = buildPageImagePath(editionKey, publishDate, pageNum, ext)
-                const size = await getImageSize(file)
-                return { pageNum, file, path: pagePath, size }
-              })
-            )
-
-            const uploads = await uploadFilesToSupabaseBatch(
-              pageItems.map(item => ({  
-                file: item.file,
-                path: item.path,
-                contentType: item.file.type,
-                upsert: true,
-              })),
-              'samachara-yogi-media',
-              (uploaded, total) => {
-                update({
-                  status: 'uploading',
-                  progress: 25 + Math.round((uploaded / total) * 60),
-                  message: `Uploading file ${uploaded} of ${total}...`,
-                })
-              }
-            )
-
-            pageItems.forEach((item, index) => {
-              const upload = uploads[index]
-              pages.push({
-                pageNumber: item.pageNum,
-                imageUrl: upload.url,
-                thumbnailUrl: upload.url,
-                pdfUrl: null,
-                fileMimeType: item.file.type || 'image/jpeg',
-                fileName: item.file.name,
-                bucketKey: upload.key,
-                thumbnailKey: null,
-                width: item.size.width,
-                height: item.size.height,
-              })
-            })
-          }
-
-          update({ status: 'saving', progress: 92, message: 'Saving issue to database...' })
-          const res = await fetch('/api/admin/newspaper', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              date: snapshot.formData.date,
-              title: snapshot.formData.title,
-              edition: snapshot.formData.edition || null,
-              language: snapshot.formData.language,
-              status: snapshot.formData.status,
-              pages,
-            }),
-          })
-
-          const data = await res.json()
-          if (!res.ok) {
-            throw new Error(data.error || 'Upload failed')
-          }
+          update({ status: 'saving', progress: 92, message: 'Finalizing issue...' })
+          await finalizeIssue('newspaper', draftId, { status: snapshot.formData.status })
 
           update({ status: 'saving', progress: 100, message: 'Finalized upload' })
         },

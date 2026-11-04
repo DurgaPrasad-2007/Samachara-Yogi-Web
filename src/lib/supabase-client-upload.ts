@@ -75,11 +75,12 @@ export async function uploadFilesToSupabaseBatch(
   items: BatchUploadItem[],
   _bucketName: string, // Ignored — always uses R2
   onProgress?: (uploaded: number, total: number) => void,
-  options?: { concurrency?: number; batchSize?: number }
+  options?: { concurrency?: number; batchSize?: number },
+  onItemDone?: (index: number, result: ClientUploadResult) => void | Promise<void>
 ): Promise<ClientUploadResult[]> {
   if (!items.length) return []
 
-  const concurrency = Math.max(1, options?.concurrency ?? 3)
+  const concurrency = Math.max(1, options?.concurrency ?? 6)
   let completed = 0
   const results: ClientUploadResult[] = new Array(items.length)
 
@@ -96,6 +97,7 @@ export async function uploadFilesToSupabaseBatch(
 
       try {
         results[index] = await uploadFileViaServer(item.file, folder)
+        await onItemDone?.(index, results[index])
         completed++
         onProgress?.(completed, items.length)
       } catch (error) {

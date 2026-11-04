@@ -70,7 +70,7 @@ export async function cropImageSection(
     const cropH = Math.max(10, Math.min(height, naturalHeight - cropY))
 
     // High-DPI scale multiplier: ensure output is at least 1200px wide for ultra-sharp text
-    const dprScale = Math.max(1, Math.min(2.5, 1400 / cropW))
+    const dprScale = Math.max(1, Math.min(3, 2000 / cropW))
     const finalW = Math.round(cropW * dprScale)
     const finalH = Math.round(cropH * dprScale)
 
@@ -204,7 +204,7 @@ export async function cropImageSection(
       }
     }
 
-    const quality = options?.quality || 0.98
+    const quality = options?.quality || 0.95
     return canvas.toDataURL('image/jpeg', quality)
   } catch (err) {
     console.error('cropImageSection failed:', err)

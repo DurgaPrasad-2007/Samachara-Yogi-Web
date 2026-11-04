@@ -11,7 +11,7 @@
 
 ### Upload Rate Limits
 - **Limit**: 500 requests/hour per IP
-- **File**: `src/lib/rate-limit.ts:146`
+- **File**: `src/lib/rate-limit.ts:146` 
 - **Config**: `RateLimitPresets.upload` 
 - **Cost implication**: 500 uploads can consume up to 25GB in theory (50MB × 500)
 - **Protection**: Rate limit is per-server, not global. For distributed deployments, use Redis.

@@ -166,7 +166,7 @@ export function GlobalViewer({
                 rect.width,
                 rect.height,
                 {
-                    logoUrl: '/logo.png',
+                    logoUrl: '/Samachara%20Yogi%20Logo%20copy.png',
                     websiteStr: displayClipUrl,
                     dateStr: issue.dateLabel,
                     pageStr: `Page ${currentPageData.pageNumber}`,

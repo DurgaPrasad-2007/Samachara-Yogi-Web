@@ -76,7 +76,7 @@ export async function cropImageSection(
 
     // Optional Logo Loading
     let logoImg: HTMLImageElement | null = null
-    const logoUrl = options?.logoUrl || '/logo.png'
+    const logoUrl = options?.logoUrl || '/Samachara%20Yogi%20Logo%20copy.png'
     try {
       logoImg = await loadImage(logoUrl.startsWith('/') ? `${origin}${logoUrl}` : logoUrl)
     } catch (logoErr) {
@@ -89,9 +89,9 @@ export async function cropImageSection(
     let logoDrawHeight = 0
 
     if (logoImg && logoImg.naturalWidth > 0) {
-      const maxLogoWidth = Math.min(finalW * 0.65, 550)
+      // Wide banner logo: cap by height (~old header height, 550px * 556/1024) so width scales with aspect
       const logoRatio = logoImg.naturalHeight / logoImg.naturalWidth
-      logoDrawWidth = Math.max(160, Math.min(maxLogoWidth, finalW * 0.6))
+      logoDrawWidth = Math.max(160, Math.min(299 / logoRatio, finalW * 0.6))
       logoDrawHeight = logoDrawWidth * logoRatio
       
       const verticalPadding = Math.max(20, Math.round(finalW * 0.035))

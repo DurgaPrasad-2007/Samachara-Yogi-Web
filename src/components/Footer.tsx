@@ -50,7 +50,7 @@ export function Footer() {
           {/* Brand Section */}
           <div className="col-span-1 sm:col-span-2 lg:col-span-1 animate-slide-up" style={{ animationDelay: '0ms' }}>
             <div className="flex flex-col items-start">
-              <Logo size="sm" showText={true} className="mb-5 hover:scale-105 transition-transform duration-300" />
+              <Logo size="sm" showText={false} className="mb-5 hover:scale-105 transition-transform duration-300" />
               <p className="text-sm leading-relaxed max-w-xs mb-6 font-sans" style={{ color: 'var(--warm-600)' }}>
                 {language === LanguageType.TELUGU
                   ? 'తెలుగు ఈ-పేపర్ మరియు నెలవారీ మాగజైన్లను ఆన్‌లైన్‌లో చదవండి'

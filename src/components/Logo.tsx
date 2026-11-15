@@ -17,9 +17,9 @@ interface LogoProps {
 // All entries MUST include flex-shrink-0 to prevent hydration mismatches
 // Using explicit string concatenation to ensure flex-shrink-0 cannot be stripped by browsers
 const baseClasses = {
-  sm: 'relative w-16 h-16 sm:w-20 sm:h-20 transition-all duration-500 group-hover:scale-110 group-hover:rotate-3 group-hover:drop-shadow-2xl',
-  md: 'relative w-20 h-20 sm:w-28 sm:h-28 lg:w-32 lg:h-32 transition-all duration-500 group-hover:scale-110 group-hover:rotate-3 group-hover:drop-shadow-2xl',
-  lg: 'relative w-32 h-32 sm:w-40 sm:h-40 lg:w-48 lg:h-48 transition-all duration-500 group-hover:scale-110 group-hover:rotate-3 group-hover:drop-shadow-2xl',
+  sm: 'relative h-10 sm:h-12 aspect-[2954/889] transition-all duration-500 group-hover:scale-110 group-hover:drop-shadow-2xl',
+  md: 'relative h-12 sm:h-16 lg:h-20 aspect-[2954/889] transition-all duration-500 group-hover:scale-110 group-hover:drop-shadow-2xl',
+  lg: 'relative h-20 sm:h-24 lg:h-28 aspect-[2954/889] transition-all duration-500 group-hover:scale-110 group-hover:drop-shadow-2xl',
 } as const
 
 const containerClassNames: Record<'sm' | 'md' | 'lg', string> = {

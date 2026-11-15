@@ -63,7 +63,7 @@ export function PopupAd() {
       >
         {/* Header with Logo and Close Button */}
         <div className="relative flex items-center justify-center py-3.5 px-6 border-b border-warm-200/60 bg-warm-50/50">
-          <Logo size="sm" showText={true} className="pointer-events-none" />
+          <Logo size="sm" showText={false} className="pointer-events-none" />
           
           <button
             onClick={handleClose}

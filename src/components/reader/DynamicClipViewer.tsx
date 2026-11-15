@@ -51,7 +51,7 @@ export function DynamicClipViewer({
           rect.width,
           rect.height,
           {
-            logoUrl: '/logo.png',
+            logoUrl: '/Samachara%20Yogi%20Logo%20copy.png',
             websiteStr: displayClipUrl,
             dateStr: issueDate,
             pageStr: pageNumber !== undefined ? `Page ${pageNumber}` : undefined,

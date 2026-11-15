@@ -54,7 +54,7 @@ export function ShareDialog({
 
     const displayClipUrl = shareUrl ? shareUrl.replace(/^https?:\/\//, '') : (section.shareSlug ? `samacharayogi.in/clip/${section.shareSlug}` : 'samacharayogi.in')
     cropImageSection(pageImageUrl, section.x, section.y, section.width, section.height, {
-      logoUrl: '/logo.png',
+      logoUrl: '/Samachara%20Yogi%20Logo%20copy.png',
       websiteStr: displayClipUrl,
       dateStr: issue.dateLabel,
       pageStr: pageNumber !== undefined ? `Page ${pageNumber}` : undefined,

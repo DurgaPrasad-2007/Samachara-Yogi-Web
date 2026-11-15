@@ -69,7 +69,7 @@ export function ClipPageView({
     // Generate clean, ultra-high-resolution supersampled crop with exact clip URL
     const displayClipUrl = shareUrl ? shareUrl.replace(/^https?:\/\//, '') : `samacharayogi.in/clip/${section.shareSlug}`
     cropImageSection(page.imageUrl, section.x, section.y, section.width, section.height, {
-      logoUrl: '/logo.png',
+      logoUrl: '/Samachara%20Yogi%20Logo%20copy.png',
       websiteStr: displayClipUrl,
       dateStr: dateLabel,
       pageStr: `Page ${page.pageNumber}`,
@@ -145,7 +145,7 @@ export function ClipPageView({
         <div className="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
           <Link href="/" className="flex items-center gap-3">
             <img
-              src="/logo.png"
+              src="/Samachara%20Yogi%20Logo%20copy.png"
               alt="Samachara Yogi Logo"
               className="h-9 sm:h-11 w-auto object-contain"
             />

@@ -103,14 +103,6 @@ export function AdminUploadProvider({ children }: { children: React.ReactNode })
     if (activeCount > 0) setPanelOpen(true)
   }, [activeCount])
 
-  // Leaving/reloading the tab kills in-flight uploads, so warn
-  useEffect(() => {
-    if (activeCount === 0) return
-    const warn = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = '' }
-    window.addEventListener('beforeunload', warn)
-    return () => window.removeEventListener('beforeunload', warn)
-  }, [activeCount])
-
   const value = useMemo(
     () => ({
       enqueueUpload,

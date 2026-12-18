@@ -36,15 +36,18 @@ export function middleware(request: NextRequest) {
   const r2PublicUrl = process.env.NEXT_PUBLIC_R2_URL || ''
   const r2Domain = r2PublicUrl ? new URL(r2PublicUrl).hostname : '*.r2.cloudflarestorage.com'
 
+  const isProd = process.env.NODE_ENV === 'production'
+  const devOrigins = isProd ? '' : ' http://localhost:* http: 192.168.1.4:*'
+
   const cspDirectives = [
     "default-src 'self'",
     "script-src 'self' 'unsafe-eval' 'unsafe-inline' blob: https://www.googletagmanager.com https://*.google-analytics.com https://unpkg.com", // Allow blob: for dynamic scripts and Google Analytics and unpkg
     "worker-src 'self' blob: https://unpkg.com", // Allow worker from unpkg for PDF.js
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com", // Allow Google Fonts stylesheets
-    `img-src 'self' data: https: blob: http://localhost:* http: 192.168.1.4:* https://${r2Domain}`, // Allow R2 CDN and images from HTTPS sources
+    `img-src 'self' data: https: blob:${devOrigins} https://${r2Domain}`, // Allow R2 CDN and images from HTTPS sources
     "font-src 'self' data: https://fonts.gstatic.com", // Allow Google Fonts
-    "connect-src 'self' https://*.supabase.co https://*.supabase.in https://www.google-analytics.com https://*.google-analytics.com https://*.googletagmanager.com https://fonts.googleapis.com https://fonts.gstatic.com http://localhost:* http: 192.168.1.4:*", // Allow Supabase for auth/DB only
-    "frame-src 'self' blob: data: http://localhost:* http: 192.168.1.4:*", // Allow blob PDFs in frames
+    `connect-src 'self' https://*.supabase.co https://*.supabase.in https://www.google-analytics.com https://*.google-analytics.com https://*.googletagmanager.com https://fonts.googleapis.com https://fonts.gstatic.com${devOrigins}`, // Allow Supabase for auth/DB only
+    `frame-src 'self' blob: data:${devOrigins}`, // Allow blob PDFs in frames
     "object-src 'self' blob: data:", // Allow blob PDF objects
     "base-uri 'self'", // Restrict base tag URLs
     "form-action 'self'", // Restrict form submissions

@@ -26,6 +26,24 @@ export interface MediaUrlOptions {
   signed?: boolean
 }
 
+function getConfiguredR2FilePath(url: string): string | null {
+  const configuredUrl = process.env.NEXT_PUBLIC_R2_URL
+  if (!configuredUrl) return null
+
+  try {
+    const source = new URL(url)
+    const configured = new URL(configuredUrl)
+    if (source.origin !== configured.origin || source.username || source.password) return null
+
+    const basePath = configured.pathname.replace(/\/+$/, '')
+    if (basePath && !source.pathname.startsWith(`${basePath}/`)) return null
+
+    return source.pathname.slice(basePath.length).replace(/^\/+/, '') || null
+  } catch {
+    return null
+  }
+}
+
 /**
  * Generate a signed token for a media path (server-side only)
  */
@@ -99,6 +117,11 @@ export function getMaskedMediaUrl(
     if (!filePath && supabaseUrl.includes('.r2.dev/')) {
       const parts = supabaseUrl.split('.r2.dev/')
       filePath = parts[1]
+    }
+
+    // Format 3.6: URL from the configured R2 custom domain.
+    if (!filePath) {
+      filePath = getConfiguredR2FilePath(supabaseUrl)
     }
 
     // Format 4: Just the path (e.g., pages/12345-image.jpg)

@@ -17,12 +17,22 @@ export function CookieConsent() {
   })
 
   useEffect(() => {
-    // Check if user has already consented
     const consentGiven = localStorage.getItem('cookie-consent-given')
     if (!consentGiven) {
       setShowBanner(true)
     }
   }, [])
+
+  useEffect(() => {
+    if (!showSettings) return
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setShowSettings(false)
+      }
+    }
+    document.addEventListener('keydown', handleKeyDown)
+    return () => document.removeEventListener('keydown', handleKeyDown)
+  }, [showSettings])
 
   const handleAcceptAll = async () => {
     const allConsents = {
@@ -56,7 +66,6 @@ export function CookieConsent() {
     localStorage.setItem('cookie-consent-given', 'true')
     localStorage.setItem('cookie-consents', JSON.stringify(consentData))
 
-    // Send to API
     try {
       await fetch('/api/consent', {
         method: 'POST',
@@ -65,7 +74,7 @@ export function CookieConsent() {
           consents: consentData,
         }),
       })
-    } catch (error) {
+    } catch {
       // Error handled silently
     }
   }
@@ -76,49 +85,58 @@ export function CookieConsent() {
   return (
     <>
       {showBanner && (
-        <div className="fixed bottom-0 left-0 right-0 z-50 bg-white border-t border-gray-200 shadow-lg">
-          <div className="container mx-auto px-4 py-4">
+        <div
+          className="fixed bottom-0 left-0 right-0 z-50 bg-surface-warm border-t border-warm-200 shadow-warm-lg"
+          role="region"
+          aria-label="Cookie consent"
+        >
+          <div className="editorial-container py-4">
             <div className="flex items-start gap-4">
-              <Cookie className="w-6 h-6 text-yellow-600 mt-1 flex-shrink-0" />
+              <Cookie className="w-6 h-6 text-brand-gold mt-1 flex-shrink-0" aria-hidden="true" />
               <div className="flex-1">
-                <h3 className="font-semibold mb-2">Cookie Consent</h3>
-                <p className="text-sm text-gray-600 mb-4">
+                <h2 className="text-base font-semibold text-ink-heading mb-1.5 font-sans">Cookie Consent</h2>
+                <p className="text-sm text-ink-secondary mb-4 font-sans">
                   We use cookies to enhance your browsing experience, serve personalized content, and analyze our traffic.
                   By clicking &quot;Accept All&quot;, you consent to our use of cookies.{' '}
-                  <a href="/privacy" className="text-red-600 hover:underline">
+                  <a href="/privacy" className="text-brand-red font-medium underline hover:text-brand-red-hover">
                     Learn more
                   </a>
                 </p>
                 <div className="flex flex-wrap gap-2">
                   <button
+                    type="button"
                     onClick={handleAcceptAll}
-                    className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors text-sm"
+                    className="px-4 py-2 min-h-[44px] bg-brand-red text-white rounded-lg hover:bg-brand-red-hover transition-colors text-sm font-medium focus-visible:ring-2 focus-visible:ring-brand-red focus-visible:ring-offset-2"
                   >
                     Accept All
                   </button>
                   <button
+                    type="button"
                     onClick={handleRejectNonEssential}
-                    className="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-100 transition-colors text-sm"
+                    className="px-4 py-2 min-h-[44px] border border-warm-300 bg-white text-ink-primary rounded-lg hover:bg-warm-100 transition-colors text-sm font-medium focus-visible:ring-2 focus-visible:ring-brand-red focus-visible:ring-offset-2"
                   >
                     Reject Non-Essential
                   </button>
                   <button
+                    type="button"
                     onClick={() => {
                       setShowSettings(true)
                       setShowBanner(false)
                     }}
-                    className="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-100 transition-colors text-sm flex items-center gap-2"
+                    className="px-4 py-2 min-h-[44px] border border-warm-300 bg-white text-ink-primary rounded-lg hover:bg-warm-100 transition-colors text-sm font-medium flex items-center gap-2 focus-visible:ring-2 focus-visible:ring-brand-red focus-visible:ring-offset-2"
                   >
-                    <Settings className="w-4 h-4" />
+                    <Settings className="w-4 h-4" aria-hidden="true" />
                     Customize
                   </button>
                 </div>
               </div>
               <button
+                type="button"
                 onClick={() => setShowBanner(false)}
-                className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
+                aria-label="Close cookie banner"
+                className="min-h-[44px] min-w-[44px] flex items-center justify-center p-2 text-ink-secondary hover:text-ink-heading hover:bg-warm-100 rounded-lg transition-colors focus-visible:ring-2 focus-visible:ring-brand-red focus-visible:ring-offset-2"
               >
-                <X className="w-5 h-5" />
+                <X className="w-5 h-5" aria-hidden="true" />
               </button>
             </div>
           </div>
@@ -126,16 +144,23 @@ export function CookieConsent() {
       )}
 
       {showSettings && (
-        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
-            <div className="p-6 border-b border-gray-200">
+        <div className="fixed inset-0 z-50 bg-[rgba(42,39,36,0.55)] flex items-center justify-center p-4">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Cookie settings"
+            className="bg-white rounded-xl shadow-warm-xl border border-warm-200 max-w-2xl w-full max-h-[90vh] overflow-y-auto"
+          >
+            <div className="p-6 border-b border-warm-200">
               <div className="flex items-center justify-between">
-                <h2 className="text-2xl font-bold">Cookie Settings</h2>
+                <h2 className="text-2xl font-bold text-ink-heading">Cookie Settings</h2>
                 <button
+                  type="button"
                   onClick={() => setShowSettings(false)}
-                  className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
+                  aria-label="Close cookie settings"
+                  className="min-h-[44px] min-w-[44px] flex items-center justify-center p-2 text-ink-secondary hover:text-ink-heading hover:bg-warm-100 rounded-lg transition-colors focus-visible:ring-2 focus-visible:ring-brand-red focus-visible:ring-offset-2"
                 >
-                  <X className="w-5 h-5" />
+                  <X className="w-5 h-5" aria-hidden="true" />
                 </button>
               </div>
             </div>
@@ -144,12 +169,12 @@ export function CookieConsent() {
                 <div key={category} className="flex items-start justify-between">
                   <div className="flex-1">
                     <div className="flex items-center gap-2 mb-1">
-                      <h3 className="font-semibold">{category}</h3>
+                      <h3 className="font-semibold text-ink-heading">{category}</h3>
                       {category === 'NECESSARY' && (
-                        <span className="text-xs text-gray-500">(Required)</span>
+                        <span className="text-xs text-ink-secondary">(Required)</span>
                       )}
                     </div>
-                    <p className="text-sm text-gray-600">
+                    <p className="text-sm text-ink-secondary">
                       {category === 'NECESSARY' && 'Essential cookies required for the site to function.'}
                       {category === 'ANALYTICS' && 'Help us understand how visitors interact with our website.'}
                       {category === 'FUNCTIONAL' && 'Enable enhanced functionality and personalization.'}
@@ -166,24 +191,26 @@ export function CookieConsent() {
                       }
                       className="sr-only peer"
                     />
-                    <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-red-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-red-600"></div>
+                    <div className="w-11 h-6 bg-warm-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-red-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-warm-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-brand-red"></div>
                   </label>
                 </div>
               ))}
             </div>
-            <div className="p-6 border-t border-gray-200 flex justify-end gap-3">
+            <div className="p-6 border-t border-warm-200 flex justify-end gap-3">
               <button
+                type="button"
                 onClick={() => {
                   setShowSettings(false)
                   setShowBanner(true)
                 }}
-                className="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-100 transition-colors"
+                className="px-4 py-2 min-h-[44px] border border-warm-300 bg-white text-ink-primary rounded-lg hover:bg-warm-100 transition-colors focus-visible:ring-2 focus-visible:ring-brand-red focus-visible:ring-offset-2"
               >
                 Cancel
               </button>
               <button
+                type="button"
                 onClick={handleSaveSettings}
-                className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors"
+                className="px-4 py-2 min-h-[44px] bg-brand-red text-white rounded-lg hover:bg-brand-red-hover transition-colors focus-visible:ring-2 focus-visible:ring-brand-red focus-visible:ring-offset-2"
               >
                 Save Preferences
               </button>
@@ -194,4 +221,3 @@ export function CookieConsent() {
     </>
   )
 }
-

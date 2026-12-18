@@ -9,7 +9,6 @@ import { Upload, Calendar, FileText, X, ArrowLeft, Image as ImageIcon } from 'lu
 import { useDropzone } from 'react-dropzone'
 import { uploadFilesToSupabaseBatch, type ClientUploadResult } from '@/lib/supabase-client-upload'
 import { createDraftIssue, createPageSaver, finalizeIssue } from '@/lib/issue-pages-client'
-import { pdfToImages } from '@/lib/pdf-to-images'
 import { buildEditionFolder, buildEditionPdfPath, buildPageImagePath, sanitizePathSegment } from '@/lib/storage-paths'
 import { useUploadQueue } from '@/components/AdminUploadProvider'
 
@@ -102,7 +101,7 @@ export default function UploadMagazinePage() {
         featuredImage,
       }
 
-      enqueueUpload({
+      await enqueueUpload({
         label: `Magazine • ${snapshot.formData.month}/${snapshot.formData.year}`,
         totalFiles: snapshot.uploadMode === 'images' ? snapshot.imageFiles.length : 1,
         run: async (update) => {
@@ -130,30 +129,79 @@ export default function UploadMagazinePage() {
             }
           }
 
-          let pageSources: Array<{ file: File; contentType: string }> = []
           if (snapshot.uploadMode === 'pdf' && snapshot.pdfFile) {
-            update({ status: 'uploading', progress: 0, message: 'Extracting pages from PDF...' })
-            const pageBlobs = await pdfToImages(snapshot.pdfFile, undefined, (current, total) => {
-              update({
-                status: 'uploading',
-                progress: Math.round((current / total) * 25),
-                message: `Rendering page ${current} of ${total}...`,
+            const metaItems: Array<{ kind: 'featured' | 'pdf'; file: File; path: string; contentType: string; folder: 'featured' | 'pages' }> = []
+            if (snapshot.featuredImage) {
+              const coverExt = snapshot.featuredImage.name.split('.').pop() || 'jpg'
+              metaItems.push({
+                kind: 'featured',
+                file: snapshot.featuredImage,
+                path: `${buildEditionFolder(editionKey, publishDate)}/cover.${coverExt}`,
+                contentType: snapshot.featuredImage.type,
+                folder: 'featured',
               })
+            }
+            metaItems.push({
+              kind: 'pdf',
+              file: snapshot.pdfFile,
+              path: buildEditionPdfPath(editionKey, publishDate),
+              contentType: 'application/pdf',
+              folder: 'pages',
             })
-            pageSources = pageBlobs.map((blob, i) => ({
-              file: new File([blob], `page-${i + 1}.jpg`, { type: 'image/jpeg' }),
-              contentType: 'image/jpeg',
-            }))
-          } else {
-            pageSources = [...snapshot.imageFiles]
-              .sort((a, b) => a.name.localeCompare(b.name))
-              .map(file => ({ file, contentType: file.type }))
+
+            update({ status: 'uploading', progress: 15, message: 'Uploading PDF to storage...', totalFiles: metaItems.length })
+            const metaUploads = await uploadFilesToSupabaseBatch(
+              metaItems.map(({ file, path, contentType, folder }) => ({ file, path, contentType, folder, upsert: true })),
+              'samachara-yogi-media'
+            )
+            let featuredImageData: ClientUploadResult | null = null
+            let uploadedPdfUrl = ''
+            metaItems.forEach((item, i) => {
+              if (item.kind === 'featured') featuredImageData = metaUploads[i]
+              else uploadedPdfUrl = metaUploads[i].url
+            })
+
+            update({ status: 'saving', progress: 85, message: 'Saving PDF...' })
+            const processRes = await fetch('/api/admin/process-pdf', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                type: 'magazine',
+                issueId: draftId,
+                pdfUrl: uploadedPdfUrl,
+                title: snapshot.formData.title,
+                month: snapshot.formData.month,
+                year: snapshot.formData.year,
+                issueNumber: snapshot.formData.issueNumber || null,
+                volume: snapshot.formData.volume || null,
+                language: snapshot.formData.language,
+                targetStatus: snapshot.formData.status,
+                featuredImage: featuredImageData
+                  ? {
+                      url: (featuredImageData as ClientUploadResult).url,
+                      key: (featuredImageData as ClientUploadResult).key,
+                      mimeType: (featuredImageData as ClientUploadResult).mimeType,
+                    }
+                  : null,
+              }),
+            })
+            if (!processRes.ok) {
+              const errData = await processRes.json().catch(() => ({}))
+              throw new Error(errData.error || 'Failed to save PDF')
+            }
+
+            update({ status: 'saving', progress: 100, message: 'Uploaded and queued for processing' })
+            return
           }
+
+          const pageSources = [...snapshot.imageFiles]
+            .sort((a, b) => a.name.localeCompare(b.name))
+            .map(file => ({ file, contentType: file.type }))
 
           const pageItems = await Promise.all(
             pageSources.map(async (src, index) => {
               const pageNum = index + 1
-              const ext = snapshot.uploadMode === 'pdf' ? 'jpg' : src.file.name.split('.').pop() || 'jpg'
+              const ext = src.file.name.split('.').pop() || 'jpg'
               return {
                 pageNum,
                 file: src.file,
@@ -164,8 +212,8 @@ export default function UploadMagazinePage() {
             })
           )
 
-          // Upload featured image + PDF first so pdfUrl is known before any page is saved
-          const metaItems: Array<{ kind: 'featured' | 'pdf'; file: File; path: string; contentType: string; folder: 'featured' | 'pages' }> = []
+          // Upload featured image first if provided
+          const metaItems: Array<{ kind: 'featured'; file: File; path: string; contentType: string; folder: 'featured' }> = []
           if (snapshot.featuredImage) {
             const coverExt = snapshot.featuredImage.name.split('.').pop() || 'jpg'
             metaItems.push({
@@ -176,15 +224,6 @@ export default function UploadMagazinePage() {
               folder: 'featured',
             })
           }
-          if (snapshot.uploadMode === 'pdf' && snapshot.pdfFile) {
-            metaItems.push({
-              kind: 'pdf',
-              file: snapshot.pdfFile,
-              path: buildEditionPdfPath(editionKey, publishDate),
-              contentType: 'application/pdf',
-              folder: 'pages',
-            })
-          }
           const totalFiles = metaItems.length + pageItems.length
           update({ totalFiles })
 
@@ -193,11 +232,8 @@ export default function UploadMagazinePage() {
             'samachara-yogi-media'
           )
           let featuredImageData: ClientUploadResult | null = null
-          let pdfUrl: string | null = null
-          metaItems.forEach((item, i) => {
-            if (item.kind === 'featured') featuredImageData = metaUploads[i]
-            else pdfUrl = metaUploads[i].url
-          })
+          const pdfUrl: string | null = null
+          if (metaUploads[0]) featuredImageData = metaUploads[0]
 
           const saver = createPageSaver('magazine', draftId)
           await uploadFilesToSupabaseBatch(
@@ -246,13 +282,13 @@ export default function UploadMagazinePage() {
 
           update({ status: 'saving', progress: 100, message: 'Finalized upload' })
           
-          // Refresh the router to update the admin magazine list
-          toast.success(`Magazine issue for ${snapshot.formData.month}/${snapshot.formData.year} created!`)
-          router.refresh()
+
         },
       })
 
-      toast.success('Upload started in background. Track progress from the top-right icon.')
+      toast.success(uploadMode === 'pdf'
+        ? `Magazine upload complete for ${formData.month}/${formData.year}. Server processing will continue in the background.`
+        : `Magazine pages uploaded for ${formData.month}/${formData.year}.`)
       router.push('/admin/magazine')
       router.refresh()
     } catch (error: any) {

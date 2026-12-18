@@ -1,62 +1,47 @@
 'use client'
 
-import { ReactNode, useEffect, useState } from 'react'
-import { motion, AnimatePresence, HTMLMotionProps, Variants } from 'framer-motion'
+import { ReactNode } from 'react'
+import { motion, AnimatePresence, MotionConfig, HTMLMotionProps, Variants } from 'framer-motion'
 
-// Check if user prefers reduced motion
-function usePrefersReducedMotion() {
-  const [prefersReducedMotion, setPrefersReducedMotion] = useState(true) // Default to true for SSR
-
-  useEffect(() => {
-    const mediaQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
-    setPrefersReducedMotion(mediaQuery.matches)
-
-    const handler = (event: MediaQueryListEvent) => {
-      setPrefersReducedMotion(event.matches)
-    }
-
-    mediaQuery.addEventListener('change', handler)
-    return () => mediaQuery.removeEventListener('change', handler)
-  }, [])
-
-  return prefersReducedMotion
+export function MotionProvider({ children }: { children: ReactNode }) {
+  return <MotionConfig reducedMotion="user">{children}</MotionConfig>
 }
 
-// Common animation variants
+// Common animation variants (kept readable at opacity: 1 so SSR/no-JS content is never hidden)
 export const fadeIn: Variants = {
-  hidden: { opacity: 0 },
-  visible: { opacity: 1, transition: { duration: 0.6, ease: 'easeOut' } },
+  hidden: { opacity: 1 },
+  visible: { opacity: 1, transition: { duration: 0.45, ease: 'easeOut' } },
 }
 
 export const slideUp: Variants = {
-  hidden: { opacity: 0, y: 30 },
-  visible: { opacity: 1, y: 0, transition: { duration: 0.6, ease: 'easeOut' } },
+  hidden: { opacity: 1, y: 16 },
+  visible: { opacity: 1, y: 0, transition: { duration: 0.45, ease: [0.22, 1, 0.36, 1] } },
 }
 
 export const slideDown: Variants = {
-  hidden: { opacity: 0, y: -30 },
-  visible: { opacity: 1, y: 0, transition: { duration: 0.6, ease: 'easeOut' } },
+  hidden: { opacity: 1, y: -16 },
+  visible: { opacity: 1, y: 0, transition: { duration: 0.45, ease: [0.22, 1, 0.36, 1] } },
 }
 
 export const scaleIn: Variants = {
-  hidden: { opacity: 0, scale: 0.95 },
-  visible: { opacity: 1, scale: 1, transition: { duration: 0.5, ease: 'easeOut' } },
+  hidden: { opacity: 1, scale: 0.97 },
+  visible: { opacity: 1, scale: 1, transition: { duration: 0.4, ease: [0.22, 1, 0.36, 1] } },
 }
 
 export const staggerContainer: Variants = {
-  hidden: { opacity: 0 },
+  hidden: { opacity: 1 },
   visible: {
     opacity: 1,
     transition: {
-      staggerChildren: 0.1,
-      delayChildren: 0.1,
+      staggerChildren: 0.08,
+      delayChildren: 0.05,
     },
   },
 }
 
 export const staggerItem: Variants = {
-  hidden: { opacity: 0, y: 20 },
-  visible: { opacity: 1, y: 0, transition: { duration: 0.5, ease: 'easeOut' } },
+  hidden: { opacity: 1, y: 14 },
+  visible: { opacity: 1, y: 0, transition: { duration: 0.4, ease: [0.22, 1, 0.36, 1] } },
 }
 
 // Motion wrapper components
@@ -66,12 +51,6 @@ interface MotionDivProps extends HTMLMotionProps<'div'> {
 }
 
 export function MotionDiv({ children, variants, initial, animate, whileInView, viewport, className, ...props }: MotionDivProps) {
-  const prefersReducedMotion = usePrefersReducedMotion()
-
-  if (prefersReducedMotion) {
-    return <div className={className}>{children}</div>
-  }
-
   return (
     <motion.div
       variants={variants}
@@ -93,12 +72,6 @@ interface MotionSectionProps extends HTMLMotionProps<'section'> {
 }
 
 export function MotionSection({ children, variants, initial, animate, whileInView, viewport, className, ...props }: MotionSectionProps) {
-  const prefersReducedMotion = usePrefersReducedMotion()
-
-  if (prefersReducedMotion) {
-    return <section className={className}>{children}</section>
-  }
-
   return (
     <motion.section
       variants={variants}
@@ -123,8 +96,6 @@ interface ScrollRevealProps {
 }
 
 export function ScrollReveal({ children, className, delay = 0, animation = 'slideUp' }: ScrollRevealProps) {
-  const prefersReducedMotion = usePrefersReducedMotion()
-
   const variants: Record<string, Variants> = {
     fadeIn,
     slideUp,
@@ -132,16 +103,12 @@ export function ScrollReveal({ children, className, delay = 0, animation = 'slid
     scaleIn,
   }
 
-  if (prefersReducedMotion) {
-    return <div className={className}>{children}</div>
-  }
-
   return (
     <motion.div
       variants={variants[animation]}
       initial="hidden"
       whileInView="visible"
-      viewport={{ once: true, margin: '-50px' }}
+      viewport={{ once: true, amount: 0.1 }}
       transition={{ delay }}
       className={className}
     >
@@ -157,28 +124,22 @@ interface StaggerContainerProps {
   staggerDelay?: number
 }
 
-export function StaggerContainer({ children, className, staggerDelay = 0.1 }: StaggerContainerProps) {
-  const prefersReducedMotion = usePrefersReducedMotion()
-
-  if (prefersReducedMotion) {
-    return <div className={className}>{children}</div>
-  }
-
+export function StaggerContainer({ children, className, staggerDelay = 0.08 }: StaggerContainerProps) {
   return (
     <motion.div
       variants={{
-        hidden: { opacity: 0 },
+        hidden: { opacity: 1 },
         visible: {
           opacity: 1,
           transition: {
             staggerChildren: staggerDelay,
-            delayChildren: 0.1,
+            delayChildren: 0.05,
           },
         },
       }}
       initial="hidden"
       whileInView="visible"
-      viewport={{ once: true, margin: '-50px' }}
+      viewport={{ once: true, amount: 0.1 }}
       className={className}
     >
       {children}
@@ -187,12 +148,6 @@ export function StaggerContainer({ children, className, staggerDelay = 0.1 }: St
 }
 
 export function StaggerItem({ children, className }: { children: ReactNode; className?: string }) {
-  const prefersReducedMotion = usePrefersReducedMotion()
-
-  if (prefersReducedMotion) {
-    return <div className={className}>{children}</div>
-  }
-
   return (
     <motion.div variants={staggerItem} className={className}>
       {children}
@@ -208,17 +163,11 @@ interface HoverScaleProps {
 }
 
 export function HoverScale({ children, className, scale = 1.02 }: HoverScaleProps) {
-  const prefersReducedMotion = usePrefersReducedMotion()
-
-  if (prefersReducedMotion) {
-    return <div className={className}>{children}</div>
-  }
-
   return (
     <motion.div
       whileHover={{ scale }}
       whileTap={{ scale: 0.98 }}
-      transition={{ type: 'spring', stiffness: 400, damping: 17 }}
+      transition={{ type: 'spring', stiffness: 400, damping: 22 }}
       className={className}
     >
       {children}
@@ -233,18 +182,12 @@ interface PageTransitionProps {
 }
 
 export function PageTransition({ children, className }: PageTransitionProps) {
-  const prefersReducedMotion = usePrefersReducedMotion()
-
-  if (prefersReducedMotion) {
-    return <div className={className}>{children}</div>
-  }
-
   return (
     <motion.div
-      initial={{ opacity: 0, y: 20 }}
+      initial={{ opacity: 1, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -20 }}
-      transition={{ duration: 0.4, ease: 'easeInOut' }}
+      exit={{ opacity: 1, y: -10 }}
+      transition={{ duration: 0.3, ease: 'easeOut' }}
       className={className}
     >
       {children}
@@ -252,6 +195,5 @@ export function PageTransition({ children, className }: PageTransitionProps) {
   )
 }
 
-// Export AnimatePresence for page transitions
-export { AnimatePresence }
-
+// Export AnimatePresence and MotionConfig for convenience
+export { AnimatePresence, MotionConfig }

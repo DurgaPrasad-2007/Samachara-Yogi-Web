@@ -19,7 +19,7 @@ export async function GET(request: NextRequest) {
     const authHeader = request.headers.get('authorization')
     const cronSecret = process.env.CRON_SECRET
 
-    if (cronSecret && authHeader !== `Bearer ${cronSecret}`) {
+    if (!cronSecret || authHeader !== `Bearer ${cronSecret}`) {
       return NextResponse.json(
         { error: 'Unauthorized' },
         { status: 401 }
@@ -32,8 +32,7 @@ export async function GET(request: NextRequest) {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        // Use a system token or skip auth for cron
-        'Authorization': `Bearer ${process.env.CRON_SECRET || 'system'}`,
+        'Authorization': `Bearer ${cronSecret}`,
       },
     })
 

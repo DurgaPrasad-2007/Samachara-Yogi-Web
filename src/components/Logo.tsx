@@ -18,7 +18,7 @@ interface LogoProps {
 // Using explicit string concatenation to ensure flex-shrink-0 cannot be stripped by browsers
 const baseClasses = {
   sm: 'relative h-10 sm:h-12 aspect-[2954/889] transition-all duration-500 group-hover:scale-110 group-hover:drop-shadow-2xl',
-  md: 'relative h-12 sm:h-16 lg:h-20 aspect-[2954/889] transition-all duration-500 group-hover:scale-110 group-hover:drop-shadow-2xl',
+  md: 'relative h-9 md:h-10 lg:h-11 xl:h-14 aspect-[2954/889] transition-all duration-500 group-hover:scale-105 group-hover:drop-shadow-xl',
   lg: 'relative h-20 sm:h-24 lg:h-28 aspect-[2954/889] transition-all duration-500 group-hover:scale-110 group-hover:drop-shadow-2xl',
 } as const
 
@@ -83,7 +83,7 @@ export function Logo({ showText = false, size = 'md', href = '/', className = ''
 
   // Completely static className that never changes during initial render
   // This ensures server and client render match exactly - no state dependencies
-  // Always use text-red-600 (no gradient) to prevent hydration mismatch
+  // Always use text-brand-red (no gradient) to prevent hydration mismatch
   const textSizeMap: Record<'sm' | 'md' | 'lg', string> = {
     sm: 'text-xl sm:text-2xl',
     md: 'text-2xl sm:text-3xl lg:text-4xl',
@@ -92,7 +92,7 @@ export function Logo({ showText = false, size = 'md', href = '/', className = ''
   const sizeClass = textSizeMap[normalizedSize]
   // Static base classes - computed once, never changes
   // This ensures identical className on server and initial client render
-  const textClassName = `font-bold text-red-600 transition-all duration-300 group-hover:scale-105 ${sizeClass}`
+  const textClassName = `font-bold text-brand-red transition-all duration-300 group-hover:scale-105 ${sizeClass}`
 
   const displayText = useMemo(() => {
     return isTelugu ? 'సమాచార యోగి' : 'Samachara Yogi'

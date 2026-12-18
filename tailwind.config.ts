@@ -11,6 +11,21 @@ const config: Config = {
       colors: {
         background: "var(--background)",
         foreground: "var(--foreground)",
+        surface: {
+          DEFAULT: "var(--surface)",
+          warm: "var(--surface-warm)",
+        },
+        paper: {
+          DEFAULT: "var(--background)",
+          warm: "var(--background-warm)",
+        },
+        ink: {
+          DEFAULT: "var(--text-primary)",
+          primary: "var(--text-primary)",
+          secondary: "var(--text-secondary)",
+          muted: "var(--text-muted)",
+          heading: "var(--heading)",
+        },
         // Warm editorial palette
         warm: {
           50: "var(--warm-50)",
@@ -28,6 +43,7 @@ const config: Config = {
         brand: {
           red: "var(--accent-red)",
           "red-hover": "var(--accent-red-hover)",
+          gold: "var(--accent-gold)",
           orange: "var(--accent-orange)",
           "orange-light": "var(--accent-orange-light)",
           blue: "var(--accent-blue)",
@@ -35,8 +51,8 @@ const config: Config = {
         },
       },
       fontFamily: {
-        serif: ["Crimson Pro", "Georgia", "Times New Roman", "serif"],
-        sans: ["Inter", "system-ui", "sans-serif"],
+        serif: ["Crimson Pro", "Noto Sans Telugu", "Georgia", "Times New Roman", "serif"],
+        sans: ["Inter", "Noto Sans Telugu", "system-ui", "sans-serif"],
         telugu: ["Noto Sans Telugu", "sans-serif"],
       },
       boxShadow: {

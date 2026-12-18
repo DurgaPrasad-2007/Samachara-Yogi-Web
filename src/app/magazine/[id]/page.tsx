@@ -102,6 +102,14 @@ export default async function MagazineViewerPage({ params }: { params: Promise<{
         notFound()
     }
 
+    const archiveIssues = await withPrismaRetry(() =>
+        prisma.magazineIssue.findMany({
+            where: { status: 'PUBLISHED', language: magazine.language },
+            orderBy: [{ year: 'desc' }, { month: 'desc' }],
+            select: { id: true, year: true, month: true },
+        })
+    )
+
     // Transform to match component interface
     // Use thumbnailUrl for display if imageUrl is a PDF
     const pages = magazine.pages.map((p) => {
@@ -154,9 +162,14 @@ export default async function MagazineViewerPage({ params }: { params: Promise<{
                     id: magazine.id,
                     title: magazine.title,
                     dateLabel,
+                    archiveValue: `${magazine.year}-${String(magazine.month).padStart(2, '0')}`,
                 }}
                 pages={pages}
                 type="magazine"
+                archiveIssues={archiveIssues.map((archiveIssue) => ({
+                    id: archiveIssue.id,
+                    value: `${archiveIssue.year}-${String(archiveIssue.month).padStart(2, '0')}`,
+                }))}
                 sections={[]}
             />
         </Suspense>

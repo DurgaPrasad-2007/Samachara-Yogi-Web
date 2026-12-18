@@ -2,11 +2,13 @@
 
 import { useState, useRef, useEffect, useCallback } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import {
     ChevronLeft,
     ChevronRight,
     ZoomIn,
     ZoomOut,
+    CalendarDays,
     Share2,
     Scissors,
     Copy,
@@ -43,12 +45,19 @@ interface Issue {
     id: string
     title: string
     dateLabel?: string
+    archiveValue?: string
+}
+
+interface ArchiveIssue {
+    id: string
+    value: string
 }
 
 interface GlobalViewerProps {
     issue: Issue
     pages: Page[]
     type?: 'magazine' | 'epaper'
+    archiveIssues?: ArchiveIssue[]
     sections?: CroppedSection[]
     initialPage?: number
 }
@@ -57,9 +66,11 @@ export function GlobalViewer({
     issue,
     pages,
     type = 'epaper',
+    archiveIssues = [],
     sections: initialSections = [],
     initialPage = 0,
 }: GlobalViewerProps) {
+    const router = useRouter()
     const [clipParam, setClipParam] = useState<string | null>(null)
     const [currentPage, setCurrentPage] = useState(() => {
         return Math.max(0, Math.min(initialPage, pages.length - 1))
@@ -84,6 +95,7 @@ export function GlobalViewer({
     }, [pages.length])
 
     const [zoom, setZoom] = useState(1)
+    const [fitMode, setFitMode] = useState<'fit-page' | 'fit-width'>('fit-page')
     const [sidebarOpen, setSidebarOpen] = useState(false)
     const [showClips, setShowClips] = useState(true)
     const [pageClips, setPageClips] = useState<CroppedSection[]>(initialSections)
@@ -105,6 +117,19 @@ export function GlobalViewer({
     const mobileShareMenuRef = useRef<HTMLDivElement>(null)
 
     const currentPageData = pages[currentPage]
+
+    const handleArchiveDateChange = (value: string) => {
+        if (!value) return
+        const selectedIssue = archiveIssues.find((archiveIssue) => archiveIssue.value === value)
+        if (!selectedIssue) {
+            toast.error(type === 'magazine'
+                ? 'No magazine is available for that month.'
+                : 'No newspaper is available for that date.')
+            return
+        }
+
+        router.push(`/${type === 'magazine' ? 'magazine' : 'epaper'}/${selectedIssue.id}`)
+    }
 
     // Fetch clips for current page from database
     const fetchPageClips = useCallback(async (pageId: string) => {
@@ -565,6 +590,17 @@ export function GlobalViewer({
                         >
                             <ZoomIn size={15} />
                         </button>
+                        <button
+                            onClick={() => setFitMode((m) => (m === 'fit-page' ? 'fit-width' : 'fit-page'))}
+                            className={`ml-1 px-2 py-1 rounded text-[11px] font-semibold transition ${
+                                fitMode === 'fit-width'
+                                    ? 'bg-gray-900 text-white'
+                                    : 'bg-white text-gray-700 hover:bg-gray-200 border border-gray-200'
+                            }`}
+                            title={fitMode === 'fit-page' ? 'Switch to Fit Width' : 'Switch to Fit Page'}
+                        >
+                            {fitMode === 'fit-page' ? 'Fit Width' : 'Fit Page'}
+                        </button>
                     </div>
 
                     {/* Clip/Crop Tool Button */}
@@ -581,20 +617,19 @@ export function GlobalViewer({
                         <span>{isSnipping ? 'Cancel Clip' : 'Clip Tool'}</span>
                     </button>
 
-                    {/* Archive Button */}
-                    <Link
-                        href={type === 'epaper' ? '/epaper' : '/magazine'}
-                        className="flex items-center gap-1.5 px-3.5 py-1.5 bg-gray-800 hover:bg-gray-900 text-white font-bold text-xs rounded-lg shadow transition active:scale-95"
-                        title="All Issues"
-                    >
-                        <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
-                            <rect width="18" height="18" x="3" y="4" rx="2" ry="2" />
-                            <line x1="16" x2="16" y1="2" y2="6" />
-                            <line x1="8" x2="8" y1="2" y2="6" />
-                            <line x1="3" x2="21" y1="10" y2="10" />
-                        </svg>
-                        <span>Archive</span>
-                    </Link>
+                    {/* Date/month selector for published issues of the current type */}
+                    <label className="flex items-center gap-2 px-3 py-1.5 bg-gray-800 text-white rounded-lg shadow">
+                        <CalendarDays size={15} aria-hidden="true" />
+                        <span className="sr-only">{type === 'magazine' ? 'Select magazine month' : 'Select newspaper date'}</span>
+                        <input
+                            type={type === 'magazine' ? 'month' : 'date'}
+                            value={issue.archiveValue || ''}
+                            onChange={(event) => handleArchiveDateChange(event.target.value)}
+                            className="min-w-0 bg-transparent text-xs font-bold text-white [color-scheme:dark] focus:outline-none focus:ring-2 focus:ring-white/70 rounded"
+                            aria-label={type === 'magazine' ? 'Select magazine month' : 'Select newspaper date'}
+                            title={type === 'magazine' ? 'Select magazine month' : 'Select newspaper date'}
+                        />
+                    </label>
                 </div>
             </div>
 
@@ -760,7 +795,9 @@ export function GlobalViewer({
                                 position: 'relative',
                                 opacity: isTransitioning ? 0.7 : 1,
                             }}
-                            className="flex flex-col items-center bg-white shadow-2xl rounded-sm transition-transform duration-100"
+                            className={`flex flex-col items-center bg-white shadow-2xl rounded-sm transition-transform duration-100 ${
+                                fitMode === 'fit-width' ? 'w-full max-w-none' : ''
+                            }`}
                             onDoubleClick={handleDoubleClickImage}
                         >
                             {/* Main High-Res Page Image */}

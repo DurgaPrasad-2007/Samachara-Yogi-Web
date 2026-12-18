@@ -102,6 +102,14 @@ export default async function EpaperViewerPage({ params }: { params: Promise<{ i
         notFound()
     }
 
+    const archiveIssues = await withPrismaRetry(() =>
+        prisma.newspaperIssue.findMany({
+            where: { status: 'PUBLISHED', language: newspaper.language },
+            orderBy: { date: 'desc' },
+            select: { id: true, date: true },
+        })
+    )
+
     // Transform to match component interface
     // Use thumbnailUrl for display if imageUrl is a PDF
     const pages = newspaper.pages.map((p) => {
@@ -154,9 +162,14 @@ export default async function EpaperViewerPage({ params }: { params: Promise<{ i
                     id: newspaper.id,
                     title: newspaper.title,
                     dateLabel,
+                    archiveValue: newspaper.date.toISOString().slice(0, 10),
                 }}
                 pages={pages}
                 type="epaper"
+                archiveIssues={archiveIssues.map((archiveIssue) => ({
+                    id: archiveIssue.id,
+                    value: archiveIssue.date.toISOString().slice(0, 10),
+                }))}
                 sections={[]}
             />
         </Suspense>

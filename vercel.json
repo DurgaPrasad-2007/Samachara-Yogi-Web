@@ -11,9 +11,18 @@
   "env": {
     "NODE_ENV": "production"
   },
+  "crons": [
+    {
+      "path": "/api/cron/process-pdf",
+      "schedule": "* * * * *"
+    }
+  ],
   "functions": {
     "src/app/api/**/*.ts": {
       "maxDuration": 30
+    },
+    "src/app/api/cron/process-pdf/route.ts": {
+      "maxDuration": 60
     },
     "src/app/api/admin/magazine/route.ts": {
       "maxDuration": 60,

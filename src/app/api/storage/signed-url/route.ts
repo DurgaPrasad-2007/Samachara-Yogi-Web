@@ -75,7 +75,11 @@ export async function POST(request: NextRequest) {
       })
 
       // Generate a signed URL valid for 15 minutes
-      const signedUrl = await getSignedUrl(client, command, { expiresIn: 900 })
+      const signedUrl = await getSignedUrl(
+        client as unknown as Parameters<typeof getSignedUrl>[0],
+        command as unknown as Parameters<typeof getSignedUrl>[1],
+        { expiresIn: 900 }
+      )
 
       signed.push({
         path: filePath,

@@ -2,96 +2,129 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Search, ShieldCheck, ArrowRight, Loader2 } from 'lucide-react'
+import { ShieldCheck, ArrowRight, Loader2 } from 'lucide-react'
+import { useLanguage } from '@/contexts/LanguageContext'
+import { Language as LanguageType } from '@/types/language'
 
 interface HomeVerificationProps {
-    translations: {
-        title: string
-        subtitle: string
-        inputPlaceholder: string
-        buttonText: string
-        verifying: string
-    }
+  translations: {
+    eyebrow?: string
+    title: string
+    subtitle: string
+    inputPlaceholder: string
+    buttonText: string
+    verifying: string
+  }
 }
 
 export function HomeVerification({ translations }: HomeVerificationProps) {
-    const router = useRouter()
-    const [licenseNumber, setLicenseNumber] = useState('')
-    const [isVerifying, setIsVerifying] = useState(false)
+  const router = useRouter()
+  const { language } = useLanguage()
+  const [licenseNumber, setLicenseNumber] = useState('')
+  const [isVerifying, setIsVerifying] = useState(false)
 
-    const handleVerify = (e: React.FormEvent) => {
-        e.preventDefault()
-        if (!licenseNumber.trim()) return
+  const isTelugu = language === LanguageType.TELUGU
+  const langClass = isTelugu ? 'telugu' : ''
+  const eyebrowText =
+    translations.eyebrow || (isTelugu ? 'ప్రెస్ గుర్తింపు కార్డు' : 'Press Credentials')
 
-        setIsVerifying(true)
-        // Simulate brief delay for better UX or just route immediately
-        // Routing immediately is better
-        router.push(`/verify/${encodeURIComponent(licenseNumber.trim())}`)
-    }
+  const handleVerify = (e: React.FormEvent) => {
+    e.preventDefault()
+    if (isVerifying) return
+    const trimmed = licenseNumber.trim()
+    if (!trimmed) return
 
-    return (
-        <section className="card-warm p-6 sm:p-8 lg:p-10 animate-slide-up relative overflow-hidden group" style={{ background: 'linear-gradient(135deg, var(--surface) 0%, var(--warm-50) 100%)', border: '1px solid var(--warm-200)' }}>
-            {/* Background Pattern */}
-            <div className="absolute inset-0 opacity-5 pointer-events-none"
-                style={{
-                    backgroundImage: 'radial-gradient(circle at 20% 50%, #059669 1px, transparent 1px), radial-gradient(circle at 80% 50%, #059669 1px, transparent 1px)',
-                    backgroundSize: '20px 20px'
-                }}
-            />
+    setIsVerifying(true)
+    router.push(`/verify/${encodeURIComponent(trimmed)}`)
+  }
 
-            <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-8">
-                {/* Text Content */}
-                <div className="flex items-start gap-4 max-w-xl">
-                    <div className="p-3 rounded-xl flex-shrink-0 shadow-lg shadow-green-100 group-hover:scale-110 transition-transform duration-300"
-                        style={{ background: 'linear-gradient(135deg, #059669 0%, #10b981 100%)' }}>
-                        <ShieldCheck className="w-8 h-8 text-white" />
-                    </div>
-                    <div>
-                        <h2 className="text-xl sm:text-2xl font-bold mb-2 font-serif" style={{ color: 'var(--heading)' }}>
-                            {translations.title}
-                        </h2>
-                        <p className="text-sm sm:text-base font-sans readable-width text-gray-600">
-                            {translations.subtitle}
-                        </p>
-                    </div>
-                </div>
+  return (
+    <section
+      aria-labelledby="home-verification-heading"
+      className="card-warm p-6 sm:p-8 relative overflow-hidden h-full flex flex-col justify-between gap-6"
+      style={{
+        background: 'linear-gradient(135deg, var(--surface) 0%, var(--surface-warm) 100%)',
+        border: '1px solid var(--warm-200)',
+      }}
+    >
+      {/* Subtle warm editorial top hairline */}
+      <div
+        className="absolute top-0 left-0 right-0 h-1"
+        style={{ background: 'var(--warm-800)' }}
+        aria-hidden="true"
+      />
 
-                {/* Input Form */}
-                <form onSubmit={handleVerify} className="flex-1 w-full md:max-w-md">
-                    <div className="relative flex items-center">
-                        <div className="absolute left-3 text-gray-400">
-                            <ShieldCheck className="w-5 h-5" />
-                        </div>
-                        <input
-                            type="text"
-                            value={licenseNumber}
-                            onChange={(e) => setLicenseNumber(e.target.value)}
-                            placeholder={translations.inputPlaceholder}
-                            className="w-full pl-10 pr-32 py-4 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-green-500/50 focus:border-green-500 transition-all font-sans text-gray-800 bg-white/80 backdrop-blur-sm shadow-sm hover:shadow-md"
-                        />
-                        <div className="absolute right-1.5 top-1.5 bottom-1.5">
-                            <button
-                                type="submit"
-                                disabled={!licenseNumber.trim() || isVerifying}
-                                className="h-full px-5 rounded-lg flex items-center gap-2 text-white font-medium text-sm transition-all hover:shadow-lg disabled:opacity-70 disabled:cursor-not-allowed"
-                                style={{ background: 'linear-gradient(135deg, #059669 0%, #10b981 100%)' }}
-                            >
-                                {isVerifying ? (
-                                    <>
-                                        <Loader2 className="w-4 h-4 animate-spin" />
-                                        <span>{translations.verifying}</span>
-                                    </>
-                                ) : (
-                                    <>
-                                        <span>{translations.buttonText}</span>
-                                        <ArrowRight className="w-4 h-4" />
-                                    </>
-                                )}
-                            </button>
-                        </div>
-                    </div>
-                </form>
+      <div className="flex items-start gap-4">
+        <div
+          className="p-3 rounded-xl flex-shrink-0 bg-warm-900 text-white shadow-sm"
+        >
+          <ShieldCheck className="w-5 h-5" aria-hidden="true" />
+        </div>
+        <div className="min-w-0">
+          <span
+            className={`inline-block text-[11px] font-semibold uppercase tracking-[0.08em] font-sans mb-1 ${langClass}`}
+            style={{ color: 'var(--text-secondary)' }}
+          >
+            {eyebrowText}
+          </span>
+          <h2
+            id="home-verification-heading"
+            className={`text-xl sm:text-2xl font-bold mb-1.5 font-serif ${langClass}`}
+            style={{ color: 'var(--heading)' }}
+          >
+            {translations.title}
+          </h2>
+          <p
+            className={`text-sm sm:text-base font-sans readable-width ${langClass}`}
+            style={{ color: 'var(--text-secondary)' }}
+          >
+            {translations.subtitle}
+          </p>
+        </div>
+      </div>
+
+      <form onSubmit={handleVerify} className="w-full" aria-busy={isVerifying}>
+        <label htmlFor="license-verify-input" className="sr-only">
+          {translations.inputPlaceholder}
+        </label>
+        <div className="flex flex-col sm:flex-row items-stretch gap-2.5">
+          <div className="relative flex-1 min-w-0">
+            <div
+              className="absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+              style={{ color: 'var(--text-secondary)' }}
+            >
+              <ShieldCheck className="w-4 h-4" aria-hidden="true" />
             </div>
-        </section>
-    )
+            <input
+              id="license-verify-input"
+              type="text"
+              value={licenseNumber}
+              onChange={(e) => setLicenseNumber(e.target.value)}
+              placeholder={translations.inputPlaceholder}
+              className={`w-full min-h-[44px] pl-10 pr-4 py-2.5 rounded-xl border border-warm-300 bg-white font-sans text-sm sm:text-base transition-colors placeholder:text-[var(--text-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-red focus-visible:ring-offset-2 focus-visible:border-brand-red ${langClass}`}
+              style={{ color: 'var(--text-primary)' }}
+            />
+          </div>
+
+          <button
+            type="submit"
+            disabled={!licenseNumber.trim() || isVerifying}
+            className={`min-h-[44px] px-5 py-2.5 rounded-xl inline-flex items-center justify-center gap-2 text-white font-sans font-semibold text-sm whitespace-nowrap transition-colors bg-brand-red hover:bg-brand-red-hover disabled:opacity-60 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-red focus-visible:ring-offset-2 ${langClass}`}
+          >
+            {isVerifying ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                <span>{translations.verifying}</span>
+              </>
+            ) : (
+              <>
+                <span>{translations.buttonText}</span>
+                <ArrowRight className="w-4 h-4 flex-shrink-0" aria-hidden="true" />
+              </>
+            )}
+          </button>
+        </div>
+      </form>
+    </section>
+  )
 }

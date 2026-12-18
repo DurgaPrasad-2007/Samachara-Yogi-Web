@@ -10,6 +10,7 @@ export type UploadTaskUpdate = {
   progress?: number
   message?: string
   totalFiles?: number
+  onCancel?: () => Promise<void> | void
 }
 
 export type UploadRunner = (update: (patch: UploadTaskUpdate) => void) => Promise<void>
@@ -22,10 +23,25 @@ type UploadTask = {
   message: string
   totalFiles: number
   createdAt: number
+  onCancel?: () => Promise<void> | void
+}
+
+type ServerPdfJob = {
+  id: string
+  type: 'newspaper' | 'magazine'
+  title: string
+  period: string
+  processingStatus: 'QUEUED' | 'PROCESSING' | 'COMPLETED' | 'FAILED' | 'CANCELLED'
+  pagesProcessed: number
+  totalPages: number
+  progress: number
+  processingStartedAt: string | null
+  message: string
+  updatedAt: string
 }
 
 type UploadQueueContextValue = {
-  enqueueUpload: (options: { label: string; totalFiles?: number; run: UploadRunner }) => string
+  enqueueUpload: (options: { label: string; totalFiles?: number; run: UploadRunner }) => Promise<void>
   tasks: UploadTask[]
   dismissTask: (id: string) => void
   activeCount: number
@@ -37,6 +53,7 @@ const UploadQueueContext = createContext<UploadQueueContextValue | null>(null)
 // remount (navigation, refresh, HMR) can't spawn a second queue or lose tasks of a running upload.
 let tasksStore: UploadTask[] = []
 const runners = new Map<string, UploadRunner>()
+const completions = new Map<string, { resolve: () => void; reject: (error: Error) => void }>()
 const listeners = new Set<() => void>()
 let running = false
 
@@ -61,14 +78,28 @@ function pump() {
   runners.delete(next.id)
   if (!runner) {
     patchTask(next.id, { status: 'failed', message: 'Missing upload runner' })
+    completions.get(next.id)?.reject(new Error('Missing upload runner'))
+    completions.delete(next.id)
     return pump()
   }
   running = true
   patchTask(next.id, { status: 'uploading', message: 'Starting upload...' })
   runner(patch => patchTask(next.id, patch))
-    .then(() => patchTask(next.id, { status: 'completed', progress: 100, message: 'Completed' }))
-    .catch(error => patchTask(next.id, { status: 'failed', message: error?.message || 'Upload failed' }))
+    .then(() => {
+      const current = tasksStore.find(t => t.id === next.id)
+      if (current?.status !== 'failed') {
+        patchTask(next.id, { status: 'completed', progress: 100, message: 'Completed' })
+        completions.get(next.id)?.resolve()
+      } else {
+        completions.get(next.id)?.reject(new Error(current.message || 'Upload failed'))
+      }
+    })
+    .catch(error => {
+      patchTask(next.id, { status: 'failed', message: error?.message || 'Upload failed' })
+      completions.get(next.id)?.reject(error instanceof Error ? error : new Error('Upload failed'))
+    })
     .finally(() => {
+      completions.delete(next.id)
       running = false
       pump()
     })
@@ -81,9 +112,12 @@ const enqueueUpload: UploadQueueContextValue['enqueueUpload'] = ({ label, totalF
     ...tasksStore,
     { id, label, status: 'queued', progress: 0, message: 'Queued', totalFiles, createdAt: Date.now() },
   ]
+  const completion = new Promise<void>((resolve, reject) => {
+    completions.set(id, { resolve, reject })
+  })
   emit()
   pump()
-  return id
+  return completion
 }
 
 const dismissTask = (id: string) => {
@@ -94,9 +128,37 @@ const dismissTask = (id: string) => {
 export function AdminUploadProvider({ children }: { children: React.ReactNode }) {
   const tasks = useSyncExternalStore(subscribe, getSnapshot, () => SERVER_SNAPSHOT)
   const [panelOpen, setPanelOpen] = useState(false)
+  const [serverJobs, setServerJobs] = useState<ServerPdfJob[]>([])
+  const [dismissedServerJobs, setDismissedServerJobs] = useState<Set<string>>(new Set())
 
-  const activeCount = tasks.filter(task => task.status === 'queued' || task.status === 'uploading' || task.status === 'saving').length
-  const activeTaskProgress = tasks.find(t => t.status === 'uploading' || t.status === 'saving')?.progress ?? 0
+  useEffect(() => {
+    let mounted = true
+    const refreshServerJobs = async () => {
+      try {
+        const response = await fetch('/api/admin/process-pdf', { cache: 'no-store' })
+        if (!response.ok) return
+        const data = await response.json()
+        if (mounted && Array.isArray(data.jobs)) setServerJobs(data.jobs)
+      } catch {
+        // Keep showing the latest known server job status if polling is temporarily unavailable.
+      }
+    }
+
+    void refreshServerJobs()
+    const interval = window.setInterval(() => void refreshServerJobs(), 3000)
+    return () => {
+      mounted = false
+      window.clearInterval(interval)
+    }
+  }, [])
+
+  const visibleServerJobs = serverJobs.filter(job => !dismissedServerJobs.has(`${job.type}:${job.id}`))
+  const activeLocalCount = tasks.filter(task => task.status === 'queued' || task.status === 'uploading' || task.status === 'saving').length
+  const activeServerJobs = visibleServerJobs.filter(job => job.processingStatus === 'QUEUED' || job.processingStatus === 'PROCESSING')
+  const activeCount = activeLocalCount + activeServerJobs.length
+  const activeTaskProgress = tasks.find(t => t.status === 'uploading' || t.status === 'saving')?.progress
+    ?? activeServerJobs[0]?.progress
+    ?? 0
 
   // Auto-open the panel when a new upload starts
   useEffect(() => {
@@ -161,8 +223,8 @@ export function AdminUploadProvider({ children }: { children: React.ReactNode })
                 <X className="w-4 h-4 text-gray-500" />
               </button>
             </div>
-            {tasks.length === 0 ? (
-              <p className="text-sm text-gray-500">No uploads yet.</p>
+            {tasks.length === 0 && visibleServerJobs.length === 0 ? (
+              <p className="text-sm text-gray-500">No uploads or server jobs yet.</p>
             ) : (
               <div className="space-y-3">
                 {tasks.map(task => (
@@ -184,6 +246,21 @@ export function AdminUploadProvider({ children }: { children: React.ReactNode })
                     <div className="flex items-center justify-between mt-2 text-xs text-gray-500">
                       <span>{task.status.toUpperCase()}</span>
                       {task.totalFiles > 0 && <span>{Math.round(task.progress)}%</span>}
+                      {(task.status === 'queued' || task.status === 'uploading' || task.status === 'saving') && task.onCancel && (
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            try {
+                              await task.onCancel?.()
+                            } finally {
+                              patchTask(task.id, { status: 'failed', message: 'Cancelled by user' })
+                            }
+                          }}
+                          className="text-red-600 hover:text-red-700 font-medium"
+                        >
+                          Cancel
+                        </button>
+                      )}
                       {(task.status === 'completed' || task.status === 'failed') && (
                         <button
                           type="button"
@@ -196,6 +273,48 @@ export function AdminUploadProvider({ children }: { children: React.ReactNode })
                     </div>
                   </div>
                 ))}
+                {visibleServerJobs.length > 0 && (
+                  <div className="space-y-3">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">Server PDF jobs</p>
+                    {visibleServerJobs.map(job => {
+                      const finished = job.processingStatus === 'COMPLETED'
+                      const failed = job.processingStatus === 'FAILED' || job.processingStatus === 'CANCELLED'
+                      return (
+                        <div key={`${job.type}:${job.id}`} className="border border-gray-200 rounded-lg p-3">
+                          <div className="flex items-center justify-between gap-2">
+                            <p className="text-sm font-medium text-gray-800 truncate">{job.title}</p>
+                            {finished
+                              ? <CheckCircle2 className="w-4 h-4 shrink-0 text-green-600" />
+                              : failed
+                                ? <AlertCircle className="w-4 h-4 shrink-0 text-red-600" />
+                                : <UploadCloud className="w-4 h-4 shrink-0 animate-pulse text-blue-600" />}
+                          </div>
+                          <p className="text-xs text-gray-500 mt-1 capitalize">{job.type} · {job.period}</p>
+                          <p className="text-xs text-gray-600 mt-1">{job.message}</p>
+                          <div className="mt-2 h-2 rounded-full bg-gray-100 overflow-hidden">
+                            <div
+                              className={`h-full ${failed ? 'bg-red-500' : finished ? 'bg-green-500' : 'bg-blue-500'}`}
+                              style={{ width: `${Math.min(100, Math.max(0, job.progress))}%`, transition: 'width 0.4s ease' }}
+                            />
+                          </div>
+                          <div className="flex items-center justify-between mt-2 text-xs text-gray-500">
+                            <span>{job.processingStatus}</span>
+                            <span>{job.totalPages > 0 ? `${job.pagesProcessed}/${job.totalPages} pages` : `${job.progress}%`}</span>
+                            {(finished || failed) && (
+                              <button
+                                type="button"
+                                onClick={() => setDismissedServerJobs(previous => new Set(previous).add(`${job.type}:${job.id}`))}
+                                className="text-red-600 hover:text-red-700"
+                              >
+                                Clear
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      )
+                    })}
+                  </div>
+                )}
               </div>
             )}
           </div>

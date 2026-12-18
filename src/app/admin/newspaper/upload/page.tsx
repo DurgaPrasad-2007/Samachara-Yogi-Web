@@ -8,7 +8,6 @@ import { Upload, Calendar, FileText, X, ArrowLeft, Image as ImageIcon } from 'lu
 import { useDropzone } from 'react-dropzone'
 import { uploadFilesToSupabaseBatch } from '@/lib/supabase-client-upload'
 import { createDraftIssue, createPageSaver, finalizeIssue } from '@/lib/issue-pages-client'
-import { pdfToImages } from '@/lib/pdf-to-images'
 import { buildEditionPdfPath, buildPageImagePath, sanitizePathSegment } from '@/lib/storage-paths'
 import { useUploadQueue } from '@/components/AdminUploadProvider'
 
@@ -80,7 +79,7 @@ export default function UploadNewspaperPage() {
         imageFiles: [...imageFiles],
       }
 
-      enqueueUpload({
+      await enqueueUpload({
         label: `Newspaper • ${snapshot.formData.date}`,
         totalFiles: snapshot.uploadMode === 'images' ? snapshot.imageFiles.length : 1,
         run: async (update) => {
@@ -106,30 +105,51 @@ export default function UploadNewspaperPage() {
             }
           }
 
-          let pageSources: Array<{ file: File; contentType: string }> = []
           if (snapshot.uploadMode === 'pdf' && snapshot.pdfFile) {
-            update({ status: 'uploading', progress: 0, message: 'Extracting pages from PDF...' })
-            const pageBlobs = await pdfToImages(snapshot.pdfFile, undefined, (current, total) => {
-              update({
-                status: 'uploading',
-                progress: Math.round((current / total) * 25),
-                message: `Rendering page ${current} of ${total}...`,
-              })
+            update({ status: 'uploading', progress: 15, message: 'Uploading PDF to storage...' })
+            const [pdfUpload] = await uploadFilesToSupabaseBatch(
+              [{
+                file: snapshot.pdfFile,
+                path: buildEditionPdfPath(editionKey, publishDate),
+                contentType: 'application/pdf',
+                folder: 'pages',
+                upsert: true,
+              }],
+              'samachara-yogi-media'
+            )
+
+            update({ status: 'saving', progress: 85, message: 'Saving PDF...' })
+            const processRes = await fetch('/api/admin/process-pdf', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                type: 'newspaper',
+                issueId: draftId,
+                pdfUrl: pdfUpload.url,
+                title: snapshot.formData.title,
+                date: snapshot.formData.date,
+                edition: snapshot.formData.edition || null,
+                language: snapshot.formData.language,
+                targetStatus: snapshot.formData.status,
+              }),
             })
-            pageSources = pageBlobs.map((blob, i) => ({
-              file: new File([blob], `page-${i + 1}.jpg`, { type: 'image/jpeg' }),
-              contentType: 'image/jpeg',
-            }))
-          } else {
-            pageSources = [...snapshot.imageFiles]
-              .sort((a, b) => a.name.localeCompare(b.name))
-              .map(file => ({ file, contentType: file.type }))
+            if (!processRes.ok) {
+              const errData = await processRes.json().catch(() => ({}))
+              throw new Error(errData.error || 'Failed to save PDF')
+            }
+
+            update({ status: 'saving', progress: 100, message: 'Uploaded and queued for processing' })
+            return
           }
+
+          const pageSources = [...snapshot.imageFiles]
+            .sort((a, b) => a.name.localeCompare(b.name))
+            .map(file => ({ file, contentType: file.type }))
 
           const pageItems = await Promise.all(
             pageSources.map(async (src, index) => {
               const pageNum = index + 1
-              const ext = snapshot.uploadMode === 'pdf' ? 'jpg' : src.file.name.split('.').pop() || 'jpg'
+              const ext = src.file.name.split('.').pop() || 'jpg'
               return {
                 pageNum,
                 file: src.file,
@@ -140,26 +160,10 @@ export default function UploadNewspaperPage() {
             })
           )
 
-          // Upload the PDF first so pdfUrl is known before any page is saved
-          const hasPdf = snapshot.uploadMode === 'pdf' && !!snapshot.pdfFile
-          const totalFiles = pageItems.length + (hasPdf ? 1 : 0)
+          const totalFiles = pageItems.length
           update({ totalFiles })
-          let pdfUrl: string | null = null
-          if (hasPdf) {
-            const [pdfUpload] = await uploadFilesToSupabaseBatch(
-              [{
-                file: snapshot.pdfFile as File,
-                path: buildEditionPdfPath(editionKey, publishDate),
-                contentType: 'application/pdf',
-                folder: 'pages',
-                upsert: true,
-              }],
-              'samachara-yogi-media'
-            )
-            pdfUrl = pdfUpload.url
-          }
-
-          const done = hasPdf ? 1 : 0
+          const pdfUrl: string | null = null
+          const done = 0
           const saver = createPageSaver('newspaper', draftId)
           await uploadFilesToSupabaseBatch(
             pageItems.map(item => ({
@@ -203,7 +207,9 @@ export default function UploadNewspaperPage() {
         },
       })
 
-      toast.success('Upload started in background. Track progress from the top-right icon.')
+      toast.success(uploadMode === 'pdf'
+        ? `Newspaper upload complete for ${formData.date}. Server processing will continue in the background.`
+        : `Newspaper pages uploaded for ${formData.date}.`)
       router.push('/admin/newspaper')
       router.refresh()
     } catch (error: any) {
@@ -315,30 +321,27 @@ export default function UploadNewspaperPage() {
             <button
               type="button"
               onClick={() => { setUploadMode('pdf'); setImageFiles([]); }}
-              className={`px-3 py-2 rounded-lg border text-sm font-medium ${
-                uploadMode === 'pdf' ? 'bg-red-600 text-white border-red-600' : 'border-gray-300 text-gray-700'
-              }`}
+              className={`px-3 py-2 rounded-lg border text-sm font-medium ${uploadMode === 'pdf' ? 'bg-red-600 text-white border-red-600' : 'border-gray-300 text-gray-700'
+                }`}
             >
               <FileText className="inline-block w-4 h-4 mr-2" /> PDF
             </button>
             <button
               type="button"
               onClick={() => { setUploadMode('images'); setPdfFile(null); }}
-              className={`px-3 py-2 rounded-lg border text-sm font-medium ${
-                uploadMode === 'images' ? 'bg-red-600 text-white border-red-600' : 'border-gray-300 text-gray-700'
-              }`}
+              className={`px-3 py-2 rounded-lg border text-sm font-medium ${uploadMode === 'images' ? 'bg-red-600 text-white border-red-600' : 'border-gray-300 text-gray-700'
+                }`}
             >
               <ImageIcon className="inline-block w-4 h-4 mr-2" /> Images
             </button>
           </div>
-          
+
           <div
             {...getPagesRootProps()}
-            className={`border-2 border-dashed rounded-lg p-6 sm:p-8 text-center cursor-pointer transition-colors touch-manipulation min-h-[120px] sm:min-h-[160px] flex flex-col items-center justify-center ${
-              isPagesDragActive
-                ? 'border-red-500 bg-red-50'
-                : 'border-gray-300 hover:border-gray-400'
-            }`}
+            className={`border-2 border-dashed rounded-lg p-6 sm:p-8 text-center cursor-pointer transition-colors touch-manipulation min-h-[120px] sm:min-h-[160px] flex flex-col items-center justify-center ${isPagesDragActive
+              ? 'border-red-500 bg-red-50'
+              : 'border-gray-300 hover:border-gray-400'
+              }`}
           >
             <input {...getPagesInputProps()} />
             <Upload className="w-12 h-12 mx-auto mb-4 text-gray-400" />

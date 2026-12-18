@@ -282,12 +282,14 @@ export default function SearchPage() {
                 style={{ animationDelay: `${index * 50}ms` }}
               >
                 {/* Thumbnail */}
-                <div className="aspect-[3/4] overflow-hidden relative" style={{ background: 'var(--warm-100)' }}>
+                <div
+                  className={`${result.type === 'magazine' ? 'aspect-[4/3] bg-warm-50' : 'aspect-[3/4] bg-warm-100'} overflow-hidden relative`}
+                >
                   {result.thumbnailUrl ? (
                     <img
                       src={result.thumbnailUrl}
                       alt={result.title}
-                      className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                      className={`w-full h-full ${result.type === 'magazine' ? 'object-contain' : 'object-cover object-top'} transition-transform duration-500 group-hover:scale-105`}
                       loading="lazy"
                       onError={(e) => {
                         const target = e.target as HTMLImageElement

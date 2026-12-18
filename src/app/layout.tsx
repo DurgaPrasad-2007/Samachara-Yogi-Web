@@ -7,6 +7,7 @@ import { ScrollToTop } from "@/components/ScrollToTop";
 import { Toaster } from "react-hot-toast";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { LanguageProvider } from "@/contexts/LanguageContext";
+import { MotionProvider } from "@/components/MotionClient";
 import { CookieConsent } from "@/components/CookieConsent";
 import CursorFollower from "@/components/CursorFollower";
 import { generateOrganizationSchema, generateWebSiteSchema, jsonLd } from "@/lib/seo";
@@ -146,8 +147,6 @@ export default function RootLayout({
         )}
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link rel="dns-prefetch" href="https://fonts.googleapis.com" />
-        <link rel="dns-prefetch" href="https://fonts.gstatic.com" />
 
         {/* Note: Font preloading removed - fonts are loaded via CSS @import which handles optimization automatically */}
 
@@ -255,29 +254,30 @@ export default function RootLayout({
         {/* Skip to main content link for accessibility (WCAG) */}
         <a
           href="#main-content"
-          className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-[9999] focus:px-4 focus:py-2 focus:bg-white focus:rounded-lg focus:shadow-lg focus:outline-2 focus:outline-offset-2"
-          style={{ color: 'var(--accent-red)' }}
+          className="skip-link sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[9999] focus:px-5 focus:py-3 focus:bg-white focus:text-brand-red focus:font-sans focus:text-sm focus:font-semibold focus:rounded-xl focus:shadow-warm-xl focus:border-2 focus:border-brand-red"
         >
           Skip to main content
         </a>
         <ErrorBoundary>
           <ThemeProvider>
             <LanguageProvider>
-              <>
-                <Header />
-                <ScrollingBanner />
-                <main id="main-content" className="flex-1 w-full" role="main" aria-label="Main content">
-                  <div className="editorial-container section-padding">
-                    {children}
-                  </div>
-                </main>
-                <Footer />
-                <ScrollToTop />
-                <CursorFollower />
-                <Toaster position="top-right" />
-                <CookieConsent />
-                <PopupAd />
-              </>
+              <MotionProvider>
+                <>
+                  <Header />
+                  <ScrollingBanner />
+                  <main id="main-content" tabIndex={-1} className="flex-1 w-full focus:outline-none" role="main" aria-label="Main content">
+                    <div className="editorial-container section-padding">
+                      {children}
+                    </div>
+                  </main>
+                  <Footer />
+                  <ScrollToTop />
+                  <CursorFollower />
+                  <Toaster position="top-right" />
+                  <CookieConsent />
+                  <PopupAd />
+                </>
+              </MotionProvider>
             </LanguageProvider>
           </ThemeProvider>
         </ErrorBoundary>

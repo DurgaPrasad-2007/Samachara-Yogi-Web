@@ -1,4 +1,4 @@
-import { revalidatePath } from 'next/cache'
+
 import { IssueStatus } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
 import { withPrismaRetry } from '@/lib/prisma-helper'
@@ -46,7 +46,10 @@ function isAllowedPdfUrl(urlStr: string): boolean {
  * Download PDF from R2, render every page on the server, upload page images + thumbnails,
  * persist Page rows in Prisma, and automatically transition the issue to targetStatus (e.g. PUBLISHED).
  */
-export async function processPdfIssueAsync(job: ProcessPdfJobInput): Promise<void> {
+export async function processPdfIssueAsync(
+  job: ProcessPdfJobInput,
+  onComplete?: () => void | Promise<void>
+): Promise<void> {
   const { type, issueId, pdfUrl, targetStatus, userId, processingAttemptId, processingStartedAt } = job
   const jobKey = `${type}:${issueId}`
   const jobStartedAt = Date.now()
@@ -204,10 +207,13 @@ export async function processPdfIssueAsync(job: ProcessPdfJobInput): Promise<voi
       })
     }
 
-    revalidatePath('/')
-    revalidatePath('/epaper')
-    revalidatePath('/magazine')
-    revalidatePath(type === 'newspaper' ? `/epaper/${issueId}` : `/magazine/${issueId}`)
+    try {
+      await onComplete?.()
+    } catch (error) {
+      logger.warn(`PDF processing completed but cache revalidation failed for ${type} ${issueId}`, {
+              message: error instanceof Error ? error.message : String(error),
+            })
+    }
 
     logger.info(`Async PDF processing completed for ${type} ${issueId}`, {
       pages: createdPages.length,

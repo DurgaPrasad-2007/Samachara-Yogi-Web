@@ -21,7 +21,8 @@
     "migrate-to-r2": "tsx scripts/migrate-to-r2.ts",
     "delete-supabase-files": "tsx scripts/delete-supabase-files.ts",
     "clean-db": "tsx scripts/clean-database-records.ts",
-    "vercel-build": "prisma generate && next build"
+    "vercel-build": "prisma generate && next build",
+    "worker:pdf": "tsx -r dotenv/config src/workers/pdf-worker.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
